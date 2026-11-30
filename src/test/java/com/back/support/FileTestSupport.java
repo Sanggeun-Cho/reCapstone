@@ -156,6 +156,13 @@ public abstract class FileTestSupport extends GroupTestSupport {
         return HTTP.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
+    /** 휴지통 항목처럼 내려받기 API가 막은 객체의 내용을 저장소에서 바로 읽는다. */
+    protected String objectContent(String key) throws Exception {
+        String url = fileStorage.real().presignGet(key, "attachment", "application/octet-stream",
+                java.time.Duration.ofMinutes(1)).toString();
+        return new String(fetch(url).body(), StandardCharsets.UTF_8);
+    }
+
     protected String downloadUrl(String email, long spaceId, long itemId, String disposition) throws Exception {
         String body = post("/api/v1/spaces/" + spaceId + "/files/" + itemId + "/download-url", email,
                 body("\"disposition\":\"" + disposition + "\""))

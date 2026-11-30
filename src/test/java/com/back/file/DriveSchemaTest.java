@@ -12,7 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 class DriveSchemaTest extends FileTestSupport {
 
     @Test
-    @DisplayName("TRASH-15: 다른 스페이스의 폴더를 original_parent_id로 넣으면 DB가 거부한다")
+    @DisplayName("TRASH-16: 다른 스페이스의 폴더를 original_parent_id로 넣으면 DB가 거부한다")
     void originalParentMustBeInSameSpace() throws Exception {
         assign(alice, s2, bob);
         long otherSpaceFolder = as(bob, () -> fileService.createFolder(bob, s2,
@@ -25,7 +25,7 @@ class DriveSchemaTest extends FileTestSupport {
     }
 
     @Test
-    @DisplayName("TRASH-16: 원래 폴더를 영구 삭제하면 original_parent_id만 null이 되고, 복구하면 최상위로 돌아간다")
+    @DisplayName("TRASH-17: 원래 폴더를 영구 삭제하면 original_parent_id만 null이 되고, 복구하면 최상위로 돌아간다")
     void purgedOriginalFolderRestoresToTop() throws Exception {
         long d = folder(null, "D");
         long f = uploadOne(d, "f.txt", "x");

@@ -197,6 +197,8 @@ class TrashApiTest extends FileTestSupport {
         handoverStatus.start(s, g, bob, carol);
         get(trashUrl(s), CAROL).andExpect(status().isForbidden());
         restore(CAROL, f).andExpect(status().isForbidden());
+        delete(trashUrl(s) + "/" + f, CAROL).andExpect(status().isForbidden());
+        delete(trashUrl(s), CAROL).andExpect(status().isForbidden());
         assertThat(item(f).isTrashed()).isTrue();
     }
 

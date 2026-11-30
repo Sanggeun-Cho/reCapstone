@@ -68,9 +68,17 @@ class FileConcurrencyTest extends FileTestSupport {
         assertThat(List.<Number>of(JsonPath.read(r1.getContentAsString(), "$.created[0].id"),
                 JsonPath.read(r2.getContentAsString(), "$.created[0].id")))
                 .extracting(Number::longValue).containsOnly(x);
-        assertThat(itemRepository.findBySpaceIdAndTrashedAtIsNotNull(s)).hasSize(2);
+        var trashed = itemRepository.findBySpaceIdAndTrashedAtIsNotNull(s);
+        assertThat(trashed).hasSize(2);
         String current = new String(fetch(downloadUrl(BOB, s, x, "ATTACHMENT")).body(), StandardCharsets.UTF_8);
         assertThat(current).isIn("v2", "v3");
+        // 휴지통 두 건은 v1과, 현재 내용이 아닌 쪽 업로드의 내용이다
+        List<String> trashContents = new java.util.ArrayList<>();
+        for (var item : trashed) {
+            trashContents.add(objectContent(item.getStorageKey()));
+        }
+        assertThat(trashContents).contains("v1");
+        assertThat(trashContents).containsExactlyInAnyOrder("v1", current.equals("v2") ? "v3" : "v2");
         assertThat(itemRepository.count()).isEqualTo(3);
     }
 
