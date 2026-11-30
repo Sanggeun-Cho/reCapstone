@@ -113,13 +113,18 @@ public class TrashServiceImpl implements TrashService {
         Instant cutoff = clock.instant().minus(properties.trashRetention());
         int purged = 0;
         for (long spaceId : repository.findSpaceIdsWithTrashBefore(cutoff)) {
-            Integer count = newTransaction.execute(status -> {
-                spaceRepository.lockRow(spaceId);
-                List<Long> ids = repository.findTrashedBefore(spaceId, cutoff);
-                remover.remove(ids);
-                return ids.size();
-            });
-            purged += count == null ? 0 : count;
+            try {
+                Integer count = newTransaction.execute(status -> {
+                    spaceRepository.lockRow(spaceId);
+                    List<Long> ids = repository.findTrashedBefore(spaceId, cutoff);
+                    remover.remove(ids);
+                    return ids.size();
+                });
+                purged += count == null ? 0 : count;
+            } catch (RuntimeException e) {
+                // 이 스페이스의 트랜잭션만 롤백된다. 나머지 스페이스는 계속 정리한다.
+                log.error("스페이스 {}의 휴지통 정리 실패", spaceId, e);
+            }
         }
         if (purged > 0) {
             log.info("Purged {} expired trash items", purged);
