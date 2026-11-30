@@ -33,9 +33,10 @@ CREATE TABLE drive_item
     CONSTRAINT uk_drive_item_space_id UNIQUE (space_id, id),
     -- 부모 폴더는 같은 스페이스에 있어야 한다 (정책 8.1 제1항)
     CONSTRAINT fk_drive_item_parent FOREIGN KEY (space_id, parent_id) REFERENCES drive_item (space_id, id),
-    -- 원래 폴더가 영구 삭제되면 복구할 때 최상위로 돌아간다 (정책 8.5 제4항)
-    CONSTRAINT fk_drive_item_original_parent FOREIGN KEY (original_parent_id)
-        REFERENCES drive_item (id) ON DELETE SET NULL,
+    -- 원래 폴더도 같은 스페이스에 있어야 한다. 원래 폴더가 영구 삭제되면 복구할 때 최상위로 돌아간다 (정책 8.5 제4항).
+    -- SET NULL은 space_id(NOT NULL)를 건드리지 않도록 컬럼을 지정한다 (PostgreSQL 15 이상)
+    CONSTRAINT fk_drive_item_original_parent FOREIGN KEY (space_id, original_parent_id)
+        REFERENCES drive_item (space_id, id) ON DELETE SET NULL (original_parent_id),
     CONSTRAINT ck_drive_item_file CHECK (
         (type = 'FILE' AND storage_key IS NOT NULL AND size IS NOT NULL AND uploader_id IS NOT NULL)
             OR (type = 'FOLDER' AND storage_key IS NULL AND size IS NULL)),
@@ -49,6 +50,8 @@ CREATE TABLE drive_item
 CREATE UNIQUE INDEX uk_drive_item_name ON drive_item (space_id, parent_id, name_key) NULLS NOT DISTINCT
     WHERE trashed_at IS NULL AND deleted_at IS NULL;
 CREATE INDEX ix_drive_item_parent ON drive_item (parent_id);
+-- 영구 삭제할 때 ON DELETE SET NULL이 전체 테이블을 훑지 않게 한다
+CREATE INDEX ix_drive_item_original_parent ON drive_item (original_parent_id) WHERE original_parent_id IS NOT NULL;
 CREATE INDEX ix_drive_item_trash ON drive_item (space_id, trashed_at) WHERE trashed_at IS NOT NULL;
 CREATE INDEX ix_drive_item_uploader ON drive_item (uploader_id);
 

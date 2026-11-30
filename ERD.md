@@ -119,7 +119,7 @@ erDiagram
 erDiagram
     space ||--o{ drive_item : "파일·폴더"
     drive_item ||--o{ drive_item : "하위 항목 (parent_id)"
-    drive_item |o--o{ drive_item : "원래 폴더 (original_parent_id)"
+    drive_item |o--o{ drive_item : "원래 폴더 (original_parent_id, 같은 스페이스, 영구 삭제 시 null)"
     users ||--o{ drive_item : "올린 사람·휴지통으로 옮긴 사람"
 
     drive_item {
@@ -138,7 +138,7 @@ erDiagram
         bigint uploader_id FK
         timestamptz trashed_at "직접 휴지통으로 옮긴 항목에만"
         bigint trashed_by FK
-        bigint original_parent_id FK "복구할 폴더. 영구 삭제되면 null"
+        bigint original_parent_id FK "복구할 폴더. (space_id, original_parent_id) 복합 FK, 영구 삭제되면 null. 부분 인덱스"
     }
 
     storage_deletion {
