@@ -70,7 +70,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 
-    /** multipart 크기 초과(파일 200MB, 요청 500MB)는 서블릿 단계에서 걸린다 (정책 8.2 제1항). */
+    /** multipart 크기가 서블릿 한도(정책 한도 + 10MB)를 넘으면 걸린다. 정책 한도 판정은 업로드 서비스가 한다 (정책 8.2 제1항). */
     @Override
     protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
             MaxUploadSizeExceededException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
