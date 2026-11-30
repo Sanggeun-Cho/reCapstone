@@ -73,6 +73,15 @@ class UploadLimitHttpTest extends FileTestSupport {
         assertThat(itemRepository.count()).isZero();
     }
 
+    @Test
+    @DisplayName("NFR-01h: 서블릿 한도를 넘는 파일(215KB)은 담당자도 볼 수 없는 사용자도 413 FILE_TOO_LARGE, 저장 없음")
+    void overServletLimit() throws Exception {
+        assertTooLarge(send(BOB, s, 215 * KB));
+        assertTooLarge(send(MALLORY, s, 215 * KB));
+        assertThat(itemRepository.count()).isZero();
+        assertThat(objectCount(s)).isZero();
+    }
+
     private void assertTooLarge(HttpResponse<String> response) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(413);
         assertThat((String) JsonPath.read(response.body(), "$.code")).isEqualTo("FILE_TOO_LARGE");
