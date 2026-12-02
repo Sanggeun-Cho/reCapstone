@@ -20,7 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # 마이그레이션 보호가 기준 브랜치와 비교하므로 전체 히스토리를 받는다
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 이미 들어간 V*.sql의 수정·삭제·이름 변경을 막는다. 테스트보다 먼저 돌려 빨리 실패한다 (#24)
+      - name: Migration guard
+        if: github.event_name == 'pull_request'
+        run: bash scripts/check-migrations.sh "origin/${{ github.base_ref }}"
 
       - uses: actions/setup-java@v4
         with:
