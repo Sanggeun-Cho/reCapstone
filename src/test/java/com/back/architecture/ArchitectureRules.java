@@ -102,6 +102,10 @@ final class ArchitectureRules {
                         if (!inPackage(c.getPackageName(), "application")) {
                             events.add(SimpleConditionEvent.violated(c, c.getName() + " 는 query를 쓰지만 application 패키지 밖에 있다"));
                         }
+                        c.tryGetAnnotationOfType(Transactional.class)
+                                .filter(tx -> !tx.readOnly())
+                                .ifPresent(tx -> events.add(SimpleConditionEvent.violated(c,
+                                        c.getName() + " 는 query를 쓰는 클래스인데 클래스 수준 쓰기 트랜잭션이 있다")));
                         for (JavaMethod m : c.getMethods()) {
                             m.tryGetAnnotationOfType(Transactional.class)
                                     .filter(tx -> !tx.readOnly())
@@ -202,7 +206,7 @@ final class ArchitectureRules {
                                         c.getName() + " 가 @SuperBuilder를 쓴다 (" + n.getSimpleName() + ")")));
                     }
                 })
-                .because("AGENTS.md DTO·엔티티: setter와 @SuperBuilder 상속은 쓰지 않는다");
+                .because("AGENTS.md DTO의 'setter와 @SuperBuilder 상속은 쓰지 않는다'를 엔티티까지 적용한다 (#24 ARCH-07)");
     }
 
     /** ARCH-08: 컨트롤러 매핑 경로는 /api/v1로 시작한다 */

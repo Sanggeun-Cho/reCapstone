@@ -41,6 +41,7 @@ class ArchitectureRulesSelfTest {
         assertViolations("arch03", ArchitectureRules::arch03OnlyQueryReadersUseMappers,
                 List.of("archfixture.arch03.user.application.UserWriter 는 query를 쓰지만 이름에 Query가 없다",
                         "archfixture.arch03.user.application.UserQueryWriter.write 는 query를 쓰는 클래스의 쓰기 트랜잭션 메서드다",
+                        "archfixture.arch03.user.application.UserQueryClassTx 는 query를 쓰는 클래스인데 클래스 수준 쓰기 트랜잭션이 있다",
                         "archfixture.arch03.user.api.UserQueryController 는 query를 쓰지만 application 패키지 밖에 있다"),
                 List.of("UserQueries"));
     }
