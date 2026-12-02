@@ -60,6 +60,13 @@ mybatis:
 
 springdoc:
   override-with-generic-response: false
+  swagger-ui:
+    # Swagger UI가 XSRF-TOKEN 쿠키를 읽어 X-XSRF-TOKEN 헤더로 보낸다. 로그인한 뒤 상태를 바꾸는 요청을 UI에서 보낼 수 있다
+    csrf:
+      enabled: true
+    persist-authorization: true
+    display-request-duration: true
+    operations-sorter: method
 
 app:
   cors:

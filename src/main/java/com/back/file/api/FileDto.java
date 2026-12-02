@@ -2,6 +2,7 @@ package com.back.file.api;
 
 import com.back.common.error.ErrorCode;
 import com.back.file.domain.DriveItem;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
@@ -13,6 +14,7 @@ public final class FileDto {
     }
 
     /** 같은 이름의 파일을 올릴 때 (정책 8.4 제1항) */
+    @Schema(description = "같은 이름의 파일이 있을 때. RENAME: 둘 다 유지(번호를 붙임, 기본), REPLACE: 덮어쓰기(이전 내용은 휴지통으로) (정책 8.4)")
     public enum OnConflict {
         /** 둘 다 유지: 올린 파일에 번호를 붙인다 (기본) */
         RENAME,
@@ -20,6 +22,7 @@ public final class FileDto {
         REPLACE
     }
 
+    @Schema(description = "ATTACHMENT: 내려받기, INLINE: 브라우저에서 바로 열기(PDF·이미지만) (정책 8.6)")
     public enum Disposition {
         /** 내려받기 */
         ATTACHMENT,

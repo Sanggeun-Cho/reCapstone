@@ -3,6 +3,7 @@ package com.back.file.domain;
 import com.back.common.entity.BaseEntity;
 import com.back.file.support.ContentTypeResolver;
 import com.back.file.support.ItemNames;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -34,6 +35,7 @@ public class DriveItem extends BaseEntity {
     /** 폴더는 최상위를 포함해 10단계까지 (정책 8.3 제4항) */
     public static final int MAX_FOLDER_DEPTH = 10;
 
+    @Schema(description = "FILE: 파일, FOLDER: 폴더")
     public enum Type {
         FILE, FOLDER
     }

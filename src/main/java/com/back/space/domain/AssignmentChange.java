@@ -1,5 +1,6 @@
 package com.back.space.domain;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -28,6 +29,7 @@ import org.hibernate.annotations.Immutable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AssignmentChange {
 
+    @Schema(description = "INITIAL: 최초 지정, HANDOVER: 인계 완료, FORCED: 긴급 재지정, REFILL: 공석 충원 (정책 3.2)")
     public enum Type {
         INITIAL, HANDOVER, FORCED, REFILL
     }
