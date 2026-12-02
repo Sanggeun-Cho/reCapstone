@@ -28,7 +28,9 @@ jobs:
       # 이미 들어간 V*.sql의 수정·삭제·이름 변경을 막는다. 테스트보다 먼저 돌려 빨리 실패한다 (#24)
       - name: Migration guard
         if: github.event_name == 'pull_request'
-        run: bash scripts/check-migrations.sh "origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/check-migrations.sh "origin/${BASE_REF}"
 
       - uses: actions/setup-java@v4
         with:
@@ -91,8 +93,10 @@ jobs:
       # PR이 허용 목록을 고치면 그 설정으로 검사되므로, 사람이 보도록 경고를 남긴다
       - name: Warn on config change
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qx '.gitleaks.toml'; then
+          if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qx '.gitleaks.toml'; then
             echo "::warning file=.gitleaks.toml::이 PR이 비밀값 검사 허용 목록을 바꿨습니다. 허용한 값이 정말 가짜인지 확인하세요."
           fi
 

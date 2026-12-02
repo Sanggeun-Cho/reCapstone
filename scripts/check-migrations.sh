@@ -25,6 +25,17 @@ version_of() {
   basename "$1" | sed -nE 's/^V([0-9]+([._][0-9]+)*)__.*\.sql$/\1/p' | tr '_' '.'
 }
 
+# 버전 a가 b보다 큰가 (1.10 > 1.9 처럼 숫자로 비교)
+version_gt() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]
+}
+
+# 기준 ref가 없으면 아래 비교가 아무것도 찾지 못해 조용히 통과하므로 먼저 확인한다
+if ! git rev-parse --verify --quiet "${BASE}^{commit}" > /dev/null; then
+  fail "$DIR" "기준 ${BASE}를 찾을 수 없습니다. git fetch로 기준 브랜치를 받은 뒤 다시 실행하세요."
+  exit 1
+fi
+
 # 1) 기준 브랜치에 있던 V*.sql이 바뀌었는가 (세 점 비교: 갈라진 지점부터 HEAD까지)
 while IFS=$'\t' read -r status old new; do
   [ -z "${status:-}" ] && continue
@@ -43,12 +54,12 @@ while IFS=$'\t' read -r status old new; do
   esac
 done < <(git diff --name-status --find-renames "${BASE}...HEAD" -- "$DIR")
 
-# 2) 새 V 파일의 번호가 기준 브랜치의 최대 번호보다 큰가
+# 2) 새 V 파일(이름을 바꿔 V 파일이 된 것 포함)의 번호가 기준 브랜치의 최대 번호보다 큰가
 base_max=""
 while read -r f; do
   v="$(version_of "$f")"
   [ -z "$v" ] && continue
-  if [ -z "$base_max" ] || [ "$(printf '%s\n%s\n' "$base_max" "$v" | sort -V | tail -1)" = "$v" ]; then
+  if [ -z "$base_max" ] || version_gt "$v" "$base_max"; then
     base_max="$v"
   fi
 done < <(git ls-tree --name-only "${BASE}" "$DIR/")
@@ -61,10 +72,10 @@ while read -r f; do
     fail "$f" "파일 이름이 Flyway 형식(V<번호>__<설명>.sql)이 아닙니다."
     continue
   fi
-  if [ -n "$base_max" ] && { [ "$v" = "$base_max" ] || [ "$(printf '%s\n%s\n' "$base_max" "$v" | sort -V | tail -1)" != "$v" ]; }; then
+  if [ -n "$base_max" ] && ! version_gt "$v" "$base_max"; then
     fail "$f" "새 마이그레이션 번호 V${v} 가 ${BASE}의 최대 번호 V${base_max} 보다 크지 않습니다. ${BASE}를 반영하고 번호를 올리세요."
   fi
-done < <(git diff --name-only --diff-filter=A "${BASE}...HEAD" -- "$DIR")
+done < <(git diff --name-only --find-renames --diff-filter=AR "${BASE}...HEAD" -- "$DIR")
 
 if [ "$failed" -ne 0 ]; then
   exit 1
