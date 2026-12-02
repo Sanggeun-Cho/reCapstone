@@ -3,9 +3,12 @@ package com.back.auth.application;
 import com.back.auth.AuthProperties;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.error.ProblemProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -18,7 +21,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LoginAttemptServiceImpl implements LoginAttemptService {
 
-    static final String UNLOCK_AT = "unlockAt";
+    private static final DateTimeFormatter UNLOCK_TIME =
+            DateTimeFormatter.ofPattern("M월 d일 HH:mm").withZone(ZoneId.of("Asia/Seoul"));
 
     private static final String FAILURES = "auth:login-failures:";
     private static final String LOCK = "auth:login-lock:";
@@ -63,9 +67,10 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
         redis.delete(LOCK + userId);
     }
 
+    /** 해제 시각은 사람이 읽도록 한국 시각으로 안내하고, 화면용 값은 {@code unlockAt}(ISO-8601 UTC)으로 준다 (정책 7.2). */
     private static BusinessException locked(Instant unlockAt) {
         return new BusinessException(ErrorCode.ACCOUNT_LOCKED,
-                ErrorCode.ACCOUNT_LOCKED.getMessage() + " 잠금은 " + unlockAt + "에 풀립니다.",
-                Map.of(UNLOCK_AT, unlockAt.toString()));
+                ErrorCode.ACCOUNT_LOCKED.getMessage() + " 잠금은 " + UNLOCK_TIME.format(unlockAt) + "(한국 시각)에 풀립니다.",
+                Map.of(ProblemProperties.UNLOCK_AT, unlockAt.toString()));
     }
 }

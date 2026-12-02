@@ -1,9 +1,14 @@
 package com.back.space.api;
 
 import com.back.common.api.PageDto;
+import com.back.common.error.ErrorCode;
+import com.back.common.openapi.ApiErrors;
+import com.back.common.openapi.ApiTags;
 import com.back.common.security.AuthUser;
 import com.back.space.application.SpaceQueryService;
 import com.back.space.application.SpaceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -25,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 스페이스와 담당자 (정책 제3장). 삭제는 {@link SpaceDeletionController}의 양쪽 동의 절차를 거친다.
  */
+@Tag(name = ApiTags.SPACE)
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -33,6 +39,7 @@ public class SpaceController {
     private final SpaceService spaceService;
     private final SpaceQueryService spaceQueryService;
 
+    @Operation(summary = "스페이스 만들기", description = "호출: OWNER만 · 정책 3.1")
     @PostMapping("/groups/{groupId}/spaces")
     @ResponseStatus(HttpStatus.CREATED)
     public SpaceDto.Res create(@AuthenticationPrincipal AuthUser user, @PathVariable long groupId,
@@ -41,6 +48,7 @@ public class SpaceController {
     }
 
     /** 그룹의 스페이스 목록 (OWNER). 표 형태 화면이라 페이지 번호를 쓴다. */
+    @Operation(summary = "그룹의 스페이스 목록", description = "호출: OWNER만(그룹의 모든 스페이스) · 페이지 번호 페이징 · 정책 4.3")
     @GetMapping("/groups/{groupId}/spaces")
     public PageDto.PageRes<SpaceDto.SummaryRes> groupSpaces(@AuthenticationPrincipal AuthUser user,
             @PathVariable long groupId,
@@ -49,11 +57,14 @@ public class SpaceController {
         return spaceQueryService.groupSpaces(user.userId(), groupId, page, size);
     }
 
+    @Operation(summary = "스페이스 상세", description = "호출: OWNER, 담당자, 인수자 · 볼 수 없으면 404 · 정책 4.2, 4.3")
     @GetMapping("/spaces/{spaceId}")
     public SpaceDto.DetailRes detail(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId) {
         return spaceService.detail(user.userId(), spaceId);
     }
 
+    @Operation(summary = "스페이스 이름 변경", description = "호출: OWNER만 · 인계 중에는 변경할 수 없다 · 정책 3.1")
+    @ApiErrors({ErrorCode.HANDOVER_IN_PROGRESS})
     @PatchMapping("/spaces/{spaceId}")
     public SpaceDto.Res rename(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @Valid @RequestBody SpaceDto.NameReq req) {
@@ -61,18 +72,23 @@ public class SpaceController {
     }
 
     /** 첫 지정·공석 충원. 담당자가 있으면 409 (바꾸려면 인계나 긴급 재지정). */
+    @Operation(summary = "담당자 지정", description = "호출: OWNER만 · 담당자가 없는 스페이스에 지정한다(최초 지정, 공석 충원). 이미 담당자가 있으면 인계나 긴급 재지정을 한다 · 정책 3.2")
+    @ApiErrors({ErrorCode.HANDOVER_IN_PROGRESS, ErrorCode.ASSIGNEE_ALREADY_SET, ErrorCode.NOT_GROUP_MEMBER})
     @PutMapping("/spaces/{spaceId}/assignee")
     public SpaceDto.Res assign(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @Valid @RequestBody SpaceDto.AssigneeReq req) {
         return spaceService.assign(user.userId(), spaceId, req);
     }
 
+    @Operation(summary = "긴급 재지정", description = "호출: OWNER만 · 사유 필수. 새 담당자를 지정하지 않으면 공석이 된다 · 정책 3.3")
+    @ApiErrors({ErrorCode.NOT_GROUP_MEMBER})
     @PostMapping("/spaces/{spaceId}/forced-reassignment")
     public SpaceDto.Res forceReassign(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @Valid @RequestBody SpaceDto.ForcedReassignmentReq req) {
         return spaceService.forceReassign(user.userId(), spaceId, req);
     }
 
+    @Operation(summary = "담당자 변경 이력", description = "호출: OWNER, 현재 담당자 · 정책 3.2")
     @GetMapping("/spaces/{spaceId}/assignment-changes")
     public List<SpaceDto.AssignmentChangeRes> assignmentChanges(@AuthenticationPrincipal AuthUser user,
             @PathVariable long spaceId) {

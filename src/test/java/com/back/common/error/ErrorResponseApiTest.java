@@ -1,5 +1,10 @@
 package com.back.common.error;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.back.support.ApiTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class ErrorResponseApiTest extends ApiTest {
@@ -100,11 +106,47 @@ class ErrorResponseApiTest extends ApiTest {
     }
 
     @Test
-    @DisplayName("예상하지 못한 예외는 500 INTERNAL_ERROR이며 내부 메시지를 노출하지 않는다")
+    @DisplayName("OAS-10: 예상하지 못한 예외는 500 INTERNAL_ERROR이고, detail은 고정 문구이며 예외 메시지·클래스 이름을 노출하지 않는다")
     void unexpectedException() throws Exception {
         mockMvc.perform(get(PROBE + "/unexpected").with(user("alice")))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
-                .andExpect(jsonPath("$.detail").value(ErrorCode.INTERNAL_ERROR.getMessage()));
+                .andExpect(jsonPath("$.detail").value("요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."))
+                .andExpect(content().string(not(containsString("boom"))))
+                .andExpect(content().string(not(containsString("IllegalStateException"))));
+    }
+
+    @Test
+    @DisplayName("프레임워크가 만든 오류 응답(405, 읽을 수 없는 본문)도 detail에 공통 코드의 사용자 문구를 쓴다")
+    void frameworkErrorsUseUserMessages() throws Exception {
+        mockMvc.perform(post(PROBE + "/denied").with(user("alice")).with(csrf()))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.detail").value(ErrorCode.METHOD_NOT_ALLOWED.getMessage()));
+        mockMvc.perform(post(PROBE + "/validation").with(user("alice")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(ErrorCode.INVALID_INPUT.getMessage()));
+    }
+
+    @Test
+    @DisplayName("OAS-12: 영어로 요청해도 필드 검증 메시지는 한국어 사용자 문구이고 오류 코드 이름을 담지 않는다")
+    void validationMessagesAreKorean() throws Exception {
+        String longPhone = "1".repeat(21);
+        mockMvc.perform(post("/api/v1/users").with(csrf())
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"not-an-email","password":"short","name":" ","workPhone":"%s"}
+                                """.formatted(longPhone)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.detail").value(ErrorCode.INVALID_INPUT.getMessage()))
+                .andExpect(jsonPath("$.errors[?(@.field == 'email')].message").value(hasItem("이메일 형식이 올바르지 않습니다.")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'password')].message").value(hasItem("8자 이상 64자 이하로 입력하세요.")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value(hasItem("필수 입력 항목입니다.")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'workPhone')].message").value(hasItem("20자 이하로 입력하세요.")))
+                .andExpect(content().string(not(containsString("must"))))
+                .andExpect(jsonPath("$.errors[*].message", everyItem(not(matchesPattern(".*[A-Z_]{3,}.*")))));
     }
 }

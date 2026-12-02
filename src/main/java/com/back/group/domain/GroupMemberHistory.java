@@ -1,5 +1,6 @@
 package com.back.group.domain;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -28,6 +29,7 @@ import org.hibernate.annotations.Immutable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMemberHistory {
 
+    @Schema(description = "JOINED: 가입(초대 수락, 그룹 생성), LEFT: 스스로 떠남, REMOVED: OWNER가 제거 (정책 2.3 제4항)")
     public enum Type {
         JOINED, LEFT, REMOVED
     }

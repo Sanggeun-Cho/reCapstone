@@ -1,0 +1,37 @@
+package com.back.common.openapi;
+
+import io.swagger.v3.oas.models.tags.Tag;
+import java.util.List;
+
+/**
+ * OpenAPI 태그 이름. 컨트롤러는 {@code @Tag(name = ApiTags.XXX)}로 참조하고, 설명과 순서는 {@link #ORDERED}에만 둔다.
+ * Swagger UI는 이 순서(사용 흐름 순)대로 보여 준다.
+ */
+public final class ApiTags {
+
+    public static final String AUTH = "인증";
+    public static final String USER = "회원";
+    public static final String GROUP = "그룹";
+    public static final String INVITATION = "초대";
+    public static final String SPACE = "스페이스";
+    public static final String SPACE_DELETION = "스페이스 삭제";
+    public static final String FILE = "파일";
+    public static final String TRASH = "휴지통";
+
+    static final List<Tag> ORDERED = List.of(
+            tag(AUTH, "로그인, 이메일 인증, 2단계 인증, 세션과 기기, 본인 재확인, 비밀번호 재설정 (정책 7.2~7.6)"),
+            tag(USER, "가입, 내 정보, 비밀번호 변경, 탈퇴 (정책 7.1, 7.6~7.8)"),
+            tag(GROUP, "그룹 생성·조회·이름 변경·삭제, OWNER 양도, 멤버와 멤버 이력 (정책 2.1~2.3, 2.5)"),
+            tag(INVITATION, "그룹 초대와 수락·거절 (정책 2.4)"),
+            tag(SPACE, "스페이스 생성·조회·이름 변경, 담당자 지정과 긴급 재지정 (정책 3.1~3.3, 4.3)"),
+            tag(SPACE_DELETION, "OWNER와 담당자가 함께 동의하는 스페이스 삭제 요청 (정책 3.4)"),
+            tag(FILE, "파일 업로드, 폴더, 이름 변경·이동, 내려받기 주소 (정책 8.1~8.4, 8.6)"),
+            tag(TRASH, "휴지통 조회, 복원, 영구 삭제 (정책 8.5)"));
+
+    private ApiTags() {
+    }
+
+    private static Tag tag(String name, String description) {
+        return new Tag().name(name).description(description);
+    }
+}

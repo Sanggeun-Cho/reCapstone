@@ -1,10 +1,15 @@
 package com.back.auth;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.support.AuthApiTest;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +38,22 @@ class LoginLockApiTest extends AuthApiTest {
         login(BOB, PASSWORD)
                 .andExpect(status().isLocked())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+    }
+
+    @Test
+    @DisplayName("OAS-13: 잠금 응답의 detail은 해제 시각을 한국 시각으로 안내하고, unlockAt은 ISO-8601 UTC다 (정책 7.2)")
+    void lockMessageShowsKoreanTime() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            login(BOB, WRONG);
+        }
+        Instant unlockAt = clock.instant().plus(Duration.ofMinutes(15));
+        String koreanTime = DateTimeFormatter.ofPattern("M월 d일 HH:mm").withZone(ZoneId.of("Asia/Seoul")).format(unlockAt);
+
+        login(BOB, WRONG)
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.detail").value(containsString(koreanTime + "(한국 시각)")))
+                .andExpect(jsonPath("$.detail").value(not(containsString(unlockAt.toString()))))
+                .andExpect(jsonPath("$.unlockAt").value(unlockAt.toString()));
     }
 
     @Test
