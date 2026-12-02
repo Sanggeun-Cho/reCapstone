@@ -1,5 +1,6 @@
 plugins {
     java
+    jacoco
     id("org.springframework.boot") version "4.1.2"
     id("io.spring.dependency-management") version "1.1.7"
 }
@@ -83,6 +84,19 @@ tasks.named<Test>("test") {
     inputs.property("updateOpenApi", updateOpenApi)
     if (updateOpenApi) {
         systemProperty("updateOpenApi", "true")
+    }
+}
+
+// 커버리지는 보고만 한다(기준선 강제 없음). CI가 test 뒤에 jacocoTestReport를 따로 부른다
+jacoco {
+    toolVersion = "0.8.14"
+}
+
+tasks.jacocoTestReport {
+    reports {
+        xml.required = true
+        csv.required = true
+        html.required = true
     }
 }
 

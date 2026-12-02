@@ -41,6 +41,23 @@ jobs:
       - name: Test
         run: ./gradlew test --no-daemon
 
+      # 커버리지는 참고용이다. 이 두 단계가 실패해도 test 잡(필수 검사)은 실패하지 않는다 (#24)
+      - name: Coverage report
+        if: always()
+        continue-on-error: true
+        run: |
+          ./gradlew jacocoTestReport -x test --no-daemon
+          java scripts/CoverageSummary.java build/reports/jacoco/test/jacocoTestReport.csv
+
+      - name: Upload coverage report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/reports/jacoco/test
+          retention-days: 7
+
       - name: Upload test report
         if: failure()
         uses: actions/upload-artifact@v4
