@@ -75,6 +75,13 @@ tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("s3-conformance")
     }
+    // OpenAPI 계약 스냅샷(docs/openapi.json)을 비교하므로 입력으로 둔다. -PupdateOpenApi를 주면 스냅샷을 다시 쓴다
+    val updateOpenApi = project.hasProperty("updateOpenApi")
+    inputs.files("docs/openapi.json")
+    inputs.property("updateOpenApi", updateOpenApi)
+    if (updateOpenApi) {
+        systemProperty("updateOpenApi", "true")
+    }
 }
 
 tasks.register<Test>("conformanceTest") {
