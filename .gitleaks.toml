@@ -1,0 +1,18 @@
+# 비밀값 검사 설정 (#24, CI secrets 잡). gitleaks 기본 규칙을 그대로 쓰고, 테스트 전용 가짜 값만 허용한다.
+# 허용 항목은 파일 경로와 줄의 키 이름을 함께 맞춘다. 같은 파일에 다른 비밀값이 들어오면 계속 잡힌다.
+# 항목을 추가할 때는 왜 비밀값이 아닌지 description에 적는다.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "테스트 프로필의 TOTP 암호화 키. Testcontainers 테스트에서만 쓰는 가짜 값이고, 실제 키는 환경 변수로만 받는다"
+paths = ['''^src/test/resources/application-test\.yaml$''']
+regexTarget = "line"
+regexes = ['''^\s*totp-encryption-key:''']
+
+[[allowlists]]
+description = "TOTP 등록 URI(otpauth://) 형식을 검증하는 단위 테스트의 고정 시크릿. 테스트 안에서 만든 값이다"
+paths = ['''^src/test/java/com/back/auth/support/TotpTest\.java$''']
+regexTarget = "line"
+regexes = ['''otpauth://''', '''secret=''']

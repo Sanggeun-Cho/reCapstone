@@ -49,6 +49,52 @@ jobs:
           path: build/reports/tests/test
           retention-days: 7
 
+  # 비밀값 검사 (#24): 공개 저장소이므로 비밀값이 커밋되면 머지 전에 막는다. dev 보호 규칙의 필수 검사다.
+  # PR은 dev에 없는 커밋만, dev push는 push된 커밋만 본다. 설정은 .gitleaks.toml(기본 규칙 + 테스트 가짜 값 허용)이다.
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+          ./gitleaks version
+
+      # PR이 허용 목록을 고치면 그 설정으로 검사되므로, 사람이 보도록 경고를 남긴다
+      - name: Warn on config change
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qx '.gitleaks.toml'; then
+            echo "::warning file=.gitleaks.toml::이 PR이 비밀값 검사 허용 목록을 바꿨습니다. 허용한 값이 정말 가짜인지 확인하세요."
+          fi
+
+      - name: Scan commits
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="origin/${BASE_REF}..${PR_HEAD}"
+          elif [ -n "${PUSH_BEFORE}" ] && [ "${PUSH_BEFORE}" != "0000000000000000000000000000000000000000" ]; then
+            range="${PUSH_BEFORE}..${GITHUB_SHA}"
+          else
+            range="-1 ${GITHUB_SHA}"
+          fi
+          echo "검사 범위: ${range}"
+          ./gitleaks git --log-opts="${range}" --config .gitleaks.toml --redact --no-banner -v
+
   # TEST_SPEC 케이스 ID와 테스트(@DisplayName)를 대조해 잡 요약에 표로 남긴다 (#24).
   # 필수 검사가 아니다. 완료된 슬라이스의 대상인데 테스트가 없는 ID는 경고만 한다.
   spec-trace:
