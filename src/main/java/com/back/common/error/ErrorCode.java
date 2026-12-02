@@ -71,8 +71,8 @@ public enum ErrorCode {
     TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통을 비워야 인계를 시작할 수 있습니다.");
 
     /**
-     * 엔드포인트마다 선언하지 않는 공통 오류. OpenAPI 문서에는 모든 엔드포인트에 자동으로 붙거나(400·401·403·404·500, CSRF),
-     * 프레임워크가 만드는 응답(405, 406, 409, 415)이라 따로 적지 않는다.
+     * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.
+     * 프레임워크가 만든 오류 응답에 붙일 코드도 여기서만 고른다 ({@link #fromStatus}).
      */
     public static final Set<ErrorCode> COMMON = Collections.unmodifiableSet(EnumSet.of(
             INVALID_INPUT, UNAUTHENTICATED, ACCESS_DENIED, NOT_FOUND, METHOD_NOT_ALLOWED, NOT_ACCEPTABLE, CONFLICT,

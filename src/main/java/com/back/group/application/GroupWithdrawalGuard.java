@@ -2,6 +2,7 @@ package com.back.group.application;
 
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.error.ProblemProperties;
 import com.back.group.domain.GroupRepository;
 import com.back.space.domain.SpaceRepository;
 import com.back.user.application.WithdrawalGuard;
@@ -18,8 +19,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class GroupWithdrawalGuard implements WithdrawalGuard {
-
-    public static final String REASONS = "reasons";
 
     public enum Reason {
         OWNER, ASSIGNEE
@@ -41,7 +40,7 @@ public class GroupWithdrawalGuard implements WithdrawalGuard {
             String detail = reasons.contains(Reason.OWNER)
                     ? "OWNER인 그룹이 있습니다. 먼저 다른 멤버에게 양도하세요."
                     : "담당 중인 스페이스가 있습니다. 먼저 인계하거나 긴급 재지정으로 담당에서 벗어나세요.";
-            throw new BusinessException(ErrorCode.WITHDRAWAL_BLOCKED, detail, Map.of(REASONS, reasons));
+            throw new BusinessException(ErrorCode.WITHDRAWAL_BLOCKED, detail, Map.of(ProblemProperties.REASONS, reasons));
         }
     }
 }

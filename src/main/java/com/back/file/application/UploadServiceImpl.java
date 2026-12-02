@@ -2,6 +2,7 @@ package com.back.file.application;
 
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.error.ProblemProperties;
 import com.back.file.FileProperties;
 import com.back.file.api.FileDto;
 import com.back.file.domain.DriveItem;
@@ -42,9 +43,6 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class UploadServiceImpl implements UploadService {
-
-    public static final String FAILED = "failed";
-    public static final String SKIPPED = "skipped";
 
     private final SpaceAccessPolicy accessPolicy;
     private final DriveItems items;
@@ -102,8 +100,8 @@ public class UploadServiceImpl implements UploadService {
         if (created.isEmpty() && !failed.isEmpty()) {
             FileDto.FailedRes first = failed.getFirst();
             Map<String, Object> details = new LinkedHashMap<>();
-            details.put(FAILED, failed);
-            details.put(SKIPPED, skipped);
+            details.put(ProblemProperties.FAILED, failed);
+            details.put(ProblemProperties.SKIPPED, skipped);
             throw new BusinessException(first.code(), first.code().getMessage(), details);
         }
         return new FileDto.UploadRes(created, skipped, failed);

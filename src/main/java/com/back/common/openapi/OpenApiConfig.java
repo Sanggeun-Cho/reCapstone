@@ -4,12 +4,12 @@ import static com.back.common.openapi.ApiErrorResponses.PROBLEM_DETAIL;
 
 import com.back.common.error.ErrorCode;
 import com.back.common.error.GlobalExceptionHandler;
+import com.back.common.error.ProblemProperties;
 import com.back.common.security.SecurityConfig;
 import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.core.jackson.TypeNameResolver;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.IntegerSchema;
@@ -33,8 +33,7 @@ import org.springframework.context.annotation.Configuration;
  * <ul>
  *   <li>태그 순서와 설명({@link ApiTags}), 세션 쿠키 보안 스킴</li>
  *   <li>{@code ProblemDetail} 오류 스키마와 오류 코드 enum</li>
- *   <li>모든 엔드포인트의 공통 오류(400·401·403·500), 상태를 바꾸는 요청의 CSRF 403,
- *       경로 변수로 대상을 가리키는 엔드포인트의 404 (볼 수 없는 대상도 404로 답한다. 정책 4.3 제5항)</li>
+ *   <li>공통 오류 응답 ({@link ApiErrorResponses#addCommon})</li>
  *   <li>엔드포인트별 오류: 컨트롤러 메서드의 {@link ApiErrors}</li>
  * </ul>
  */
@@ -57,9 +56,6 @@ public class OpenApiConfig {
 
             **오류**: 오류는 RFC 9457 `ProblemDetail`로 응답한다. 화면은 `code`로 분기하고, `detail`은 사용자에게 보여 줄 문구다.
             """;
-
-    private static final List<ErrorCode> COMMON_ERRORS =
-            List.of(ErrorCode.INVALID_INPUT, ErrorCode.UNAUTHENTICATED, ErrorCode.ACCESS_DENIED, ErrorCode.INTERNAL_ERROR);
 
     @Bean
     public OpenAPI openAPI() {
@@ -124,15 +120,8 @@ public class OpenApiConfig {
             if (openApi.getPaths() == null) {
                 return;
             }
-            openApi.getPaths().forEach((path, pathItem) -> pathItem.readOperationsMap().forEach((method, operation) -> {
-                ApiErrorResponses.add(operation, COMMON_ERRORS);
-                if (method != PathItem.HttpMethod.GET) {
-                    ApiErrorResponses.add(operation, List.of(ErrorCode.CSRF_INVALID));
-                }
-                if (path.contains("{")) {
-                    ApiErrorResponses.add(operation, List.of(ErrorCode.NOT_FOUND));
-                }
-            }));
+            openApi.getPaths().forEach((path, pathItem) -> pathItem.readOperationsMap()
+                    .forEach((method, operation) -> ApiErrorResponses.addCommon(operation, method, path)));
         };
     }
 
@@ -149,15 +138,15 @@ public class OpenApiConfig {
                 .addProperty(GlobalExceptionHandler.ERRORS, new ArraySchema()
                         .items(new Schema<>().$ref("#/components/schemas/" + FIELD_ERROR))
                         .description("입력 검증 오류 (INVALID_INPUT일 때)"))
-                .addProperty("unlockAt", new StringSchema().format("date-time")
+                .addProperty(ProblemProperties.UNLOCK_AT, new StringSchema().format("date-time")
                         .description("잠금이 풀리는 시각, ISO-8601 UTC (ACCOUNT_LOCKED일 때)"))
-                .addProperty("reasons", new ArraySchema()
+                .addProperty(ProblemProperties.REASONS, new ArraySchema()
                         .items(new StringSchema()._enum(List.of("OWNER", "ASSIGNEE")))
                         .description("탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, ASSIGNEE: 담당 중인 스페이스가 있음"))
-                .addProperty("failed", new ArraySchema()
+                .addProperty(ProblemProperties.FAILED, new ArraySchema()
                         .items(new Schema<>().$ref("#/components/schemas/FileFailedRes"))
                         .description("올리지 못한 파일과 이유 (업로드가 한 건도 성공하지 못했을 때)"))
-                .addProperty("skipped", new ArraySchema()
+                .addProperty(ProblemProperties.SKIPPED, new ArraySchema()
                         .items(new StringSchema())
                         .description("같은 이름이 있어 건너뛴 파일 이름 (업로드가 한 건도 성공하지 못했을 때)"))
                 .required(List.of("status", GlobalExceptionHandler.CODE));
