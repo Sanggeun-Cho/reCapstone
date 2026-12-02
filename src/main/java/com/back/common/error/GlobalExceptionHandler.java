@@ -80,13 +80,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, ErrorCode.FILE_TOO_LARGE.getStatus(), request);
     }
 
-    // 프레임워크 예외(404, 405 등)의 응답에도 공통 오류 코드를 붙인다.
+    // 프레임워크 예외(404, 405 등)의 응답에도 공통 오류 코드를 붙인다. detail도 프레임워크 기본 문구(영어, 내부 표현) 대신
+    // 그 코드의 사용자 문구로 바꾼다.
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         if (body instanceof ProblemDetail problemDetail
                 && (problemDetail.getProperties() == null || !problemDetail.getProperties().containsKey(CODE))) {
-            problemDetail.setProperty(CODE, ErrorCode.fromStatus(statusCode.value()).name());
+            ErrorCode errorCode = ErrorCode.fromStatus(statusCode.value());
+            problemDetail.setProperty(CODE, errorCode.name());
+            problemDetail.setDetail(errorCode.getMessage());
         }
         return super.createResponseEntity(body, headers, statusCode, request);
     }
