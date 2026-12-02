@@ -1,5 +1,6 @@
 package com.back.common.openapi;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
@@ -10,7 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.common.error.ErrorCode;
+import com.back.group.application.GroupWithdrawalGuard;
 import com.back.support.ApiTest;
+import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -133,6 +136,8 @@ class OpenApiDocsApiTest extends ApiTest {
     void swaggerUiCsrfEnabled() throws Exception {
         mockMvc.perform(get("/swagger-ui/swagger-initializer.js"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("requestInterceptor")))
+                .andExpect(content().string(containsString("document.cookie")))
                 .andExpect(content().string(containsString("XSRF-TOKEN")))
                 .andExpect(content().string(containsString("X-XSRF-TOKEN")));
         mockMvc.perform(get("/v3/api-docs/swagger-config"))
@@ -155,8 +160,10 @@ class OpenApiDocsApiTest extends ApiTest {
                 .andExpect(jsonPath(createGroup403 + ".CSRF_INVALID.value.code").value("CSRF_INVALID"))
                 .andExpect(jsonPath(listGroups403 + ".CSRF_INVALID").doesNotExist())
                 .andExpect(jsonPath(problem + ".unlockAt.format").value("date-time"))
-                .andExpect(jsonPath(problem + ".reasons").exists())
-                .andExpect(jsonPath(problem + ".failed").exists())
+                .andExpect(jsonPath(problem + ".reasons.items.enum", containsInAnyOrder(
+                        Arrays.stream(GroupWithdrawalGuard.Reason.values()).map(Enum::name).toArray())))
+                .andExpect(jsonPath(problem + ".failed.items.$ref").value("#/components/schemas/FileFailedRes"))
+                .andExpect(jsonPath("$.components.schemas.FileFailedRes").exists())
                 .andExpect(jsonPath(problem + ".skipped").exists());
     }
 }

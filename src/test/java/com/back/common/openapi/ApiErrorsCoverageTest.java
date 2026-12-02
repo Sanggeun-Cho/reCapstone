@@ -7,6 +7,8 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -29,17 +31,10 @@ class ApiErrorsCoverageTest {
     @DisplayName("OAS-03: 공통 오류와 예약 코드를 뺀 모든 오류 코드는 적어도 한 엔드포인트의 @ApiErrors에 선언된다")
     void everyDomainErrorIsDeclared() throws Exception {
         Set<ErrorCode> declared = EnumSet.noneOf(ErrorCode.class);
-        for (Class<?> controller : controllers()) {
-            for (Method method : controller.getDeclaredMethods()) {
-                ApiErrors apiErrors = method.getAnnotation(ApiErrors.class);
-                if (apiErrors != null) {
-                    declared.addAll(Arrays.asList(apiErrors.value()));
-                }
-            }
-        }
+        declaredErrors().values().forEach(declared::addAll);
 
         Set<ErrorCode> missing = EnumSet.allOf(ErrorCode.class);
-        missing.removeAll(ApiErrorResponses.COMMON_CODES);
+        missing.removeAll(ErrorCode.COMMON);
         missing.removeAll(RESERVED.keySet());
         missing.removeAll(declared);
 
@@ -47,17 +42,26 @@ class ApiErrorsCoverageTest {
     }
 
     @Test
-    @DisplayName("OAS-03: 예약 코드는 아직 어느 엔드포인트에도 선언되지 않았다 (선언했다면 예약 목록에서 뺀다)")
-    void reservedCodesAreNotDeclaredYet() throws Exception {
+    @DisplayName("OAS-03: 예약 코드와 공통 오류는 @ApiErrors에 선언하지 않는다 (예약 코드를 선언했다면 예약 목록에서 뺀다)")
+    void reservedAndCommonCodesAreNotDeclared() throws Exception {
+        declaredErrors().forEach((endpoint, codes) -> assertThat(codes).as(endpoint)
+                .doesNotContainAnyElementsOf(RESERVED.keySet())
+                .doesNotContainAnyElementsOf(ErrorCode.COMMON));
+    }
+
+    /** 컨트롤러 메서드("클래스#메서드")마다 @ApiErrors에 선언한 오류 코드 */
+    private static Map<String, List<ErrorCode>> declaredErrors() throws ClassNotFoundException {
+        Map<String, List<ErrorCode>> declared = new LinkedHashMap<>();
         for (Class<?> controller : controllers()) {
             for (Method method : controller.getDeclaredMethods()) {
                 ApiErrors apiErrors = method.getAnnotation(ApiErrors.class);
                 if (apiErrors != null) {
-                    assertThat(apiErrors.value()).as(controller.getSimpleName() + "#" + method.getName())
-                            .doesNotContainAnyElementsOf(RESERVED.keySet());
+                    declared.put(controller.getSimpleName() + "#" + method.getName(), Arrays.asList(apiErrors.value()));
                 }
             }
         }
+        assertThat(declared).isNotEmpty();
+        return declared;
     }
 
     private static Set<Class<?>> controllers() throws ClassNotFoundException {
@@ -67,7 +71,6 @@ class ApiErrorsCoverageTest {
         for (BeanDefinition definition : scanner.findCandidateComponents("com.back")) {
             controllers.add(ClassUtils.forName(definition.getBeanClassName(), ApiErrorsCoverageTest.class.getClassLoader()));
         }
-        assertThat(controllers).isNotEmpty();
         return controllers;
     }
 }
