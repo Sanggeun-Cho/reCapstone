@@ -983,10 +983,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -998,7 +998,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1102,10 +1102,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1234,10 +1234,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1249,7 +1249,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1363,10 +1363,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1378,7 +1378,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1534,10 +1534,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1549,7 +1549,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1688,10 +1688,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1703,7 +1703,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1809,10 +1809,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -1824,7 +1824,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -1931,10 +1931,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2053,10 +2053,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2068,7 +2068,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2172,10 +2172,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2187,7 +2187,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2281,10 +2281,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2296,7 +2296,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2441,10 +2441,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2456,7 +2456,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2557,10 +2557,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2572,7 +2572,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2684,10 +2684,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2699,7 +2699,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2831,10 +2831,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -2846,7 +2846,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -2993,10 +2993,10 @@
                     }
                   },
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3199,10 +3199,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3214,7 +3214,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -3346,10 +3346,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3361,7 +3361,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -3518,10 +3518,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3533,7 +3533,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -3692,10 +3692,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3707,7 +3707,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -3834,10 +3834,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3849,7 +3849,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -3966,10 +3966,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -3981,7 +3981,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -4148,10 +4148,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -4163,7 +4163,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -4339,10 +4339,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -4551,10 +4551,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -4566,7 +4566,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -4698,10 +4698,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -4713,7 +4713,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -4847,10 +4847,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -4862,7 +4862,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -5021,10 +5021,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5036,7 +5036,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -5192,10 +5192,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5207,7 +5207,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -5339,10 +5339,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5354,7 +5354,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -5520,10 +5520,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5714,10 +5714,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5729,7 +5729,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -5846,10 +5846,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -5861,7 +5861,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -6015,10 +6015,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -6030,7 +6030,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -6162,10 +6162,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -6378,10 +6378,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -6593,10 +6593,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -6608,7 +6608,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -6810,10 +6810,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7092,10 +7092,10 @@
                     }
                   },
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7283,10 +7283,10 @@
                     }
                   },
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7494,10 +7494,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7664,10 +7664,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7679,7 +7679,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -7811,10 +7811,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -7826,7 +7826,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -7988,10 +7988,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8003,7 +8003,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -8143,10 +8143,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8362,10 +8362,10 @@
                     }
                   },
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8546,10 +8546,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8561,7 +8561,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -8718,10 +8718,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8733,7 +8733,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -8880,10 +8880,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -8895,7 +8895,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -9059,10 +9059,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9074,7 +9074,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -9165,16 +9165,6 @@
                       "title" : "Conflict",
                       "type" : "about:blank"
                     }
-                  },
-                  "NAME_CONFLICT" : {
-                    "summary" : "같은 폴더에 같은 이름이 있습니다. 다른 이름을 써 주세요.",
-                    "value" : {
-                      "code" : "NAME_CONFLICT",
-                      "detail" : "같은 폴더에 같은 이름이 있습니다. 다른 이름을 써 주세요.",
-                      "status" : 409,
-                      "title" : "Conflict",
-                      "type" : "about:blank"
-                    }
                   }
                 },
                 "schema" : {
@@ -9182,7 +9172,7 @@
                 }
               }
             },
-            "description" : "code에 따라 다음 중 하나: HANDOVER_IN_PROGRESS, NAME_CONFLICT"
+            "description" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요."
           },
           "500" : {
             "content" : {
@@ -9241,10 +9231,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9256,7 +9246,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -9392,10 +9382,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9407,7 +9397,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -9508,10 +9498,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9523,7 +9513,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -9629,10 +9619,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9811,10 +9801,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -9981,10 +9971,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -10153,10 +10143,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -10168,7 +10158,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -10296,10 +10286,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -10311,7 +10301,7 @@
                 }
               }
             },
-            "description" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
           },
           "401" : {
             "content" : {
@@ -10417,10 +10407,10 @@
                     }
                   },
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"
@@ -10560,10 +10550,10 @@
               "application/problem+json" : {
                 "examples" : {
                   "INVALID_INPUT" : {
-                    "summary" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                     "value" : {
                       "code" : "INVALID_INPUT",
-                      "detail" : "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요.",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
                       "status" : 400,
                       "title" : "Bad Request",
                       "type" : "about:blank"

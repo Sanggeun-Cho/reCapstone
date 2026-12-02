@@ -40,7 +40,7 @@ public class TrashController {
     }
 
     @Operation(summary = "복구", description = "호출: 담당자만 · 원래 폴더로 돌아가고, 돌아갈 수 없으면 최상위로 간다. 이름이 겹치면 번호를 붙인다 · 정책 8.5")
-    @ApiErrors({ErrorCode.HANDOVER_IN_PROGRESS, ErrorCode.NAME_CONFLICT})
+    @ApiErrors({ErrorCode.HANDOVER_IN_PROGRESS})
     @PostMapping("/{itemId}/restore")
     public FileDto.RestoreRes restore(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @PathVariable long itemId) {
