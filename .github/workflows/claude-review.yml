@@ -44,11 +44,24 @@ jobs:
       EVENT_NAME: ${{ github.event_name }}
       EVENT_ACTION: ${{ github.event.action }}
       COMMENT_BODY: ${{ github.event.comment.body }}
+      COMMENTER: ${{ github.event.comment.user.login }}
     steps:
       # 모드·모델·턴 상한을 정한다. 사용자 입력(댓글 본문)은 환경 변수로만 읽는다
       - name: Context
         id: ctx
         run: |
+          # COLLABORATOR에는 읽기 권한만 있는 사용자도 있으므로, 댓글 실행은 실제 권한(write 이상)을 확인한다
+          if [ "$EVENT_NAME" = "issue_comment" ]; then
+            perm="$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$COMMENTER/permission" --jq '.permission' || echo none)"
+            case "$perm" in
+              admin|maintain|write) ;;
+              *)
+                echo "쓰기 권한이 없는 사용자의 댓글이라 리뷰하지 않습니다 (권한: ${perm})."
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+          fi
           info="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid,baseRefName,isCrossRepository,labels)"
           if [ "$(jq -r '.isCrossRepository' <<<"$info")" = "true" ]; then
             echo "포크 PR은 리뷰하지 않습니다."
@@ -158,6 +171,7 @@ jobs:
           else
             settings_changed="아니오"
           fi
+          echo "settings_changed=${settings_changed}" >> "$GITHUB_OUTPUT"
           if [ "$MODE" = "full" ]; then mode_ko="전체 리뷰"; else mode_ko="후속 리뷰"; fi
           {
             cat .claude-review/prompt.md
@@ -209,12 +223,18 @@ jobs:
           COMMENT_ID: ${{ steps.prev.outputs.comment_id }}
           HEAD_SHA: ${{ steps.ctx.outputs.head }}
           ROUND: ${{ steps.prev.outputs.round }}
+          SETTINGS_CHANGED: ${{ steps.prompt.outputs.settings_changed }}
         run: |
           if [ -z "$OUT" ] || ! jq -e '.body | length > 0' <<<"$OUT" >/dev/null; then
             echo "::error::Claude가 리뷰 결과를 돌려주지 않았습니다. Claude review 단계의 로그를 확인하세요."
             exit 1
           fi
           jq -r '.body' <<<"$OUT" > .claude-review/body.md
+          # 리뷰 설정 변경 경고는 Claude에게 맡기지 않고 워크플로가 첫 줄 다음에 붙인다
+          if [ "$SETTINGS_CHANGED" = "예" ]; then
+            awk 'NR == 1 { print; print ""; print "> 리뷰 설정 변경 PR: 이 PR이 리뷰 워크플로나 프롬프트를 바꿨다. 이 리뷰는 PR 쪽 워크플로로 실행됐다."; next } { print }' \
+              .claude-review/body.md > .claude-review/body.tmp && mv .claude-review/body.tmp .claude-review/body.md
+          fi
           printf '\n\n<!-- claude-review: last=%s round=%s -->\n' "$HEAD_SHA" "$ROUND" >> .claude-review/body.md
           if [ -n "$COMMENT_ID" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" -F body=@.claude-review/body.md > /dev/null
