@@ -23,6 +23,7 @@ extra["mybatisVersion"] = "4.1.0"
 extra["springdocVersion"] = "3.2.0"
 extra["greenmailVersion"] = "2.1.3"
 extra["datasourceProxyVersion"] = "1.11.1"
+extra["archunitVersion"] = "1.5.1"
 extra["awsSdkVersion"] = "2.57.8"
 extra["tikaVersion"] = "4.2.0"
 
@@ -54,6 +55,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("com.icegreen:greenmail:${property("greenmailVersion")}")
     testImplementation("net.ttddyy:datasource-proxy:${property("datasourceProxyVersion")}")
+    testImplementation("com.tngtech.archunit:archunit:${property("archunitVersion")}")
     testCompileOnly("org.projectlombok:lombok")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testAnnotationProcessor("org.projectlombok:lombok")
