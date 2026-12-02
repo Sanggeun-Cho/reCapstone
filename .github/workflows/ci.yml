@@ -49,6 +49,24 @@ jobs:
           path: build/reports/tests/test
           retention-days: 7
 
+  # TEST_SPEC 케이스 ID와 테스트(@DisplayName)를 대조해 잡 요약에 표로 남긴다 (#24).
+  # 필수 검사가 아니다. 완료된 슬라이스의 대상인데 테스트가 없는 ID는 경고만 한다.
+  spec-trace:
+    name: spec-trace
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Trace TEST_SPEC
+        run: java scripts/SpecTrace.java .
+
   # 저장소 적합성: 저장소 코드가 AWS 에뮬레이터에서도 같은 의미로 동작하는지 본다 (DESIGN_REVIEW.md 6.8).
   # 필수 검사가 아니다. 갓 나온 도구의 변화가 머지를 막지 않게 한다.
   s3-conformance:
