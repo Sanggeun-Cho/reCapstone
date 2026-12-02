@@ -1,5 +1,8 @@
 package com.back.common.error;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,7 +18,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
 
     // 공통
-    INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 값이 올바르지 않습니다. 표시된 항목을 고쳐 다시 시도해 주세요."),
+    INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "이 작업을 할 권한이 없습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 대상이 없거나 볼 수 없습니다."),
@@ -67,14 +70,23 @@ public enum ErrorCode {
     STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소를 쓸 수 없습니다. 잠시 뒤 다시 시도하세요."),
     TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통을 비워야 인계를 시작할 수 있습니다.");
 
+    /**
+     * 엔드포인트마다 선언하지 않는 공통 오류. OpenAPI 문서에는 모든 엔드포인트에 자동으로 붙거나(400·401·403·404·500, CSRF),
+     * 프레임워크가 만드는 응답(405, 406, 409, 415)이라 따로 적지 않는다.
+     */
+    public static final Set<ErrorCode> COMMON = Collections.unmodifiableSet(EnumSet.of(
+            INVALID_INPUT, UNAUTHENTICATED, ACCESS_DENIED, NOT_FOUND, METHOD_NOT_ALLOWED, NOT_ACCEPTABLE, CONFLICT,
+            UNSUPPORTED_MEDIA_TYPE, INTERNAL_ERROR, CSRF_INVALID));
+
     private final HttpStatus status;
     private final String message;
 
     /**
      * 프레임워크가 던진 예외처럼 도메인 코드가 없는 응답에 붙일 공통 코드를 고른다.
+     * 공통 코드에서만 고른다. 도메인 코드(예: 503 STORAGE_UNAVAILABLE)를 고르면 관계없는 원인의 문구가 사용자에게 나가기 때문이다.
      */
     public static ErrorCode fromStatus(int status) {
-        for (ErrorCode code : values()) {
+        for (ErrorCode code : COMMON) {
             if (code.status.value() == status) {
                 return code;
             }

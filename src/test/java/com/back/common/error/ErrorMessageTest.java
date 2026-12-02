@@ -20,4 +20,16 @@ class ErrorMessageTest {
                     .noneMatch(code.getMessage()::contains);
         }
     }
+
+    @Test
+    @DisplayName("프레임워크가 만든 응답에 붙일 코드는 공통 코드에서만 고른다. 같은 상태의 도메인 코드(503 STORAGE_UNAVAILABLE 등)는 고르지 않는다")
+    void fromStatusPicksOnlyCommonCodes() {
+        assertThat(ErrorCode.fromStatus(400)).isEqualTo(ErrorCode.INVALID_INPUT);
+        assertThat(ErrorCode.fromStatus(403)).isEqualTo(ErrorCode.ACCESS_DENIED);
+        assertThat(ErrorCode.fromStatus(405)).isEqualTo(ErrorCode.METHOD_NOT_ALLOWED);
+        assertThat(ErrorCode.fromStatus(409)).isEqualTo(ErrorCode.CONFLICT);
+        assertThat(ErrorCode.fromStatus(503)).isEqualTo(ErrorCode.INTERNAL_ERROR);
+        assertThat(ErrorCode.fromStatus(423)).isEqualTo(ErrorCode.INVALID_INPUT);
+        assertThat(ErrorCode.fromStatus(413)).isEqualTo(ErrorCode.INVALID_INPUT);
+    }
 }
