@@ -157,4 +157,3 @@ CREATE TABLE space_deletion_request
 
 -- 한 스페이스에서 대기 중인 삭제 요청은 1건이다 (정책 3.4 제5항)
 CREATE UNIQUE INDEX uk_space_deletion_request_pending ON space_deletion_request (space_id) WHERE status = 'PENDING';
--- 검증용(#24 CI-03): 이미 들어간 마이그레이션을 고치면 막히는지 확인한다. 머지 금지
