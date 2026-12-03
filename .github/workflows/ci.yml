@@ -117,9 +117,10 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             range="origin/${BASE_REF}..${PR_HEAD}"
-          elif [ -n "${PUSH_BEFORE}" ] && [ "${PUSH_BEFORE}" != "0000000000000000000000000000000000000000" ]; then
+          elif [ -n "${PUSH_BEFORE}" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
             range="${PUSH_BEFORE}..${GITHUB_SHA}"
           else
+            # 첫 push이거나 강제 push로 이전 커밋이 없으면 이번 커밋만 본다
             range="-1 ${GITHUB_SHA}"
           fi
           echo "검사 범위: ${range}"
