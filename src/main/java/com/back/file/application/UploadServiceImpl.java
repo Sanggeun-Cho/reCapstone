@@ -98,11 +98,15 @@ public class UploadServiceImpl implements UploadService {
         }
 
         if (created.isEmpty() && !failed.isEmpty()) {
-            FileDto.FailedRes first = failed.getFirst();
+            // 서버 쪽 원인(저장소 오류)이 하나라도 있으면 그 코드로 답해, 사유가 섞여도 파일 순서에 따라 상태가 바뀌지 않게 한다.
+            // 재시도할 가치가 있는 사유를 이름 오류가 가리지 않도록 하기 위해서다. 없으면 첫 실패의 코드다
+            ErrorCode code = failed.stream().map(FileDto.FailedRes::code)
+                    .filter(ErrorCode.STORAGE_UNAVAILABLE::equals).findFirst()
+                    .orElse(failed.getFirst().code());
             Map<String, Object> details = new LinkedHashMap<>();
             details.put(ProblemProperties.FAILED, failed);
             details.put(ProblemProperties.SKIPPED, skipped);
-            throw new BusinessException(first.code(), first.code().getMessage(), details);
+            throw new BusinessException(code, code.getMessage(), details);
         }
         return new FileDto.UploadRes(created, skipped, failed);
     }

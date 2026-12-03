@@ -26,6 +26,7 @@
         FROM drive_item i
                  LEFT JOIN users u ON u.id = i.uploader_id
         WHERE i.id = #{itemId}
+          AND i.space_id = #{spaceId}
           AND i.deleted_at IS NULL
     </select>
 

@@ -35,6 +35,15 @@ public class DriveItem extends BaseEntity {
     /** 폴더는 최상위를 포함해 10단계까지 (정책 8.3 제4항) */
     public static final int MAX_FOLDER_DEPTH = 10;
 
+    /**
+     * 폴더를 {@code depth}(최상위 1)에 두었을 때 그 아래 {@code height}단계까지 포함해 제한 안에 드는지.
+     * {@code height}는 폴더 아래 가장 깊은 폴더가 몇 단계 아래인지이며, 하위 폴더가 없으면 0이다.
+     * 폴더 생성·이동·복구가 같은 규칙을 쓴다.
+     */
+    public static boolean fitsDepthLimit(int depth, int height) {
+        return depth + height <= MAX_FOLDER_DEPTH;
+    }
+
     @Schema(description = "FILE: 파일, FOLDER: 폴더")
     public enum Type {
         FILE, FOLDER

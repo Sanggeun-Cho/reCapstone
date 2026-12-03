@@ -28,14 +28,20 @@ class DriveItems {
         return find(spaceId, itemId, found -> repository.isActive(itemId, spaceId));
     }
 
-    /** 대상 폴더. {@code folderId}가 null이면 최상위(null). 파일이면 400 {@code INVALID_MOVE_TARGET}. */
+    /** 폴더가 아닌 항목을 폴더 자리에 골랐을 때의 사용자 문구 (무슨 일 + 어떻게 하면 되는지). */
+    static final String NOT_A_FOLDER = "폴더가 아닙니다. 폴더를 골라 주세요.";
+
+    /**
+     * 대상 폴더. {@code folderId}가 null이면 최상위(null). 파일이면 400 {@code INVALID_MOVE_TARGET}에 "폴더가 아닙니다"를 안내한다.
+     * 업로드·폴더 생성·이동이 함께 쓰므로 {@code INVALID_MOVE_TARGET}의 기본 문구("옮길 수 없습니다")를 쓰지 않는다.
+     */
     DriveItem folderOrRoot(long spaceId, Long folderId) {
         if (folderId == null) {
             return null;
         }
         DriveItem folder = active(spaceId, folderId);
         if (!folder.isFolder()) {
-            throw new BusinessException(ErrorCode.INVALID_MOVE_TARGET);
+            throw new BusinessException(ErrorCode.INVALID_MOVE_TARGET, NOT_A_FOLDER);
         }
         return folder;
     }
