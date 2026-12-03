@@ -22,8 +22,9 @@ permissions:
   issues: read
 
 jobs:
-  review:
-    name: claude-review
+  # 실행할지와 모드를 먼저 정한다. 권한 확인을 리뷰 잡보다 앞에 두어, 걸러질 댓글이 진행 중인 리뷰를 취소하지 못하게 한다
+  gate:
+    name: claude-review-gate
     # 같은 저장소의 PR만. 라벨 이벤트는 review:deep일 때만. 댓글은 쓰기 권한이 있는 사용자의 "@claude"만
     if: >-
       (github.event_name == 'pull_request'
@@ -34,10 +35,13 @@ jobs:
         && contains(github.event.comment.body, '@claude')
         && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
-      cancel-in-progress: true
+    timeout-minutes: 5
+    outputs:
+      ok: ${{ steps.ctx.outputs.ok }}
+      head: ${{ steps.ctx.outputs.head }}
+      base: ${{ steps.ctx.outputs.base }}
+      deep: ${{ steps.ctx.outputs.deep }}
+      mode: ${{ steps.ctx.outputs.mode }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
@@ -57,7 +61,7 @@ jobs:
               admin|maintain|write) ;;
               *)
                 echo "쓰기 권한이 없는 사용자의 댓글이라 리뷰하지 않습니다 (권한: ${perm})."
-                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "ok=false" >> "$GITHUB_OUTPUT"
                 exit 0
                 ;;
             esac
@@ -65,7 +69,7 @@ jobs:
           info="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid,baseRefName,isCrossRepository,labels)"
           if [ "$(jq -r '.isCrossRepository' <<<"$info")" = "true" ]; then
             echo "포크 PR은 리뷰하지 않습니다."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           deep="$(jq -r '[.labels[].name] | index("review:deep") != null' <<<"$info")"
@@ -80,29 +84,44 @@ jobs:
             mode=followup
           fi
           {
-            echo "skip=false"
+            echo "ok=true"
             echo "head=$(jq -r '.headRefOid' <<<"$info")"
             echo "base=$(jq -r '.baseRefName' <<<"$info")"
             echo "deep=$deep"
             echo "mode=$mode"
           } >> "$GITHUB_OUTPUT"
 
+  review:
+    name: claude-review
+    needs: gate
+    if: needs.gate.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 같은 PR에서 새 실행이 오면 진행 중인 리뷰를 취소한다. gate를 통과한 실행만 여기에 온다
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      EVENT_NAME: ${{ github.event_name }}
+      EVENT_ACTION: ${{ github.event.action }}
+      COMMENT_BODY: ${{ github.event.comment.body }}
+    steps:
       # 토큰을 .git/config에 남기지 않는다. 리뷰 단계의 git 명령은 받아 둔 히스토리만 읽는다
-      - uses: actions/checkout@v4
-        if: steps.ctx.outputs.skip == 'false'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ steps.ctx.outputs.head }}
+          ref: ${{ needs.gate.outputs.head }}
           fetch-depth: 0
           persist-credentials: false
 
       # 이전 고정 댓글을 찾아 넘기고, 후속 리뷰의 기준 커밋을 정한다
       - name: Previous review
         id: prev
-        if: steps.ctx.outputs.skip == 'false'
         env:
-          REQUESTED_MODE: ${{ steps.ctx.outputs.mode }}
-          HEAD_SHA: ${{ steps.ctx.outputs.head }}
-          DEEP: ${{ steps.ctx.outputs.deep }}
+          REQUESTED_MODE: ${{ needs.gate.outputs.mode }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
+          DEEP: ${{ needs.gate.outputs.deep }}
         run: |
           mkdir -p .claude-review
           # 페이지를 모두 합친 뒤에 고른다 (--paginate와 --jq를 함께 쓰면 페이지마다 따로 걸러진다)
@@ -151,10 +170,9 @@ jobs:
       # dev의 프롬프트에 이번 실행의 값을 붙인다
       - name: Prompt
         id: prompt
-        if: steps.ctx.outputs.skip == 'false'
         env:
-          BASE: ${{ steps.ctx.outputs.base }}
-          HEAD_SHA: ${{ steps.ctx.outputs.head }}
+          BASE: ${{ needs.gate.outputs.base }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
           MODE: ${{ steps.prev.outputs.mode }}
           ROUND: ${{ steps.prev.outputs.round }}
           LAST: ${{ steps.prev.outputs.last }}
@@ -201,11 +219,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # 도구는 읽기와 인라인 댓글만 허용한다. --permission-mode default가 있어야 허용 목록이 실제로 적용된다
-      # 프로세스 환경(/proc)과 홈 설정은 읽지 못하게 막는다. 그래도 새어 나가는 경우는 Post review의 검사가 막는다
+      # 프로세스 환경(/proc, /sys)은 읽지 못하게 막는다. 작업 폴더가 홈(/home/runner) 아래라 홈 전체는 막지 않는다.
+      # 그래도 새어 나가는 경우는 Post review의 검사가 막는다
       - name: Claude review
         id: claude
-        if: steps.ctx.outputs.skip == 'false'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1 (2026-12-03 기준)
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -215,16 +233,15 @@ jobs:
             --max-turns ${{ steps.prev.outputs.turns }}
             --permission-mode default
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
-            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(~/**),Read(//**/.git/config)"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**)"
             --json-schema '{"type":"object","properties":{"body":{"type":"string"},"reply":{"type":"string"}},"required":["body","reply"],"additionalProperties":false}'
 
       # 고정 댓글을 갱신(없으면 새로 단다)하고, @claude 요청에 대한 답이 있으면 따로 단다
       - name: Post review
-        if: steps.ctx.outputs.skip == 'false'
         env:
           OUT: ${{ steps.claude.outputs.structured_output }}
           COMMENT_ID: ${{ steps.prev.outputs.comment_id }}
-          HEAD_SHA: ${{ steps.ctx.outputs.head }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
           ROUND: ${{ steps.prev.outputs.round }}
           SETTINGS_CHANGED: ${{ steps.prompt.outputs.settings_changed }}
           GUARD_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
