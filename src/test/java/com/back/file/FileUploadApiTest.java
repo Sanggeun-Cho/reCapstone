@@ -76,7 +76,8 @@ class FileUploadApiTest extends FileTestSupport {
         upload(BOB, s, List.of(file("a.txt", "x")), "folderId=" + other).andExpect(status().isNotFound());
         upload(BOB, s, List.of(file("a.txt", "x")), "folderId=" + aFile)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"));
+                .andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"))
+                .andExpect(jsonPath("$.detail").value("폴더가 아닙니다. 폴더를 골라 주세요."));
         assertThat(objectCount(s)).isEqualTo(1);
     }
 
@@ -156,7 +157,8 @@ class FileUploadApiTest extends FileTestSupport {
         get(items(s), BOB).andExpect(jsonPath("$[0].name").value("인수인계 자료.pdf"));
         var response = fetch(downloadUrl(BOB, s, id, "ATTACHMENT"));
         assertThat(response.headers().firstValue("Content-Disposition")).hasValue(
-                "attachment; filename*=UTF-8''%EC%9D%B8%EC%88%98%EC%9D%B8%EA%B3%84%20%EC%9E%90%EB%A3%8C.pdf");
+                "attachment; filename=\"____ __.pdf\"; "
+                        + "filename*=UTF-8''%EC%9D%B8%EC%88%98%EC%9D%B8%EA%B3%84%20%EC%9E%90%EB%A3%8C.pdf");
     }
 
     @Test
@@ -261,6 +263,20 @@ class FileUploadApiTest extends FileTestSupport {
                 .andExpect(jsonPath("$.failed[*].name", containsInAnyOrder("con.txt", "nul.pdf")));
         assertThat(itemRepository.count()).isZero();
         assertThat(objectCount(s)).isZero();
+    }
+
+    @Test
+    @DisplayName("FILE-41: 전부 실패하고 사유가 섞이면 저장소 오류(503)가 있는 쪽이 이긴다. 파일 순서와 관계없다")
+    void allFailedStorageErrorWins() throws Exception {
+        fileStorage.down();
+        upload(BOB, s, file("con.txt", "c"), file("a.txt", "a"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("STORAGE_UNAVAILABLE"))
+                .andExpect(jsonPath("$.failed[*].code", containsInAnyOrder("INVALID_ITEM_NAME", "STORAGE_UNAVAILABLE")));
+        upload(BOB, s, file("a.txt", "a"), file("con.txt", "c"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("STORAGE_UNAVAILABLE"));
+        assertThat(itemRepository.count()).isZero();
     }
 
     @Test

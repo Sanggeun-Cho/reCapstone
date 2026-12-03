@@ -77,7 +77,7 @@ public class TrashServiceImpl implements TrashService {
             return null;
         }
         int depth = original.getDepth() + 1;
-        if (item.isFolder() && depth + repository.folderHeight(item.getId()) > DriveItem.MAX_FOLDER_DEPTH) {
+        if (item.isFolder() && !DriveItem.fitsDepthLimit(depth, repository.folderHeight(item.getId()))) {
             return null;
         }
         return original;

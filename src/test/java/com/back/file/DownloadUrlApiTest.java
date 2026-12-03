@@ -27,7 +27,8 @@ class DownloadUrlApiTest extends FileTestSupport {
                 .andExpect(jsonPath("$.expiresAt").value(clock.instant().plus(Duration.ofMinutes(5)).toString()));
         HttpResponse<byte[]> response = fetch(downloadUrl(BOB, s, id, "ATTACHMENT"));
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.headers().firstValue("Content-Disposition")).hasValue("attachment; filename*=UTF-8''a.docx");
+        assertThat(response.headers().firstValue("Content-Disposition")).hasValue(
+                "attachment; filename=\"a.docx\"; filename*=UTF-8''a.docx");
         assertThat(new String(response.body())).isEqualTo("docx body");
     }
 
@@ -56,7 +57,8 @@ class DownloadUrlApiTest extends FileTestSupport {
     void inlinePng() throws Exception {
         long id = uploadOne(s, null, "a.png", PNG);
         HttpResponse<byte[]> response = fetch(downloadUrl(BOB, s, id, "INLINE"));
-        assertThat(response.headers().firstValue("Content-Disposition")).hasValue("inline; filename*=UTF-8''a.png");
+        assertThat(response.headers().firstValue("Content-Disposition")).hasValue(
+                "inline; filename=\"a.png\"; filename*=UTF-8''a.png");
         assertThat(response.headers().firstValue("Content-Type")).hasValue("image/png");
         assertThat(response.body()).isEqualTo(PNG);
     }
@@ -86,12 +88,15 @@ class DownloadUrlApiTest extends FileTestSupport {
     }
 
     @Test
-    @DisplayName("FILE-27: 폴더 id는 400, 휴지통 파일은 404")
+    @DisplayName("FILE-27: 폴더 id는 400 INVALID_INPUT(\"파일을 골라 주세요\" 안내), 휴지통 파일은 404")
     void invalidTargets() throws Exception {
         long d = folder(null, "D");
         long f = uploadOne(null, "f.txt", "x");
         trash(f);
-        post(url(d), BOB, null).andExpect(status().isBadRequest());
+        post(url(d), BOB, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.detail").value("폴더는 내려받을 수 없습니다. 파일을 골라 주세요."));
         post(url(f), BOB, null).andExpect(status().isNotFound());
     }
 

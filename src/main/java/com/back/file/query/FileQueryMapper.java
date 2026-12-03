@@ -17,7 +17,8 @@ public interface FileQueryMapper {
     /** 폴더 안의 항목(휴지통 제외). 폴더 먼저, 그다음 파일, 각각 이름순. {@code parentId}가 null이면 최상위. */
     List<ItemRow> findChildren(@Param("spaceId") long spaceId, @Param("parentId") Long parentId);
 
-    Optional<ItemRow> findItem(@Param("itemId") long itemId);
+    /** 스페이스 안의 항목 하나. 다른 스페이스의 id는 찾지 못한다 */
+    Optional<ItemRow> findItem(@Param("spaceId") long spaceId, @Param("itemId") long itemId);
 
     /** 최상위부터 부모까지의 폴더 */
     List<PathRow> findPath(@Param("itemId") long itemId);

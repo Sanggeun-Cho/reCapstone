@@ -29,7 +29,7 @@ public class FileQueryServiceImpl implements FileQueryService {
         if (folderId != null) {
             DriveItem folder = items.active(spaceId, folderId);
             if (!folder.isFolder()) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "폴더가 아닙니다.");
+                throw new BusinessException(ErrorCode.INVALID_INPUT, DriveItems.NOT_A_FOLDER);
             }
         }
         return mapper.findChildren(spaceId, folderId).stream().map(FileQueries::toRes).toList();
@@ -39,7 +39,7 @@ public class FileQueryServiceImpl implements FileQueryService {
     public FileDto.DetailRes detail(long userId, long spaceId, long itemId) {
         accessPolicy.checkAndGet(userId, spaceId, Action.READ);
         items.active(spaceId, itemId);
-        FileQueryMapper.ItemRow row = mapper.findItem(itemId)
+        FileQueryMapper.ItemRow row = mapper.findItem(spaceId, itemId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         List<FileDto.PathRef> path = mapper.findPath(itemId).stream()
                 .map(p -> new FileDto.PathRef(p.id(), p.name()))
@@ -48,8 +48,11 @@ public class FileQueryServiceImpl implements FileQueryService {
     }
 
     @Override
-    public FileDto.ItemRes item(long userId, long spaceId, long itemId) {
-        return detail(userId, spaceId, itemId).item();
+    public FileDto.ItemRes written(long userId, long spaceId, long itemId) {
+        accessPolicy.checkAndGet(userId, spaceId, Action.READ);
+        return mapper.findItem(spaceId, itemId)
+                .map(FileQueries::toRes)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
     @Override

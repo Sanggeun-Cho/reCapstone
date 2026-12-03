@@ -41,7 +41,7 @@ public class FileServiceImpl implements FileService {
         items.lockForWrite(userId, spaceId);
         DriveItem parent = items.folderOrRoot(spaceId, req.parentId());
         int depth = DriveItems.depthUnder(parent);
-        if (depth > DriveItem.MAX_FOLDER_DEPTH) {
+        if (!DriveItem.fitsDepthLimit(depth, 0)) {
             throw new BusinessException(ErrorCode.FOLDER_DEPTH_EXCEEDED);
         }
         String name = ItemNames.validate(req.name());
@@ -79,7 +79,7 @@ public class FileServiceImpl implements FileService {
         }
         int depth = DriveItems.depthUnder(target);
         // 휴지통 항목은 트리에서 떼어 두므로 세지 않는다. 대신 복구할 때 넘치면 최상위로 돌린다
-        if (item.isFolder() && depth + repository.folderHeight(itemId) > DriveItem.MAX_FOLDER_DEPTH) {
+        if (item.isFolder() && !DriveItem.fitsDepthLimit(depth, repository.folderHeight(itemId))) {
             throw new BusinessException(ErrorCode.FOLDER_DEPTH_EXCEEDED);
         }
         requireNameFree(spaceId, targetId, item.getName(), item.getId());
@@ -107,7 +107,7 @@ public class FileServiceImpl implements FileService {
         accessPolicy.checkAndGet(userId, spaceId, Action.READ);
         DriveItem file = items.active(spaceId, itemId);
         if (!file.isFile()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "폴더는 내려받을 수 없습니다.");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "폴더는 내려받을 수 없습니다. 파일을 골라 주세요.");
         }
         FileDto.Disposition disposition = req == null ? FileDto.Disposition.ATTACHMENT : req.dispositionOrDefault();
         if (disposition == FileDto.Disposition.INLINE && !file.isInlineViewable()) {
@@ -119,11 +119,24 @@ public class FileServiceImpl implements FileService {
         return new FileDto.DownloadUrlRes(url, expiresAt);
     }
 
-    /** {@code attachment; filename*=UTF-8''...} (RFC 6266, RFC 5987). 한글 이름이 깨지지 않는다 (NFR-02). */
+    /**
+     * {@code attachment; filename="<ASCII 대체값>"; filename*=UTF-8''<인코딩>} (RFC 6266, RFC 5987).
+     * 한글 이름은 {@code filename*}가 전하므로 깨지지 않는다 (NFR-02). 대체값은 {@code filename*}를 읽지 못하는 구형 클라이언트용이다.
+     */
     static String contentDisposition(FileDto.Disposition disposition, String name) {
         String type = disposition == FileDto.Disposition.INLINE ? "inline" : "attachment";
         String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20").replace("*", "%2A");
-        return type + "; filename*=UTF-8''" + encoded;
+        return type + "; filename=\"" + asciiFallback(name) + "\"; filename*=UTF-8''" + encoded;
+    }
+
+    /** ASCII가 아닌 문자, 따옴표, 역슬래시, 제어 문자는 한 글자씩 {@code _}로 바꾼다. 따옴표 문자열을 깨뜨리지 않기 위해서다. */
+    private static String asciiFallback(String name) {
+        StringBuilder fallback = new StringBuilder();
+        name.codePoints().forEach(codePoint -> {
+            boolean printableAscii = codePoint >= 0x20 && codePoint < 0x7F;
+            fallback.append(printableAscii && codePoint != '"' && codePoint != '\\' ? (char) codePoint : '_');
+        });
+        return fallback.toString();
     }
 
     /** 이름 변경·이동·폴더 생성에서는 겹치면 거부한다 (정책 8.3 제3항). 자기 자신과는 겹치지 않는다. */

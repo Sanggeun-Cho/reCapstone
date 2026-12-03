@@ -59,7 +59,7 @@ public class FileController {
     /**
      * 파일 업로드 (multipart {@code files}). 파일마다 따로 처리해 성공한 파일만 저장한다. 같은 이름은 {@code onConflict}를 따른다.
      */
-    @Operation(summary = "파일 올리기", description = "호출: 담당자만 · 1개당 200MB, 한 번에 20개, 합계 500MB. 일부만 실패하면 성공한 파일만 저장하고 실패 목록을 준다. 모두 실패하면 첫 실패의 오류로 답한다 · 인계 중에는 올릴 수 없다 · 정책 8.2, 8.4")
+    @Operation(summary = "파일 올리기", description = "호출: 담당자만 · 1개당 200MB, 한 번에 20개, 합계 500MB. 일부만 실패하면 성공한 파일만 저장하고 실패 목록을 준다. 모두 실패하면 저장소 오류가 하나라도 있을 때 503, 없으면 첫 실패의 오류로 답한다 · 인계 중에는 올릴 수 없다 · 정책 8.2, 8.4")
     @ApiErrors({ErrorCode.HANDOVER_IN_PROGRESS, ErrorCode.TOO_MANY_FILES, ErrorCode.FILE_TOO_LARGE, ErrorCode.INVALID_ITEM_NAME, ErrorCode.INVALID_MOVE_TARGET, ErrorCode.NAME_CONFLICT, ErrorCode.STORAGE_UNAVAILABLE})
     @PostMapping(path = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -77,7 +77,7 @@ public class FileController {
     public FileDto.ItemRes createFolder(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @Valid @RequestBody FileDto.FolderReq req) {
         long id = fileService.createFolder(user.userId(), spaceId, req);
-        return fileQueryService.item(user.userId(), spaceId, id);
+        return fileQueryService.written(user.userId(), spaceId, id);
     }
 
     @Operation(summary = "이름 바꾸기", description = "호출: 담당자만 · 정책 8.3")
@@ -86,7 +86,7 @@ public class FileController {
     public FileDto.ItemRes rename(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @PathVariable long itemId, @Valid @RequestBody FileDto.RenameReq req) {
         fileService.rename(user.userId(), spaceId, itemId, req);
-        return fileQueryService.item(user.userId(), spaceId, itemId);
+        return fileQueryService.written(user.userId(), spaceId, itemId);
     }
 
     @Operation(summary = "옮기기", description = "호출: 담당자만 · 같은 스페이스 안에서만 옮긴다. 폴더를 자기 자신이나 하위 폴더로 옮길 수 없다 · 정책 8.1, 8.3")
@@ -95,7 +95,7 @@ public class FileController {
     public FileDto.ItemRes move(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId,
             @PathVariable long itemId, @Valid @RequestBody FileDto.MoveReq req) {
         fileService.move(user.userId(), spaceId, itemId, req);
-        return fileQueryService.item(user.userId(), spaceId, itemId);
+        return fileQueryService.written(user.userId(), spaceId, itemId);
     }
 
     /** 휴지통으로 옮긴다. 폴더면 하위 항목도 함께 옮기고 옮긴 개수를 돌려준다 */

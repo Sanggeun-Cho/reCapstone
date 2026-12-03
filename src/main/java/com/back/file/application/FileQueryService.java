@@ -11,8 +11,11 @@ public interface FileQueryService {
 
     FileDto.DetailRes detail(long userId, long spaceId, long itemId);
 
-    /** 항목 한 줄 (쓰기 응답용). 휴지통에 있지 않은 항목만. */
-    FileDto.ItemRes item(long userId, long spaceId, long itemId);
+    /**
+     * 방금 쓴 항목 한 줄 (쓰기 응답용). 권한만 다시 확인하고 항목을 읽는다. 쓰기 서비스가 이 요청에서 휴지통에 있지 않은
+     * 항목임을 이미 확인했으므로 휴지통 여부와 상위 경로는 다시 조회하지 않는다.
+     */
+    FileDto.ItemRes written(long userId, long spaceId, long itemId);
 
     /** 휴지통 (담당자만, 인계 중에는 409). */
     List<FileDto.TrashItemRes> trash(long userId, long spaceId);
