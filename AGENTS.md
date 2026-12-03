@@ -41,9 +41,20 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
 - 커밋 메시지는 Conventional Commits(`<type>: <요약>`)를 따른다. 한 커밋에는 한 가지 성격의 변경만 담는다.
 - 작업이 끝나면 `dev` 대상으로 PR을 올린다. 본문에 `Closes #<이슈 번호>`, 변경 요약, 테스트 결과, 확인이 필요한 해석을 적는다.
 - 머지는 사용자가 한다. `dev`에 직접 커밋하지 않는다.
-- `dev`는 보호 브랜치다. CI(`.github/workflows/ci.yml`)의 `test` 검사가 통과하고 최신 `dev`가 반영된 PR만 머지할 수 있으며, 관리자에게도 같은 규칙이 적용된다.
+- `dev`는 보호 브랜치다. CI(`.github/workflows/ci.yml`)의 필수 검사(`test`, `secrets`)가 통과하고 최신 `dev`가 반영된 PR만 머지할 수 있으며, 관리자에게도 같은 규칙이 적용된다.
   - PR을 올리기 전에 로컬에서 `./gradlew test`를 통과시킨다.
   - CI가 실패하면 원인을 고쳐 다시 푸시한다. 테스트를 끄거나 건너뛰어서 통과시키지 않는다.
+- CI 검사
+  - 필수: `test`(테스트, 아키텍처 규약 테스트 `ArchitectureTest`, 마이그레이션 보호), `secrets`(gitleaks 비밀값 검사)
+  - 참고: `spec-trace`(TEST_SPEC 케이스와 테스트 대조, 잡 요약), 커버리지 보고(JaCoCo 아티팩트), `s3-conformance`
+- `secrets` 검사는 PR 쪽이 아니라 `dev`에 머지된 `.gitleaks.toml`로 돈다. PR에서 허용 목록을 고쳐도 그 PR의 검사에는 반영되지 않는다.
+  - `secrets`가 실패하면 허용 목록을 넓혀 통과시키지 않는다. 진짜 비밀값이면 커밋에서 빼고 사용자에게 알린다.
+  - 테스트용 가짜 값이라 허용이 필요하면, 작업을 멈추고 사용자에게 알린다. 허용 목록 변경은 `.gitleaks.toml`만 바꾸는 별도 PR로 먼저 머지한 뒤 원래 PR을 다시 돌린다.
+- 이미 `dev`에 들어간 마이그레이션 파일은 고치거나 지우지 않는다. 바꿀 내용은 새 `V` 파일로 추가한다.
+- 코드 규약을 바꾸면 `ArchitectureTest`도 같은 PR에서 고친다. 허용 목록에 넣을 때는 이유를 적는다.
+- `claude-review`: PR마다 Claude가 고정 댓글 하나로 리뷰하고, push마다 이전 지적의 해결 여부와 새 변경을 다시 본다. 참고용이며 머지 판단은 사용자가 한다.
+  - 프롬프트는 `.github/claude/review-prompt.md`이고, `dev`에 머지된 버전이 적용된다. `pull_request` 이벤트에서는 워크플로 파일도 PR 쪽 버전이 쓰이므로, 리뷰 설정을 바꾸는 PR은 리뷰 댓글에 경고가 붙는다.
+  - `review:deep` 라벨을 붙이거나 초안을 리뷰 요청 상태로 바꾸면 Opus로 전체 리뷰를 한다.
 
 ### 문서 갱신
 - 결정이 나면 세 문서를 함께 갱신한다.
@@ -65,13 +76,16 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
   - 메일: 로컬 Mailpit(compose), 테스트 GreenMail
   - 데이터 접근: JPA(쓰기와 단건 조회) + MyBatis(목록·화면 조회 전용)
 - 패키지는 기능별로 나눈다: `auth`, `user`, `group`, `space`, `file`, `handover`, `chat`, `common`
-- 서비스는 구현체가 하나여도 인터페이스와 구현 클래스로 나눈다.
+  - 기능 패키지 안의 `domain`(엔티티·도메인 규칙)은 `api`·`application`을 참조하지 않는다.
+- 서비스는 구현체가 하나여도 인터페이스와 구현 클래스로 나눈다. 구현 클래스는 `XxxImpl`로 이름 짓고 인터페이스 `Xxx`와 같은 패키지에 둔다.
+- `System.out`·`System.err` 대신 로거를 쓰고, 필드 주입(`@Autowired` 필드) 대신 생성자 주입을 쓴다.
 - 데이터 접근
   - MyBatis는 SELECT만 한다. 화면 DTO를 한 번에 만들어 반환하고, id만 돌려준 뒤 건마다 다시 조회하지 않는다.
   - 매퍼는 각 기능 패키지의 `query` 하위 패키지에만 둔다.
-  - 쓰기 서비스는 MyBatis를 쓰지 않는다.
+  - 쓰기 서비스는 MyBatis를 쓰지 않는다. 매퍼는 `application` 패키지의 조회 전용 클래스(이름에 `Query`·`Queries`가 들어가고 쓰기 트랜잭션이 없는 클래스)만 쓴다.
 - DTO
   - 도메인별 `XxxDto` 클래스(`final`, private 생성자) 안에 요청·응답을 중첩 `record`로 둔다. 예: `UserDto.SignupReq`, `UserDto.DetailRes`
+  - 요청 값의 선택지는 중첩 `enum`으로 둘 수 있다. 예: `FileDto.OnConflict`
   - setter와 `@SuperBuilder` 상속은 쓰지 않는다.
   - 입력 검증은 Bean Validation으로 한다.
   - 서버가 채우는 값(요청자 id 등)은 DTO에 넣지 않고 메서드 인자로 받는다.
@@ -82,8 +96,10 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
     - 작업 대기열(`storage_deletion`): 처리가 끝난 행을 실제로 지운다. 감사 필드와 `deleted_at`을 두지 않고 `created_at`, 시도 횟수, 마지막 오류만 둔다.
   - 이력 테이블은 추가 전용이다. DB 트리거로 UPDATE와 DELETE를 거부한다.
   - DB FK 제약은 항상 둔다. JPA 연관관계는 애그리거트 내부에만 쓰고, 애그리거트 사이는 ID로 참조한다.
+  - 엔티티에도 public setter(`@Setter`, `@Data`)와 `@SuperBuilder`를 쓰지 않는다. 상태는 의도를 드러내는 메서드로 바꾼다.
 - 트랜잭션
   - 서비스 클래스에 `@Transactional(readOnly = true)`를 기본으로 두고, 쓰기 메서드에만 `@Transactional`을 붙인다.
+    - DB에 닿지 않는 서비스(Redis만 쓰는 로그인 시도·세션 관리 등)는 트랜잭션을 두지 않고, `ArchitectureTest` 허용 목록에 이유를 적는다.
   - 임베딩, 저장소 객체 삭제 같은 외부 호출은 `@TransactionalEventListener(AFTER_COMMIT)`로 커밋 이후에 처리한다.
     - 예외: 파일 업로드는 저장소에 먼저 올린 뒤 짧은 트랜잭션에서 기록하고, 기록이 실패하면 올린 객체를 지운다. 저장소 전송 동안 DB 커넥션과 스페이스 잠금을 쥐지 않기 위해서다 (`DESIGN_REVIEW.md` 6.8). 이런 서비스는 클래스에 `@Transactional(propagation = NOT_SUPPORTED)`를 두고 이유를 적는다.
 - API 규약

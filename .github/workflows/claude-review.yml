@@ -1,0 +1,283 @@
+# Claude 코드리뷰 (#24). 참고용 검사이고 머지를 막지 않는다. 머지 판단은 사용자가 한다.
+#
+# - 전체 리뷰: PR 열림, 리뷰 요청 상태로 전환(ready_for_review), review:deep 라벨, "@claude 전체 리뷰" 댓글
+# - 후속 리뷰: push(synchronize), 그 밖의 "@claude" 댓글. 지난 리뷰 커밋부터 바뀐 부분과 이전 지적의 해결 여부를 본다
+# - 결과는 PR의 고정 댓글 하나로 남기고 실행마다 갱신한다. Claude는 구조화 출력만 돌려주고, 댓글은 이 워크플로가 쓴다
+# - 프롬프트는 dev에 머지된 .github/claude/review-prompt.md를 읽는다. dev에 아직 없을 때만 PR 쪽 파일을 쓴다
+# - 한계: pull_request 이벤트에서는 이 워크플로 파일 자체가 PR 쪽 버전으로 실행된다. 그래서 리뷰 설정을 바꾸는 PR에는
+#   리뷰 댓글에 경고를 붙인다. 반대로 댓글(issue_comment) 실행은 기본 브랜치(dev)의 워크플로를 쓰므로, 이 파일이 dev에 들어가기 전에는
+#   "@claude" 댓글이 아무 일도 하지 않는다
+# - 인증: 저장소 비밀값 CLAUDE_CODE_OAUTH_TOKEN(사용자의 Claude 구독 토큰). 포크 PR은 실행하지 않는다
+name: claude-review
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, ready_for_review, labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+
+jobs:
+  # 실행할지와 모드를 먼저 정한다. 권한 확인을 리뷰 잡보다 앞에 두어, 걸러질 댓글이 진행 중인 리뷰를 취소하지 못하게 한다
+  gate:
+    name: claude-review-gate
+    # 같은 저장소의 PR만. 라벨 이벤트는 review:deep일 때만. 댓글은 쓰기 권한이 있는 사용자의 "@claude"만
+    if: >-
+      (github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && (github.event.action != 'labeled' || github.event.label.name == 'review:deep'))
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && contains(github.event.comment.body, '@claude')
+        && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ok: ${{ steps.ctx.outputs.ok }}
+      head: ${{ steps.ctx.outputs.head }}
+      base: ${{ steps.ctx.outputs.base }}
+      deep: ${{ steps.ctx.outputs.deep }}
+      mode: ${{ steps.ctx.outputs.mode }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      EVENT_NAME: ${{ github.event_name }}
+      EVENT_ACTION: ${{ github.event.action }}
+      COMMENT_BODY: ${{ github.event.comment.body }}
+      COMMENTER: ${{ github.event.comment.user.login }}
+    steps:
+      # 모드·모델·턴 상한을 정한다. 사용자 입력(댓글 본문)은 환경 변수로만 읽는다
+      - name: Context
+        id: ctx
+        run: |
+          # COLLABORATOR에는 읽기 권한만 있는 사용자도 있으므로, 댓글 실행은 실제 권한(write 이상)을 확인한다
+          if [ "$EVENT_NAME" = "issue_comment" ]; then
+            perm="$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$COMMENTER/permission" --jq '.permission' || echo none)"
+            case "$perm" in
+              admin|maintain|write) ;;
+              *)
+                echo "쓰기 권한이 없는 사용자의 댓글이라 리뷰하지 않습니다 (권한: ${perm})."
+                echo "ok=false" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+          fi
+          info="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid,baseRefName,isCrossRepository,labels)"
+          if [ "$(jq -r '.isCrossRepository' <<<"$info")" = "true" ]; then
+            echo "포크 PR은 리뷰하지 않습니다."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          deep="$(jq -r '[.labels[].name] | index("review:deep") != null' <<<"$info")"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            case "$EVENT_ACTION" in
+              synchronize) mode=followup ;;
+              *) mode=full ;;
+            esac
+          elif grep -q '전체 리뷰' <<<"$COMMENT_BODY"; then
+            mode=full
+          else
+            mode=followup
+          fi
+          {
+            echo "ok=true"
+            echo "head=$(jq -r '.headRefOid' <<<"$info")"
+            echo "base=$(jq -r '.baseRefName' <<<"$info")"
+            echo "deep=$deep"
+            echo "mode=$mode"
+          } >> "$GITHUB_OUTPUT"
+
+  review:
+    name: claude-review
+    needs: gate
+    if: needs.gate.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 같은 PR에서 새 실행이 오면 진행 중인 리뷰를 취소한다. gate를 통과한 실행만 여기에 온다
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      EVENT_NAME: ${{ github.event_name }}
+      EVENT_ACTION: ${{ github.event.action }}
+      COMMENT_BODY: ${{ github.event.comment.body }}
+    steps:
+      # 토큰을 .git/config에 남기지 않는다. 리뷰 단계의 git 명령은 받아 둔 히스토리만 읽는다
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.gate.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 이전 고정 댓글을 찾아 넘기고, 후속 리뷰의 기준 커밋을 정한다
+      - name: Previous review
+        id: prev
+        env:
+          REQUESTED_MODE: ${{ needs.gate.outputs.mode }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
+          DEEP: ${{ needs.gate.outputs.deep }}
+        run: |
+          mkdir -p .claude-review
+          # 페이지를 모두 합친 뒤에 고른다 (--paginate와 --jq를 함께 쓰면 페이지마다 따로 걸러진다)
+          comments="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            | jq -s 'add // [] | [.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-review:")))] | last // empty')"
+          comment_id=""; last=""; round=0
+          if [ -n "$comments" ]; then
+            comment_id="$(jq -r '.id' <<<"$comments")"
+            jq -r '.body' <<<"$comments" > .claude-review/previous.md
+            marker="$(grep -oE '<!-- claude-review: last=[0-9a-f]+ round=[0-9]+ -->' .claude-review/previous.md | tail -1 || true)"
+            last="$(sed -nE 's/.*last=([0-9a-f]+).*/\1/p' <<<"$marker")"
+            round="$(sed -nE 's/.*round=([0-9]+).*/\1/p' <<<"$marker")"
+            round="${round:-0}"
+          else
+            echo "없음" > .claude-review/previous.md
+          fi
+          mode="$REQUESTED_MODE"; note=""
+          if [ "$mode" = "followup" ]; then
+            if [ -z "$last" ] || ! git cat-file -e "${last}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$last" "$HEAD_SHA"; then
+              mode=full
+              [ -n "$last" ] && note="이전 리뷰 커밋 ${last:0:7}을 찾지 못해(강제 push 등) 전체 리뷰로 바꿨다"
+            fi
+          fi
+          # 후속 리뷰는 항상 Sonnet. 전체 리뷰는 review:deep 라벨이 있거나 리뷰 요청 상태로 바뀔 때 Opus
+          if [ "$mode" = "full" ] && { [ "$DEEP" = "true" ] || [ "$EVENT_ACTION" = "ready_for_review" ]; }; then
+            model=claude-opus-5-5
+          else
+            model=claude-sonnet-5-5
+          fi
+          if [ "$mode" = "full" ]; then turns=40; else turns=20; fi
+          if [ "$EVENT_NAME" = "issue_comment" ]; then
+            printf '%s\n' "$COMMENT_BODY" > .claude-review/request.md
+          else
+            echo "없음" > .claude-review/request.md
+          fi
+          {
+            echo "comment_id=$comment_id"
+            echo "last=$last"
+            echo "round=$((round + 1))"
+            echo "mode=$mode"
+            echo "note=$note"
+            echo "model=$model"
+            echo "turns=$turns"
+          } >> "$GITHUB_OUTPUT"
+
+      # dev의 프롬프트에 이번 실행의 값을 붙인다
+      - name: Prompt
+        id: prompt
+        env:
+          BASE: ${{ needs.gate.outputs.base }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
+          MODE: ${{ steps.prev.outputs.mode }}
+          ROUND: ${{ steps.prev.outputs.round }}
+          LAST: ${{ steps.prev.outputs.last }}
+          NOTE: ${{ steps.prev.outputs.note }}
+          MODEL: ${{ steps.prev.outputs.model }}
+        run: |
+          prompt_file=.github/claude/review-prompt.md
+          if git show "origin/${BASE}:${prompt_file}" > .claude-review/prompt.md 2>/dev/null; then
+            source="${BASE}"
+          else
+            cp "$prompt_file" .claude-review/prompt.md
+            source="PR 쪽 파일(${BASE}에 아직 없음)"
+          fi
+          if git diff --name-only "origin/${BASE}...HEAD" | grep -qxE '\.github/(workflows/claude-review\.yml|claude/review-prompt\.md)'; then
+            settings_changed="예"
+          else
+            settings_changed="아니오"
+          fi
+          echo "settings_changed=${settings_changed}" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "full" ]; then mode_ko="전체 리뷰"; else mode_ko="후속 리뷰"; fi
+          {
+            cat .claude-review/prompt.md
+            echo
+            echo "## 이번 실행 (워크플로가 채운 값)"
+            echo "- 저장소: ${GITHUB_REPOSITORY}, PR: #${PR_NUMBER}, 기준 브랜치: ${BASE}, HEAD: ${HEAD_SHA}"
+            echo "- 모드: ${mode_ko}, 라운드: ${ROUND}차"
+            echo "- 모델: ${MODEL}"
+            if [ "$MODE" = "followup" ]; then
+              echo "- 이전 리뷰 커밋: ${LAST} (\`git diff ${LAST}..HEAD\`)"
+            else
+              echo "- 범위 시작: origin/${BASE}와 갈라진 지점 (\`gh pr diff ${PR_NUMBER}\`)"
+            fi
+            [ -n "$NOTE" ] && echo "- 참고: ${NOTE}"
+            echo "- 이전 고정 댓글: \`.claude-review/previous.md\`"
+            echo "- @claude 요청: \`.claude-review/request.md\`"
+            echo "- 리뷰 설정 변경 PR: ${settings_changed}"
+            echo "- 프롬프트 출처: ${source}"
+          } > .claude-review/full-prompt.md
+          delim="PROMPT_$(openssl rand -hex 16)"
+          {
+            echo "text<<${delim}"
+            cat .claude-review/full-prompt.md
+            echo "${delim}"
+          } >> "$GITHUB_OUTPUT"
+
+      # 도구는 읽기와 인라인 댓글만 허용한다. --permission-mode default가 있어야 허용 목록이 실제로 적용된다
+      # 프로세스 환경(/proc, /sys)과 홈의 인증 파일 위치는 읽지 못하게 막는다. 작업 폴더가 홈(/home/runner) 아래라 홈 전체는 막지 않는다.
+      # 그래도 새어 나가는 경우는 Post review의 검사가 막는다
+      - name: Claude review
+        id: claude
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1 (2026-12-03 기준)
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: |
+            --model ${{ steps.prev.outputs.model }}
+            --max-turns ${{ steps.prev.outputs.turns }}
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.ssh/**)"
+            --json-schema '{"type":"object","properties":{"body":{"type":"string"},"reply":{"type":"string"}},"required":["body","reply"],"additionalProperties":false}'
+
+      # 고정 댓글을 갱신(없으면 새로 단다)하고, @claude 요청에 대한 답이 있으면 따로 단다
+      - name: Post review
+        env:
+          OUT: ${{ steps.claude.outputs.structured_output }}
+          COMMENT_ID: ${{ steps.prev.outputs.comment_id }}
+          HEAD_SHA: ${{ needs.gate.outputs.head }}
+          ROUND: ${{ steps.prev.outputs.round }}
+          SETTINGS_CHANGED: ${{ steps.prompt.outputs.settings_changed }}
+          GUARD_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$OUT" ] || ! jq -e '.body | length > 0' <<<"$OUT" >/dev/null; then
+            echo "::error::Claude가 리뷰 결과를 돌려주지 않았습니다. Claude review 단계의 로그를 확인하세요."
+            exit 1
+          fi
+          # 공개 댓글로 나가기 전에 인증 값이나 토큰 형태의 문자열이 섞였는지 본다. 섞였으면 아무것도 달지 않고 실패한다
+          jq -r '.body, .reply' <<<"$OUT" > .claude-review/outgoing.txt
+          leaked=false
+          for v in "$GH_TOKEN" "$GUARD_OAUTH"; do
+            # 빈 값으로 grep -F를 돌리면 모든 줄이 걸리므로 값이 있을 때만 본다
+            if [ -n "$v" ] && grep -qF -- "$v" .claude-review/outgoing.txt; then leaked=true; fi
+          done
+          if [ "$leaked" = true ]             || grep -qE '(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-ant-[A-Za-z0-9_-]{20,})' .claude-review/outgoing.txt; then
+            echo "::error::리뷰 결과에 인증 값으로 보이는 문자열이 있어 댓글을 달지 않았습니다. Claude review 단계의 로그를 확인하세요."
+            exit 1
+          fi
+          # Claude가 이전 댓글에서 옮겨 쓴 표식과 설정 변경 경고는 지운다. 둘 다 워크플로가 한 번만 붙인다
+          jq -r '.body' <<<"$OUT" | sed -e '/<!-- claude-review:/d' -e '/^> 리뷰 설정 변경 PR:/d' > .claude-review/body.md
+          # 리뷰 설정 변경 경고는 Claude에게 맡기지 않고 워크플로가 첫 줄 다음에 붙인다
+          if [ "$SETTINGS_CHANGED" = "예" ]; then
+            awk 'NR == 1 { print; print ""; print "> 리뷰 설정 변경 PR: 이 PR이 리뷰 워크플로나 프롬프트를 바꿨다. 이 리뷰는 PR 쪽 워크플로로 실행됐다."; next } { print }' \
+              .claude-review/body.md > .claude-review/body.tmp && mv .claude-review/body.tmp .claude-review/body.md
+          fi
+          printf '\n\n<!-- claude-review: last=%s round=%s -->\n' "$HEAD_SHA" "$ROUND" >> .claude-review/body.md
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" -F body=@.claude-review/body.md > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@.claude-review/body.md > /dev/null
+          fi
+          reply="$(jq -r '.reply // ""' <<<"$OUT")"
+          if [ "$EVENT_NAME" = "issue_comment" ] && [ -n "$reply" ]; then
+            printf '**Claude 코드리뷰** · 요청에 대한 답\n\n%s\n' "$reply" > .claude-review/reply.md
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@.claude-review/reply.md > /dev/null
+          fi
+          echo "고정 댓글을 갱신했습니다 (${ROUND}차)."
