@@ -70,6 +70,7 @@ jobs:
 
   # 비밀값 검사 (#24): 공개 저장소이므로 비밀값이 커밋되면 머지 전에 막는다. dev 보호 규칙의 필수 검사다.
   # PR은 dev에 없는 커밋만, dev push는 push된 커밋만 본다. 설정은 .gitleaks.toml(기본 규칙 + 테스트 가짜 값 허용)이다.
+  # PR이 허용 목록을 넓혀 자기 검사를 통과시키지 못하도록, PR에서도 기준 브랜치(dev)에 머지된 설정으로 검사한다.
   secrets:
     name: secrets
     runs-on: ubuntu-latest
@@ -90,15 +91,23 @@ jobs:
           tar -xzf "$archive" gitleaks
           ./gitleaks version
 
-      # PR이 허용 목록을 고치면 그 설정으로 검사되므로, 사람이 보도록 경고를 남긴다
-      - name: Warn on config change
-        if: github.event_name == 'pull_request'
+      # PR이면 기준 브랜치의 설정을 꺼낸다. 기준 브랜치에 아직 설정이 없을 때만 PR 쪽 파일을 쓴다(처음 도입하는 PR)
+      - name: Select config
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qx '.gitleaks.toml'; then
-            echo "::warning file=.gitleaks.toml::이 PR이 비밀값 검사 허용 목록을 바꿨습니다. 허용한 값이 정말 가짜인지 확인하세요."
+          config="${RUNNER_TEMP}/gitleaks.toml"
+          if [ "${{ github.event_name }}" = "pull_request" ] && git cat-file -e "origin/${BASE_REF}:.gitleaks.toml" 2>/dev/null; then
+            git show "origin/${BASE_REF}:.gitleaks.toml" > "$config"
+            echo "설정: origin/${BASE_REF}의 .gitleaks.toml"
+            if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qx '.gitleaks.toml'; then
+              echo "::warning file=.gitleaks.toml::이 PR이 비밀값 검사 허용 목록을 바꿨지만, 이 검사는 ${BASE_REF}의 설정으로 돕니다. 허용 목록 변경은 별도 PR로 먼저 머지하세요."
+            fi
+          else
+            cp .gitleaks.toml "$config"
+            echo "설정: 이 커밋의 .gitleaks.toml"
           fi
+          echo "GITLEAKS_CONFIG=${config}" >> "$GITHUB_ENV"
 
       - name: Scan commits
         env:
@@ -114,7 +123,7 @@ jobs:
             range="-1 ${GITHUB_SHA}"
           fi
           echo "검사 범위: ${range}"
-          ./gitleaks git --log-opts="${range}" --config .gitleaks.toml --redact --no-banner -v
+          ./gitleaks git --log-opts="${range}" --config "${GITLEAKS_CONFIG}" --redact --no-banner -v
 
   # TEST_SPEC 케이스 ID와 테스트(@DisplayName)를 대조해 잡 요약에 표로 남긴다 (#24).
   # 필수 검사가 아니다. 완료된 슬라이스의 대상인데 테스트가 없는 ID는 경고만 한다.
