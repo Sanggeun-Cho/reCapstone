@@ -100,7 +100,10 @@ class ItemListApiTest extends FileTestSupport {
         long f = uploadOne(null, "f.txt", "x");
         trash(d);
         get(items(s) + "?folderId=" + d, BOB).andExpect(status().isNotFound());
-        get(items(s) + "?folderId=" + f, BOB).andExpect(status().isBadRequest());
+        get(items(s) + "?folderId=" + f, BOB)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.detail").value("폴더가 아닙니다. 폴더를 골라 주세요."));
         get(items(s) + "/" + d, BOB).andExpect(status().isNotFound());
     }
 }

@@ -139,7 +139,20 @@ class FolderApiTest extends FileTestSupport {
         long f = uploadOne(null, "f.txt", "x");
         long g2 = uploadOne(null, "g.txt", "y");
         move(f, 999_999L).andExpect(status().isNotFound());
-        move(f, g2).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"));
+        move(f, g2).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"))
+                .andExpect(jsonPath("$.detail").value("폴더가 아닙니다. 폴더를 골라 주세요."));
+    }
+
+    @Test
+    @DisplayName("FILE-40: 파일 아래에 폴더를 만들면 400 INVALID_MOVE_TARGET, \"폴더가 아닙니다\" 안내")
+    void createFolderUnderFile() throws Exception {
+        long f = uploadOne(null, "f.txt", "x");
+        post(folders(), BOB, body("\"parentId\":" + f + ",\"name\":\"X\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"))
+                .andExpect(jsonPath("$.detail").value("폴더가 아닙니다. 폴더를 골라 주세요."));
+        assertThat(itemRepository.count()).isEqualTo(1);
     }
 
     @Test
@@ -148,8 +161,10 @@ class FolderApiTest extends FileTestSupport {
         long a = folder(null, "A");
         long b = folder(a, "B");
         long c = folder(b, "C");
-        move(a, a).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"));
-        move(a, c).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"));
+        move(a, a).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"))
+                .andExpect(jsonPath("$.detail").value("그 위치로 옮길 수 없습니다. 다른 폴더를 골라 주세요."));
+        move(a, c).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOVE_TARGET"))
+                .andExpect(jsonPath("$.detail").value("그 위치로 옮길 수 없습니다. 다른 폴더를 골라 주세요."));
     }
 
     @Test

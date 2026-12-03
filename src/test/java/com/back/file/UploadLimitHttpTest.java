@@ -85,6 +85,9 @@ class UploadLimitHttpTest extends FileTestSupport {
     private void assertTooLarge(HttpResponse<String> response) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(413);
         assertThat((String) JsonPath.read(response.body(), "$.code")).isEqualTo("FILE_TOO_LARGE");
+        // 서블릿 단계에서 걸려도 프레임워크 기본 문구가 아니라 정책 문구가 나간다 (GlobalExceptionHandler의 명시 처리)
+        assertThat((String) JsonPath.read(response.body(), "$.detail"))
+                .isEqualTo("파일은 1개당 200MB, 한 번에 모두 합해 500MB까지 올릴 수 있습니다.");
     }
 
     /** 운영과 같은 쿠키 방식으로 CSRF 토큰을 발급받는다. */
