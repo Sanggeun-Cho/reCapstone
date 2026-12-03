@@ -66,14 +66,14 @@ class ArchitectureRulesSelfTest {
     }
 
     @Test
-    @DisplayName("CI-02: ARCH-06은 final이 아니거나 public 생성자가 있는 DTO와 record가 아닌 중첩 타입을 잡는다")
+    @DisplayName("CI-02: ARCH-06은 final이 아니거나 public 생성자가 있는 DTO와 record·enum이 아닌 중첩 타입을 잡는다")
     void arch06() {
         assertViolations("arch06",
-                r -> r.arch06DtoShape(Map.of("archfixture.arch06.user.api.NestedDto$Kind", "예시")),
+                r -> r.arch06DtoShape(Map.of("archfixture.arch06.user.api.NestedDto$Legacy", "예시")),
                 List.of("archfixture.arch06.user.api.OpenDto 가 final이 아니다",
                         "archfixture.arch06.user.api.OpenDto 의 생성자가 private이 아니다",
-                        "archfixture.arch06.user.api.NestedDto$Req 가 record가 아닌 중첩 타입이다"),
-                List.of("NestedDto$Kind", "NestedDto$Res"));
+                        "archfixture.arch06.user.api.NestedDto$Req 가 record나 enum이 아닌 중첩 타입이다"),
+                List.of("NestedDto$Kind", "NestedDto$Res", "NestedDto$Legacy"));
     }
 
     @Test

@@ -164,7 +164,7 @@ final class ArchitectureRules {
                         return outermost(c).getSimpleName().endsWith("Dto") && (c.isTopLevelClass() || c.isMemberClass());
                     }
                 })
-                .should(new ArchCondition<JavaClass>("final·private 생성자 클래스이고, 중첩 타입은 record다") {
+                .should(new ArchCondition<JavaClass>("final·private 생성자 클래스이고, 중첩 타입은 record나 enum이다") {
                     @Override
                     public void check(JavaClass c, ConditionEvents events) {
                         if (c.isTopLevelClass()) {
@@ -175,12 +175,12 @@ final class ArchitectureRules {
                                     .filter(ctor -> !ctor.getModifiers().contains(JavaModifier.PRIVATE))
                                     .forEach(ctor -> events.add(SimpleConditionEvent.violated(c,
                                             c.getName() + " 의 생성자가 private이 아니다")));
-                        } else if (!c.reflect().isRecord() && !allowedNested.containsKey(c.getName())) {
-                            events.add(SimpleConditionEvent.violated(c, c.getName() + " 가 record가 아닌 중첩 타입이다"));
+                        } else if (!c.reflect().isRecord() && !c.isEnum() && !allowedNested.containsKey(c.getName())) {
+                            events.add(SimpleConditionEvent.violated(c, c.getName() + " 가 record나 enum이 아닌 중첩 타입이다"));
                         }
                     }
                 })
-                .because("AGENTS.md DTO: XxxDto(final, private 생성자) 안에 요청·응답을 중첩 record로 둔다");
+                .because("AGENTS.md DTO: XxxDto(final, private 생성자) 안에 요청·응답을 중첩 record로 두고, 요청 값의 선택지는 중첩 enum으로 둘 수 있다");
     }
 
     /**

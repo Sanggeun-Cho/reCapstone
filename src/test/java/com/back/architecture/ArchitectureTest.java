@@ -41,13 +41,8 @@ class ArchitectureTest {
             "DB 접근 없음: 세션을 Spring Session(Redis)으로만 다룬다"
     );
 
-    /** ARCH-06: record가 아니어도 되는 DTO 중첩 타입 → 이유 */
-    static final Map<String, String> DTO_NESTED_EXEMPT = Map.of(
-            "com.back.file.api.FileDto$OnConflict",
-            "결정 대기(#24 PR): 요청 파라미터용 enum. 규칙에 enum을 허용할지, DTO 밖으로 옮길지 정한다",
-            "com.back.file.api.FileDto$Disposition",
-            "결정 대기(#24 PR): 요청 파라미터용 enum. 규칙에 enum을 허용할지, DTO 밖으로 옮길지 정한다"
-    );
+    /** ARCH-06: record나 enum이 아니어도 되는 DTO 중첩 타입 → 이유. 지금은 없다 */
+    static final Map<String, String> DTO_NESTED_EXEMPT = Map.of();
 
     /** ARCH-09: 허용하는 JPA 연관관계 "소유 엔티티 -> 대상 엔티티" → 같은 애그리거트라는 이유. 지금은 연관관계가 없다 */
     static final Map<String, String> ASSOCIATION_ALLOWED = Map.of();
@@ -83,7 +78,7 @@ class ArchitectureTest {
     }
 
     @Test
-    @DisplayName("ARCH-06: *Dto는 final이고 생성자가 private이며, 중첩 타입은 record다")
+    @DisplayName("ARCH-06: *Dto는 final이고 생성자가 private이며, 중첩 타입은 record나 enum이다")
     void dtoShape() {
         RULES.arch06DtoShape(DTO_NESTED_EXEMPT).check(CLASSES);
     }
