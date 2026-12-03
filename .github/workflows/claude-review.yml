@@ -87,11 +87,13 @@ jobs:
             echo "mode=$mode"
           } >> "$GITHUB_OUTPUT"
 
+      # 토큰을 .git/config에 남기지 않는다. 리뷰 단계의 git 명령은 받아 둔 히스토리만 읽는다
       - uses: actions/checkout@v4
         if: steps.ctx.outputs.skip == 'false'
         with:
           ref: ${{ steps.ctx.outputs.head }}
           fetch-depth: 0
+          persist-credentials: false
 
       # 이전 고정 댓글을 찾아 넘기고, 후속 리뷰의 기준 커밋을 정한다
       - name: Previous review
@@ -199,6 +201,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # 도구는 읽기와 인라인 댓글만 허용한다. --permission-mode default가 있어야 허용 목록이 실제로 적용된다
+      # 프로세스 환경(/proc)과 홈 설정은 읽지 못하게 막는다. 그래도 새어 나가는 경우는 Post review의 검사가 막는다
       - name: Claude review
         id: claude
         if: steps.ctx.outputs.skip == 'false'
@@ -212,7 +215,7 @@ jobs:
             --max-turns ${{ steps.prev.outputs.turns }}
             --permission-mode default
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
-            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(~/**),Read(//**/.git/config)"
             --json-schema '{"type":"object","properties":{"body":{"type":"string"},"reply":{"type":"string"}},"required":["body","reply"],"additionalProperties":false}'
 
       # 고정 댓글을 갱신(없으면 새로 단다)하고, @claude 요청에 대한 답이 있으면 따로 단다
@@ -224,12 +227,25 @@ jobs:
           HEAD_SHA: ${{ steps.ctx.outputs.head }}
           ROUND: ${{ steps.prev.outputs.round }}
           SETTINGS_CHANGED: ${{ steps.prompt.outputs.settings_changed }}
+          GUARD_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if [ -z "$OUT" ] || ! jq -e '.body | length > 0' <<<"$OUT" >/dev/null; then
             echo "::error::Claude가 리뷰 결과를 돌려주지 않았습니다. Claude review 단계의 로그를 확인하세요."
             exit 1
           fi
-          jq -r '.body' <<<"$OUT" > .claude-review/body.md
+          # 공개 댓글로 나가기 전에 인증 값이나 토큰 형태의 문자열이 섞였는지 본다. 섞였으면 아무것도 달지 않고 실패한다
+          jq -r '.body, .reply' <<<"$OUT" > .claude-review/outgoing.txt
+          leaked=false
+          for v in "$GH_TOKEN" "$GUARD_OAUTH"; do
+            # 빈 값으로 grep -F를 돌리면 모든 줄이 걸리므로 값이 있을 때만 본다
+            if [ -n "$v" ] && grep -qF -- "$v" .claude-review/outgoing.txt; then leaked=true; fi
+          done
+          if [ "$leaked" = true ]             || grep -qE '(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-ant-[A-Za-z0-9_-]{20,})' .claude-review/outgoing.txt; then
+            echo "::error::리뷰 결과에 인증 값으로 보이는 문자열이 있어 댓글을 달지 않았습니다. Claude review 단계의 로그를 확인하세요."
+            exit 1
+          fi
+          # Claude가 쓴 표식은 지운다. 표식은 워크플로가 맨 끝에 하나만 붙인다
+          jq -r '.body' <<<"$OUT" | sed '/<!-- claude-review:/d' > .claude-review/body.md
           # 리뷰 설정 변경 경고는 Claude에게 맡기지 않고 워크플로가 첫 줄 다음에 붙인다
           if [ "$SETTINGS_CHANGED" = "예" ]; then
             awk 'NR == 1 { print; print ""; print "> 리뷰 설정 변경 PR: 이 PR이 리뷰 워크플로나 프롬프트를 바꿨다. 이 리뷰는 PR 쪽 워크플로로 실행됐다."; next } { print }' \
