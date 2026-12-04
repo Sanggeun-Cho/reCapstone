@@ -250,18 +250,18 @@
 ### 4.2 서명 (현행 단위 테스트 8건 포함)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-10 | U | ASSIGNOR_TURN | bob 서명 | ASSIGNEE_TURN, bob signedAt 기록 |
-| HO-11 | U | ASSIGNEE_TURN | carol 서명 | ADMIN_TURN |
+| HO-10 | U | ASSIGNOR_TURN | bob 서명 | RECEIVER_TURN, bob signedAt 기록 |
+| HO-11 | U | RECEIVER_TURN | carol 서명 | ADMIN_TURN |
 | HO-12 | U | ADMIN_TURN | alice 서명 | COMPLETED. `S.assignee`=carol. bob은 이후 S 접근 시 404 (정책 4.3 제5항) |
 | HO-13 | U | ASSIGNOR_TURN | carol 서명 | 400 "현재 차례에 서명할 권한이 없습니다." |
 | HO-14 | U | – | mallory 또는 dave 서명 | 404 (정책 4.3 제5항) (⚠️ as-is: 400) |
 | HO-15 | U | COMPLETED | 서명 | 400 "이미 완료된 인계 절차입니다." |
 | HO-16 | U | 거부(취소)됨 | 서명 | 400 "이미 취소된 인계 절차입니다." |
-| HO-17 | U | alice(OWNER)가 S2의 담당자를 겸함 | alice가 dave에게 인계를 시작하고, ASSIGNOR_TURN과 ADMIN_TURN에서 각각 서명 | 두 번 모두 성공. 첫 서명 뒤 상태는 ASSIGNEE_TURN이며, 서명 한 번으로 ADMIN_TURN까지 넘어가지 않음 |
+| HO-17 | U | alice(OWNER)가 S2의 담당자를 겸함 | alice가 dave에게 인계를 시작하고, ASSIGNOR_TURN과 ADMIN_TURN에서 각각 서명 | 두 번 모두 성공. 첫 서명 뒤 상태는 RECEIVER_TURN이며, 서명 한 번으로 ADMIN_TURN까지 넘어가지 않음 |
 | HO-18 | A | 인계 프로세스 상세 조회 | – | `{stepStatus, spaceId, assignorId, assigneeId, adminId, *SignedAt, rejection}`. 권한 검사를 조회보다 먼저 함 (⚠️ as-is: 조회 후 멤버 검사) |
 | HO-19 | I | COMPLETED 이후 | carol이 챗봇·파일 사용 | 허용 (carol이 새 담당자) |
 | HO-19a | A | ASSIGNOR_TURN, bob 2단계 인증 켜짐 | bob이 올바른 TOTP와 함께 서명 / TOTP 없이·틀린 값으로 서명 | 성공 / 400 `REAUTH_FAILED`, 상태 변화 없음 (정책 5.3, 7.5) |
-| HO-19b | A | ASSIGNEE_TURN, carol 2단계 인증 꺼짐 | carol이 비밀번호와 함께 서명 / 비밀번호 없이 서명 | 성공 / 400 `REAUTH_FAILED` |
+| HO-19b | A | RECEIVER_TURN, carol 2단계 인증 꺼짐 | carol이 비밀번호와 함께 서명 / 비밀번호 없이 서명 | 성공 / 400 `REAUTH_FAILED` |
 | HO-19c | I | – | 서명 재확인 5회 연속 실패 | 계정 잠금(정책 7.2). 인계 상태 변화 없음 |
 
 ### 4.3 서명 거부 (= 인계 취소)
@@ -273,7 +273,7 @@
 | HO-23 | I | 거부 이후 | 인계 다시 시작 | 성공. 이전 거부 건은 이력으로 남음 |
 | HO-24 | A | – | 사유 없이(공백) 거부 | 400 |
 | HO-25 | U | ASSIGNOR_TURN (carol 차례 아님) | carol이 거부 | 400 "현재 차례에 거부할 권한이 없습니다." 인계 상태 변화 없음 |
-| HO-26 | U | ASSIGNEE_TURN (bob은 이미 서명) | bob이 거부 | 400. 인계자는 자기 서명 뒤에는 취소할 수 없음 |
+| HO-26 | U | RECEIVER_TURN (bob은 이미 서명) | bob이 거부 | 400. 인계자는 자기 서명 뒤에는 취소할 수 없음 |
 
 ### 4.4 인계 진행 중 잠금 (인계를 시작한 순간부터)
 | ID | 레벨 | 행위 (진행 중 인계 있음, ASSIGNOR_TURN 포함) | 기대 결과 |
@@ -310,16 +310,16 @@
 | 진행 중 인계 없음 | 담당자 | true | false | "전임자 서명 완료 상태에서만 PDF를 생성할 수 있습니다." |
 | 진행 중 인계 없음 | OWNER | false | false | "담당자만 수정할 수 있습니다." |
 | ASSIGNOR_TURN | – | false ⚠️(as-is true) | false | "인계 진행 중에는 수정할 수 없습니다. 인계를 취소한 뒤 수정하세요." |
-| ASSIGNEE_TURN, PDF 미생성 | bob 또는 carol | false | true | null |
-| ASSIGNEE_TURN, PDF 미생성 | alice | false | false | "전임자 또는 인수자만 PDF를 생성할 수 있습니다." |
-| ASSIGNEE_TURN, PDF 생성됨 | – | false | false | "PDF가 이미 생성되었습니다." |
+| RECEIVER_TURN, PDF 미생성 | bob 또는 carol | false | true | null |
+| RECEIVER_TURN, PDF 미생성 | alice | false | false | "전임자 또는 인수자만 PDF를 생성할 수 있습니다." |
+| RECEIVER_TURN, PDF 생성됨 | – | false | false | "PDF가 이미 생성되었습니다." |
 | ADMIN_TURN | – | false | false | "인수자 서명 완료 이후에는 인수인계서가 잠깁니다." |
 | 인계 완료 후 이전 담당자 | – | – | – | 접근 불가 (404, 정책 4.3 제5항) |
 
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | DOC-20 | I | canEdit=false | 수정 / 모듈 수정 / 이동 | 인계 잠금이면 409, 권한 없음이면 403. 응답에 lockReason 포함 (⚠️ as-is: 400) |
-| DOC-21 | I | ASSIGNEE_TURN, bob | PDF 저장 (folderId 생략) | 루트의 "인수인계서" 시스템 폴더에 PDF 저장(폴더가 없으면 생성), pdfGeneratedAt·By 기록 |
+| DOC-21 | I | RECEIVER_TURN, bob | PDF 저장 (folderId 생략) | 루트의 "인수인계서" 시스템 폴더에 PDF 저장(폴더가 없으면 생성), pdfGeneratedAt·By 기록 |
 | DOC-22 | I | DOC-21 이후 | PDF 다시 저장 | 400 "PDF가 이미 생성되었습니다." |
 | DOC-23 | I | mdFile 포함 | PDF 저장 | 커밋 이후 RAG 임베딩 작업이 등록됨 |
 | DOC-24 | I | 다른 스페이스의 spaceId 전달 | PDF 저장 | 400 "인수인계 문서와 스페이스 정보가 일치하지 않습니다." |
