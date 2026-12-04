@@ -642,3 +642,8 @@ PR #17 리뷰에서 냄새로만 지적된 항목의 결정이다. 동작 오류
   - 버린 대안: 비ASCII 문자 제거(이름이 비면 확장자만 남음), 이름을 `download`로 고정(원래 이름을 잃음), 대체값에 한글이나 퍼센트 인코딩(헤더가 ASCII 전제라 클라이언트마다 달라짐).
 - **깊이 규칙**: `DriveItem.fitsDepthLimit(depth, height)`로 모았다. 폴더 생성·이동·복구가 같은 규칙을 쓴다. 동작은 바뀌지 않는다.
 - `AGENTS.md`의 트랜잭션 예외(클래스 `NOT_SUPPORTED`)를 업로드에서 "업로드와 저장소 정리 작업"으로 넓혔다.
+
+### 6.10 용어와 코드 이름 ([#20](https://github.com/Sanggeun-Cho/reCapstone/issues/20)) (2026-11-30)
+- **결정**: 도메인 용어와 코드 이름의 대응표를 `유비쿼터스.md`로 둔다. 담당자 = `assignee`(S2 그대로), 인계자 = `assignor`, 인수자 = `receiver`, 인계 절차 = `handover`, 인수인계서 = `handover_document`.
+- **이유**: 원본은 인수자를 `assignee`, 인수인계서를 `Handover`라고 불렀다. 재구현 S2가 담당자를 `assignee`로 정하면서 같은 단어가 두 사람을 가리키게 되었고, S5 논의에서 이 때문에 오해가 생겼다. 업무 도구에서는 `assignee`를 담당자의 뜻으로 쓰는 것이 일반적이고(Jira의 Assignee), S2는 이미 머지되었다.
+- **버린 대안**: 원본의 짝(인계자 `assignor` / 인수자 `assignee`)을 되살리고 담당자를 다른 단어로 바꾸기. 머지된 S2와 S3의 DB 열, API 필드, 테스트를 모두 바꿔야 하고, 담당자를 가리킬 마땅한 단어가 없다.
