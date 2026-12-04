@@ -46,4 +46,10 @@ public class FakeHandoverStatus implements HandoverStatus {
         return bySpace.values().stream().anyMatch(ongoing -> ongoing.groupId() == groupId
                 && Set.of(ongoing.giverId(), ongoing.receiverId()).contains(userId));
     }
+
+    @Override
+    public boolean isPartyAnywhere(long userId) {
+        return bySpace.values().stream()
+                .anyMatch(ongoing -> Set.of(ongoing.giverId(), ongoing.receiverId()).contains(userId));
+    }
 }

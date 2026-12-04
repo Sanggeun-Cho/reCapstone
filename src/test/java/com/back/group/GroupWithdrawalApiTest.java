@@ -17,6 +17,11 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 class GroupWithdrawalApiTest extends GroupTestSupport {
 
+    private static final String OWNER_DETAIL = "OWNER인 그룹이 있습니다. 먼저 다른 멤버에게 양도하세요.";
+    private static final String ASSIGNEE_DETAIL =
+            "담당 중인 스페이스가 있습니다. 먼저 인계하거나 긴급 재지정으로 담당에서 벗어나세요.";
+    private static final String HANDOVER_PARTY_DETAIL = "진행 중인 인계가 있습니다. 인계가 완료되거나 취소된 뒤 탈퇴하세요.";
+
     @Test
     @DisplayName("USER-05: OWNER와 담당자는 탈퇴할 수 없고, 응답에 그 사유가 담긴다")
     void ownerAndAssigneeBlocked() throws Exception {
@@ -36,6 +41,63 @@ class GroupWithdrawalApiTest extends GroupTestSupport {
     void bothReasons() throws Exception {
         assign(alice, s2, alice);
         withdraw(ALICE).andExpect(jsonPath("$.reasons", contains("OWNER", "ASSIGNEE")));
+    }
+
+    @Test
+    @DisplayName("USER-05 (WD-01, WD-06): 진행 중인 인계의 인수자는 탈퇴할 수 없고, 세션과 그룹 멤버 행이 그대로 남는다")
+    void receiverBlocked() throws Exception {
+        handoverStatus.start(s, g, bob, carol);
+
+        withdraw(CAROL)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WITHDRAWAL_BLOCKED"))
+                .andExpect(jsonPath("$.reasons", contains("HANDOVER_PARTY")))
+                .andExpect(jsonPath("$.detail").value(HANDOVER_PARTY_DETAIL));
+
+        get("/api/v1/users/me", CAROL).andExpect(status().isOk());
+        assertThat(count("SELECT count(*) FROM group_member WHERE group_id = ? AND user_id = ?", g, carol)).isOne();
+        assertThat(count("SELECT count(*) FROM users WHERE id = ? AND deleted_at IS NULL", carol)).isOne();
+    }
+
+    @Test
+    @DisplayName("USER-05 (WD-02): 담당자이면서 인계자이면 두 사유가 담기고, 문구는 담당자 문구다")
+    void giverBlockedWithBothReasons() throws Exception {
+        handoverStatus.start(s, g, bob, carol);
+
+        withdraw(BOB)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reasons", contains("ASSIGNEE", "HANDOVER_PARTY")))
+                .andExpect(jsonPath("$.detail").value(ASSIGNEE_DETAIL));
+    }
+
+    @Test
+    @DisplayName("USER-05 (WD-03): OWNER이면서 인계 당사자이면 두 사유가 담기고, 문구는 OWNER 문구다")
+    void ownerAndPartyBlocked() throws Exception {
+        handoverStatus.start(s, g, bob, alice);
+
+        withdraw(ALICE)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reasons", contains("OWNER", "HANDOVER_PARTY")))
+                .andExpect(jsonPath("$.detail").value(OWNER_DETAIL));
+    }
+
+    @Test
+    @DisplayName("USER-05 (WD-04): 인계가 끝나 당사자가 아니게 되면 탈퇴할 수 있다")
+    void receiverWithdrawsAfterHandoverEnds() throws Exception {
+        handoverStatus.start(s, g, bob, carol);
+        withdraw(CAROL).andExpect(status().isConflict());
+
+        handoverStatus.reset(); // 인계 완료나 취소를 흉내 낸다
+
+        withdraw(CAROL).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("USER-07 (WD-07): 다른 사람의 인계가 진행 중이어도 당사자가 아니면 탈퇴할 수 있다")
+    void nonPartyWithdrawsDuringOthersHandover() throws Exception {
+        handoverStatus.start(s, g, bob, carol);
+
+        withdraw(DAVE).andExpect(status().isNoContent());
     }
 
     @Test
