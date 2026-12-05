@@ -4,10 +4,12 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * 인계 절차(S5)가 생기기 전의 기본 구현. 진행 중인 인계는 없다.
+ * 진행 중인 인계 상태 (정책 제5장). 진행 중 = 서명 단계이고 {@code now < expires_at}.
  */
 @Component
-public class NoHandoverStatus implements HandoverStatus {
+public class HandoverStatusImpl implements HandoverStatus {
+
+    // S5 구현 전: 진행 중인 인계는 없는 것으로 답한다
 
     @Override
     public Optional<Long> ongoingHandoverId(long spaceId) {

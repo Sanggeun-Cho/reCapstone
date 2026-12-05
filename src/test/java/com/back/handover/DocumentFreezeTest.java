@@ -158,12 +158,13 @@ class DocumentFreezeTest extends HandoverDocumentTestSupport {
         bobDocument();
         long documentId = draftId(s);
 
-        long frozen = as(alice, () -> freezer.freeze(s, FrozenReason.HANDOVER_COMPLETED, 777L)).orElseThrow();
+        long handoverId = completedHandoverRow(s);
+        long frozen = as(alice, () -> freezer.freeze(s, FrozenReason.HANDOVER_COMPLETED, handoverId)).orElseThrow();
 
         assertThat(frozen).isEqualTo(documentId);
         assertThat(jdbcTemplate.queryForObject("SELECT frozen_reason FROM handover_document WHERE id = ?",
                 String.class, documentId)).isEqualTo("HANDOVER_COMPLETED");
-        assertThat(count("SELECT handover_id FROM handover_document WHERE id = ?", documentId)).isEqualTo(777L);
+        assertThat(count("SELECT handover_id FROM handover_document WHERE id = ?", documentId)).isEqualTo(handoverId);
     }
 
     @Test

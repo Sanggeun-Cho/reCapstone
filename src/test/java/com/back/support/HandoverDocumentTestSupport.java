@@ -98,7 +98,23 @@ public abstract class HandoverDocumentTestSupport extends FileTestSupport {
 
     /** 인계 완료로 S의 작성 중 문서를 고정한다(S5 연결점). 고정한 문서 id */
     protected long freezeCompleted(long spaceId) {
-        return as(alice, () -> freezer.freeze(spaceId, FrozenReason.HANDOVER_COMPLETED, 900_001L)).orElseThrow();
+        long handoverId = completedHandoverRow(spaceId);
+        return as(alice, () -> freezer.freeze(spaceId, FrozenReason.HANDOVER_COMPLETED, handoverId)).orElseThrow();
+    }
+
+    /**
+     * 완료된 인계 행(bob → carol, 관리자 alice)을 DB에 바로 넣는다. 문서의 {@code handover_id}가 인계 테이블을 참조하므로(V6)
+     * 인계 절차를 거치지 않는 고정 테스트가 쓴다. 인계 id
+     */
+    protected long completedHandoverRow(long spaceId) {
+        java.sql.Timestamp now = java.sql.Timestamp.from(clock.instant());
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO handover (space_id, group_id, assignor_id, receiver_id, status, snapshot, started_at,
+                                      expires_at, assignor_signed_at, receiver_signed_at, admin_signed_at,
+                                      admin_signer_id, ended_at, created_at, updated_at)
+                SELECT id, group_id, ?, ?, 'COMPLETED', '{}'::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                FROM space WHERE id = ?
+                RETURNING id""", Long.class, bob, carol, now, now, now, now, now, alice, now, now, now, spaceId);
     }
 
     protected void forceReassign(long spaceId, Long to) {

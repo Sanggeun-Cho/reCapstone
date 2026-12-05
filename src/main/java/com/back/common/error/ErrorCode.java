@@ -80,7 +80,12 @@ public enum ErrorCode {
     HANDOVER_DOCUMENT_TOO_LARGE(HttpStatus.BAD_REQUEST, "문서가 너무 깁니다(최대 512KB). 긴 내용은 파일로 올려 모듈에 첨부해 주세요."),
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "고른 파일이나 폴더를 찾을 수 없습니다. 드라이브를 새로 고친 뒤 다시 골라 주세요."),
     ITEM_IN_TRASH(HttpStatus.BAD_REQUEST, "휴지통에 있는 항목은 첨부하거나 제외할 수 없습니다. 먼저 복구해 주세요."),
-    HANDOVER_NOT_READY(HttpStatus.CONFLICT, "인계를 시작하기 전에 채워야 할 내용이 있습니다. 확인 결과를 보고 보완해 주세요.");
+    HANDOVER_NOT_READY(HttpStatus.CONFLICT, "인계를 시작하기 전에 채워야 할 내용이 있습니다. 확인 결과를 보고 보완해 주세요."),
+
+    // 인계 (S5)
+    HANDOVER_NOT_YOUR_TURN(HttpStatus.CONFLICT, "지금은 서명할 차례가 아닙니다. 앞 단계의 서명이 끝나면 다시 시도해 주세요."),
+    HANDOVER_ENDED(HttpStatus.CONFLICT, "이미 끝난 인계입니다. 인계 기록을 확인해 주세요."),
+    HANDOVER_EXPIRED(HttpStatus.CONFLICT, "인계 기한이 지나 취소되었습니다. 담당자가 인계를 다시 시작해야 합니다.");
 
     /**
      * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.

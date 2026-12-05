@@ -5,7 +5,7 @@ import java.util.Optional;
 /**
  * 진행 중인 인계 상태를 묻는 확장 지점. 그룹·스페이스(S2)는 이 인터페이스로만 인계 상태를 확인한다.
  * <p>
- * 인계 절차는 S5에서 구현한다. 그 전까지는 {@link NoHandoverStatus}가 "진행 중인 인계 없음"으로 답한다.
+ * 구현은 {@link HandoverStatusImpl}이다. 모든 메서드가 "진행 중 = 서명 단계 + 기한 전"을 쓴다.
  */
 public interface HandoverStatus {
 
