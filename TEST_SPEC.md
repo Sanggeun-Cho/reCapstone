@@ -185,7 +185,7 @@
 | SPC-05 | U | listCount=0 | 페이지 응답 | totalPage=1, callPage=1 (S7) |
 | SPC-06 | U | callPage > totalPage | 페이지 응답 | callPage=totalPage로 보정 (S7) |
 | SPC-07 | A | bob | 프로필 내 스페이스 (cursor) | 본인이 참여한 스페이스 (S7) |
-| SPC-08 | A | alice | 그룹 관리 화면의 스페이스 목록 (G, page) | G의 삭제되지 않은 모든 스페이스. 스페이스명, 담당자명(미배정이면 null), 진행 중 인계 id(S5 전에는 null), 대기 중 삭제 요청 여부 |
+| SPC-08 | A | alice | 그룹 관리 화면의 스페이스 목록 (G, page) | G의 삭제되지 않은 모든 스페이스. 스페이스명, 담당자명(미배정이면 null), 진행 중 인계 id(LIST-01에서 확인), 대기 중 삭제 요청 여부 |
 | SPC-09 | A | dave (G 멤버) | G의 스페이스 목록 / S 상세 조회 | 403 / 404 (스페이스의 존재를 드러내지 않음) |
 | SPC-10 | I | S2 담당자 없음 | alice가 S2의 첫 담당자로 carol 지정 | S2.assignee=carol. `AssignmentChange(INITIAL)` 기록, 인계 프로세스 없음 |
 | SPC-11 | I | S 담당자=bob | alice가 첫 담당자 지정 API로 carol 지정 | 409 `ASSIGNEE_ALREADY_SET` "담당자 변경은 인계 절차 또는 긴급 재지정으로만 할 수 있습니다." |
