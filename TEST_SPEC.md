@@ -283,7 +283,7 @@
 | HO-19 | I | `COMPLETED` 이후 | carol이 파일 업로드·문서 생성 | 허용 (carol이 새 담당자) |
 | HO-19a | A | `ASSIGNOR_TURN`, bob 2단계 인증 켜짐 | 올바른 TOTP로 서명 / TOTP 없이·틀린 값으로 서명 | 성공 / 400 `REAUTH_FAILED`, 상태 변화 없음 (정책 5.3, 7.5) |
 | HO-19b | A | `RECEIVER_TURN`, carol 2단계 인증 꺼짐 | 비밀번호로 서명 / 비밀번호 없이 서명 | 성공 / 400 `REAUTH_FAILED` |
-| HO-19c | I | – | 서명 재확인 5회 연속 실패 | 계정 잠금(정책 7.2), 인계 상태 변화 없음 |
+| HO-19c | I | – | 서명 재확인 5회 연속 실패 | 4회 400 `REAUTH_FAILED`, 5회째 `ACCOUNT_LOCKED`(정책 7.2), 인계 상태 변화 없음 |
 | HO-19d | I | `ASSIGNOR_TURN` | carol이 틀린 비밀번호로 서명 | 409 `HANDOVER_NOT_YOUR_TURN`, 상태 변화 없음, carol의 재확인 실패 횟수 늘지 않음 (차례 확인이 재확인보다 먼저) |
 | HO-27 | I | `RECEIVER_TURN`에서 alice가 dave에게 OWNER 양도, carol 서명 | `ADMIN_TURN`에서 dave 서명 | `COMPLETED`, 관리자 서명자 = dave. alice는 이제 S를 볼 수 없어 서명 시 404 |
 | HO-27a | I | `ASSIGNOR_TURN`에서 alice가 carol(인수자)에게 OWNER 양도 | carol이 `RECEIVER_TURN`, `ADMIN_TURN`에서 각각 서명 | 두 번 모두 성공 |
@@ -336,7 +336,7 @@
 | EXP-07 | I | 완료·취소된 행, 아직 기한 전 진행 중 행 | 정리 작업 | 만료된 행만 바뀜. 두 번 실행해도 결과 같음 |
 | EXP-08 | I | 만료 시각에 정리 작업과 서명이 동시에 | – | 서명은 409 `HANDOVER_EXPIRED`, 결과는 `EXPIRED` 하나 |
 | EXP-09 | I | 정리할 행 3개 중 1개 처리에서 예외(대역) | 정리 작업 | 나머지 2개는 정리됨 |
-| EXP-10 | I | `app.handover.expiry=P1D` | 시작 | `expiresAt`=T+1일 (설정값 사용) |
+| EXP-10 | U | `app.handover.expiry=P1D` | 설정 바인딩 후 시작 | `expiresAt`=T+1일, 값이 없으면 14일 (설정값 사용) |
 | EXP-11 | I | 만료됨, 정리 작업 전 | alice가 긴급 재지정(bob → dave) | 성공. 이전 행은 `CANCELED`, `cancel_reason=EXPIRED`(`FORCED_REASSIGNMENT` 아님), `canceled_by` null, `ended_at`=T+14일. 담당자 변경 이력은 `FORCED`, bob 문서는 `FORCED_REASSIGNMENT`로 고정 |
 | EXP-12 | I | 만료됨, 정리 작업 전 | carol 그룹 이탈 / alice가 carol 제거 | 성공(500 아님). 이전 행 `EXPIRED`, `ongoing_receiver_id` null, carol 멤버 행 삭제 |
 | EXP-13 | I | 만료됨, 정리 작업 전 | carol 탈퇴 | 성공(500 아님). 이전 행 `EXPIRED` |
@@ -344,6 +344,8 @@
 | EXP-15 | I | 기한 전 진행 중 | carol 탈퇴 / 그룹 이탈 | 409 (HO-36·37과 같음). 만료 정리가 기한 전 행을 건드리지 않음 |
 
 ### 4.6 인계 기록 조회
+> 응답의 사용자(인계자, 인수자, 서명자, 취소자) 형식은 `{id, name, withdrawn}`이다. 탈퇴한 사용자는 이름을 그대로 두고 `withdrawn=true`로 표시한다 (정책 7.8 제3항).
+
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | HIS-01 | A | S에 완료 1건, 거부 1건, 만료 1건, 진행 중 1건 | alice가 목록 조회 | 200, 4건, 최신 시작 순, 요약 형식. 스냅샷 없음 |
@@ -352,8 +354,8 @@
 | HIS-04 | I | 인수자 dave였던 인계가 거부됨 | dave가 그 상세 조회 | 404 |
 | HIS-05 | A | – | 없는 id / 삭제된 스페이스의 인계 id | 404 |
 | HIS-06 | I | 거부 뒤 bob이 문서를 고침 | 거부된 인계 상세의 스냅샷 | 시작 때 내용 그대로 |
-| HIS-07 | I | 완료 뒤 bob이 그룹을 떠나 탈퇴 | carol이 상세 조회 | 인계자 이름 "탈퇴한 사용자" |
-| HIS-08 | A | 기록 25건 | `page=1&size=20` | 5건, `totalElements`=25 |
+| HIS-07 | I | 완료 뒤 bob이 그룹을 떠나 탈퇴 | carol이 상세 조회 | 인계자 `name`은 원래 이름, `withdrawn=true`(정책 7.8 제3항: 이름에 탈퇴 표시). 서명자도 같다. "탈퇴한 사용자"는 영구 삭제 작업이 익명화한 뒤의 이름 |
+| HIS-08 | A | 기록 25건 | `page=2&size=20` (페이지는 1부터, `PageDto` 규약) | 5건, `totalElements`=25, `totalPages`=2 |
 | HIS-09 | I | 기록 1건 / 30건 | 목록 조회의 SQL 실행 수 | 같음 (`QueryCounter`) |
 | HIS-10 | A | 진행 중 | carol이 상세 조회 | 200, `snapshot`에 시작 때 문서 전체(모듈, 첨부 정보). carol은 인수인계서 API로는 403 (#16 DOC-11) |
 
@@ -362,14 +364,14 @@
 |---|---|---|---|---|
 | LIST-01 | I | S 진행 중, S2 없음, S3 만료됨(정리 전) | alice가 그룹 스페이스 목록 조회 | S만 `ongoingHandoverId` 있음, S2·S3은 null |
 | LIST-02 | I | 진행 중 인계가 있는 스페이스 1개 / 30개 | 목록 조회의 SQL 실행 수 | 같음. 기존 NFR-04 테스트 통과 |
-| LIST-03 | I | 진행 중 | carol의 스페이스 목록 | S가 보임 (정책 4.3 제1항) |
+| LIST-03 | I | 진행 중 | carol이 스페이스 S 상세 조회 (내 스페이스 목록 API는 S7) | 200 (정책 4.3 제1항) |
 
 ### 상태 전이 단위
 | ID | 레벨 | 행위 | 기대 결과 |
 |---|---|---|---|
 | ST-01 | U | 정상 서명 3번 | `ASSIGNOR_TURN` → `RECEIVER_TURN` → `ADMIN_TURN` → `COMPLETED` |
 | ST-02 | U | 각 단계에서 `cancelByForcedReassignment` | `CANCELED`, `FORCED_REASSIGNMENT` |
-| ST-03 | U | 끝난 인계에 `cancelByForcedReassignment` / `expire` | 예외 / 변화 없음 |
+| ST-03 | U | 끝난 인계에 `cancelByForcedReassignment` / `expire(now)` | `IllegalStateException` / false, 변화 없음 |
 | ST-04 | U | `isOngoing(now)`: 서명 단계이고 now < expiresAt / now = expiresAt / 끝난 상태 | true / false / false |
 
 ## 5. 인수인계서 (DOC 외)
