@@ -44,7 +44,7 @@ class ApiErrorsCoverageTest {
     @DisplayName("OAS-03: 예약 코드와 공통 오류는 @ApiErrors에 선언하지 않는다 (예약 코드를 선언했다면 예약 목록에서 뺀다)")
     void reservedAndCommonCodesAreNotDeclared() throws Exception {
         declaredErrors().forEach((endpoint, codes) -> assertThat(codes).as(endpoint)
-                .doesNotContainAnyElementsOf(RESERVED.keySet())
+                .noneMatch(RESERVED::containsKey)
                 .doesNotContainAnyElementsOf(ErrorCode.COMMON));
     }
 

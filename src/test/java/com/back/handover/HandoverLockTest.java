@@ -1,13 +1,13 @@
 package com.back.handover;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.support.DocumentJson;
 import com.back.support.HandoverTestSupport;
 import java.sql.Timestamp;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -153,7 +153,7 @@ class HandoverLockTest extends HandoverTestSupport {
     void receiverCannotWithdraw() throws Exception {
         atEachStep(() -> withdraw(CAROL).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("WITHDRAWAL_BLOCKED"))
-                .andExpect(jsonPath("$.reasons").value(List.of("HANDOVER_PARTY"))));
+                .andExpect(jsonPath("$.reasons", contains("HANDOVER_PARTY"))));
     }
 
     @Test
