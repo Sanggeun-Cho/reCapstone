@@ -116,11 +116,16 @@ class ChatResetTest extends ChatTestSupport {
     @Test
     @DisplayName("RST-06: 리셋되지 않은 기록은 오래되어도 영구 삭제 작업이 지우지 않는다")
     void liveHistoryNotPurged() {
-        insertMessage(s, bob, "오래된 기록", "답", clock.instant().minus(Duration.ofDays(400)), null);
+        Instant now = clock.instant();
+        insertMessage(s, bob, "오래된 기록", "답", now.minus(Duration.ofDays(400)), null);
+        long expiredReset = insertMessage(s, bob, "리셋된 오래된 기록", "답", now.minus(Duration.ofDays(400)),
+                now.minus(KEEP));
 
         purgeService.purgeExpired();
 
         assertThat(liveMessagesOf(s, bob)).isOne();
+        assertThat(count("SELECT count(*) FROM chat_message WHERE id = ?", expiredReset))
+                .as("같은 실행에서 90일 지난 리셋 기록은 지워진다 (영구 삭제 작업이 실제로 돌았다는 대조)").isZero();
     }
 
     @Test
@@ -132,6 +137,9 @@ class ChatResetTest extends ChatTestSupport {
 
         rejectOk(CAROL, id);
 
+        assertThat(stateOf(id)).as("거부가 실제로 됐다").isEqualTo("CANCELED");
+        assertThat(column(id, "cancel_reason")).isEqualTo("REJECTED");
+        assertThat(assigneeOf(s)).as("담당자는 그대로").isEqualTo(bob);
         assertThat(liveMessagesOf(s, bob)).isEqualTo(3);
     }
 
