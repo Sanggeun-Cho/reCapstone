@@ -593,9 +593,9 @@
             "type" : "string"
           },
           "reasons" : {
-            "description" : "탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, ASSIGNEE: 담당 중인 스페이스가 있음",
+            "description" : "탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, ASSIGNEE: 담당 중인 스페이스가 있음, HANDOVER_PARTY: 진행 중인 인계의 인계자나 인수자임",
             "items" : {
-              "enum" : [ "OWNER", "ASSIGNEE" ],
+              "enum" : [ "OWNER", "ASSIGNEE", "HANDOVER_PARTY" ],
               "type" : "string"
             },
             "type" : "array"

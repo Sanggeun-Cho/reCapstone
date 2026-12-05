@@ -3,7 +3,6 @@ package com.back.support;
 import com.back.handover.application.HandoverStatus;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -12,6 +11,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FakeHandoverStatus implements HandoverStatus {
 
     private record Ongoing(long handoverId, long groupId, long giverId, long receiverId) {
+
+        /** 인계자나 인수자인지. 같은 사람을 둘 다로 등록해도 동작한다. */
+        boolean involves(long userId) {
+            return giverId == userId || receiverId == userId;
+        }
     }
 
     private final Map<Long, Ongoing> bySpace = new ConcurrentHashMap<>();
@@ -43,7 +47,11 @@ public class FakeHandoverStatus implements HandoverStatus {
 
     @Override
     public boolean isPartyInGroup(long groupId, long userId) {
-        return bySpace.values().stream().anyMatch(ongoing -> ongoing.groupId() == groupId
-                && Set.of(ongoing.giverId(), ongoing.receiverId()).contains(userId));
+        return bySpace.values().stream().anyMatch(ongoing -> ongoing.groupId() == groupId && ongoing.involves(userId));
+    }
+
+    @Override
+    public boolean isPartyAnywhere(long userId) {
+        return bySpace.values().stream().anyMatch(ongoing -> ongoing.involves(userId));
     }
 }

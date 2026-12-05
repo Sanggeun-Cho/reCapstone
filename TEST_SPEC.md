@@ -414,7 +414,7 @@
 | USER-02 | I | bob | 이름·업무용 전화번호 수정 | 지정한 필드만 변경. 업무용 전화번호는 비울 수 있음 |
 | USER-03 | I | bob 세션 2개 | 현재 비밀번호와 새 비밀번호로 변경 | 성공. 다른 세션은 401, 현재 세션은 유지. 새 비밀번호로 로그인 성공 (⚠️ as-is: 해시가 적용되지 않아 실패) |
 | USER-04 | A | bob | 틀린 현재 비밀번호로 변경 | 400. 실패 횟수에 포함 |
-| USER-05 | I | – | alice(OWNER) / bob(S 담당자) / carol(진행 중 인계의 인수자)이 탈퇴 | 각각 409. GRP-10·11과 같은 기준. 삭제되어 보관 중인 그룹의 지위는 제외 (PURGE-08). carol은 S5 |
+| USER-05 | I | – | alice(OWNER) / bob(S 담당자, 진행 중 인계의 인계자) / carol(진행 중 인계의 인수자)이 탈퇴 | 각각 409 `WITHDRAWAL_BLOCKED`. `reasons`: alice `[OWNER]` / bob `[ASSIGNEE, HANDOVER_PARTY]` / carol `[HANDOVER_PARTY]`. GRP-10·11과 같은 기준. 삭제되어 보관 중인 그룹의 지위는 제외 (PURGE-08). S2는 인계 확장 지점 대역으로, S5는 실제 인계로 확인한다 |
 | USER-06 | A | – | 사용자 목록·검색 | 제공하지 않음. OpenAPI에도 없음 (⚠️ as-is: SQL 오류) |
 | USER-07 | I | dave (탈퇴 조건 없음) | 본인 재확인 후 탈퇴 | 성공. 모든 세션 401. 그룹 멤버 행 삭제와 `group_member_history`에 탈퇴 기록. 이름·이메일은 DB에 남음 |
 | USER-08 | A | dave 탈퇴, 과거 기록 보유 | alice가 G의 멤버 이력 조회 | dave의 이름과 탈퇴 여부(withdrawn=true)가 함께 내려옴 |

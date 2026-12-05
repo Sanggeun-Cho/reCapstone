@@ -24,4 +24,10 @@ public interface HandoverStatus {
 
     /** 그룹 안에서 진행 중인 인계의 인계자나 인수자인지 (멤버 이탈 차단, 정책 2.3 제2항). */
     boolean isPartyInGroup(long groupId, long userId);
+
+    /**
+     * 어느 그룹에서든 진행 중인 인계의 인계자나 인수자인지 (탈퇴 차단, 정책 7.8 제1항).
+     * 관리자는 OWNER이므로 OWNER 조건으로 따로 막혀 여기서 보지 않는다. 보관 중인 그룹·스페이스의 인계는 제외한다 (정책 2.6 제4항).
+     */
+    boolean isPartyAnywhere(long userId);
 }

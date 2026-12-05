@@ -28,4 +28,9 @@ public class NoHandoverStatus implements HandoverStatus {
     public boolean isPartyInGroup(long groupId, long userId) {
         return false;
     }
+
+    @Override
+    public boolean isPartyAnywhere(long userId) {
+        return false;
+    }
 }
