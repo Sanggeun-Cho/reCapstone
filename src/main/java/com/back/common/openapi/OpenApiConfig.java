@@ -141,8 +141,9 @@ public class OpenApiConfig {
                 .addProperty(ProblemProperties.UNLOCK_AT, new StringSchema().format("date-time")
                         .description("잠금이 풀리는 시각, ISO-8601 UTC (ACCOUNT_LOCKED일 때)"))
                 .addProperty(ProblemProperties.REASONS, new ArraySchema()
-                        .items(new StringSchema()._enum(List.of("OWNER", "ASSIGNEE")))
-                        .description("탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, ASSIGNEE: 담당 중인 스페이스가 있음"))
+                        .items(new StringSchema()._enum(List.of("OWNER", "ASSIGNEE", "HANDOVER_PARTY")))
+                        .description("탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, "
+                                + "ASSIGNEE: 담당 중인 스페이스가 있음, HANDOVER_PARTY: 진행 중인 인계의 인계자나 인수자임"))
                 .addProperty(ProblemProperties.FAILED, new ArraySchema()
                         .items(new Schema<>().$ref("#/components/schemas/FileFailedRes"))
                         .description("올리지 못한 파일과 이유 (업로드가 한 건도 성공하지 못했을 때)"))
