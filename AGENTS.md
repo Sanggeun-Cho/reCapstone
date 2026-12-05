@@ -96,11 +96,12 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
   - 입력 검증은 Bean Validation으로 한다.
   - 서버가 채우는 값(요청자 id 등)은 DTO에 넣지 않고 메서드 인자로 받는다.
 - 엔티티
-  - 모든 엔티티는 `deleted_at`(soft delete)과 감사 필드를 가진다. 예외는 다음 네 가지다.
+  - 모든 엔티티는 `deleted_at`(soft delete)과 감사 필드를 가진다. 예외는 다음 다섯 가지다.
     - `group_member`: 현재 멤버만 두고 행을 실제로 지우며, 기록은 `group_member_history`에 남긴다.
     - 추가 전용 이력 테이블(`group_member_history`, `assignment_change`): 감사 필드와 `deleted_at`을 두지 않는다. 행을 바꿀 수 없으므로 수정자·수정 시각·삭제 시각이 생길 수 없고, 누가 언제 남겼는지는 이력 자체의 `actor_id`·`occurred_at`이 담는다. 지우는 것은 영구 삭제 작업뿐이다 (`DESIGN_REVIEW.md` 6.5 구현 메모).
     - 작업 대기열(`storage_deletion`): 처리가 끝난 행을 실제로 지운다. 감사 필드와 `deleted_at`을 두지 않고 `created_at`, 시도 횟수, 마지막 오류만 둔다.
     - 인수인계서 연결 테이블(`handover_document_attachment`, `handover_document_exclusion`): 문서를 저장할 때 본문과 같게 맞추며 행을 실제로 지운다. 감사 필드와 `deleted_at`을 두지 않는다. 변경 시각은 문서 행의 감사 필드가 담고, 제외 표시의 표시자와 시각은 `marked_by`·`marked_at`이 담는다.
+    - 챗봇 파생 데이터(`knowledge_chunk`, `embedding_job`): 원본 자료에서 다시 만들 수 있는 데이터다. 행을 실제로 지우며 감사 필드와 `deleted_at`을 두지 않는다. 만든 시각과 바꾼 시각만 둔다.
   - 이력 테이블은 추가 전용이다. DB 트리거로 UPDATE와 DELETE를 거부한다.
   - DB FK 제약은 항상 둔다. JPA 연관관계는 애그리거트 내부에만 쓰고, 애그리거트 사이는 ID로 참조한다.
   - 엔티티에도 public setter(`@Setter`, `@Data`)와 `@SuperBuilder`를 쓰지 않는다. 상태는 의도를 드러내는 메서드로 바꾼다.
@@ -109,6 +110,7 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
     - DB에 닿지 않는 서비스(Redis만 쓰는 로그인 시도·세션 관리 등)는 트랜잭션을 두지 않고, `ArchitectureTest` 허용 목록에 이유를 적는다.
   - 임베딩, 저장소 객체 삭제 같은 외부 호출은 `@TransactionalEventListener(AFTER_COMMIT)`로 커밋 이후에 처리한다.
     - 예외: 파일 업로드와 저장소 정리 작업(고아 객체 정리)은 커밋 이후가 아니라 저장소 호출을 중심으로 흐름을 짠다. 업로드는 저장소에 먼저 올린 뒤 짧은 트랜잭션에서 기록하고, 기록이 실패하면 올린 객체를 지운다. 정리 작업은 DB를 조회한 뒤 저장소 객체를 지운다. 저장소 호출 동안 DB 커넥션과 스페이스 잠금을 쥐지 않기 위해서다 (`DESIGN_REVIEW.md` 6.8). 이런 서비스는 클래스에 `@Transactional(propagation = NOT_SUPPORTED)`를 두고 이유를 적는다.
+  - 반드시 실행되어야 하는 후속 작업(임베딩)은 같은 트랜잭션에서 할 일 행을 쓰고(아웃박스), 커밋 뒤 처리기가 실행한다.
 - API 규약
   - 경로는 `/api/v1`과 리소스형 URL을 쓴다.
   - 오류는 `ProblemDetail`에 도메인 오류 코드를 붙인다.
