@@ -1,0 +1,29 @@
+package com.back.handover.domain;
+
+import com.back.file.domain.DriveItem;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import tools.jackson.databind.node.ObjectNode;
+
+/** 인수인계서 스냅샷 (고정 문서와 인계 기록 공통). 파일은 정보만 담는다 (정책 5.2 제3항, 9.5 제2항). */
+public record DocumentSnapshot(int schemaVersion, String title, Instant capturedAt, List<Module> modules,
+        List<Exclusion> exclusions) {
+
+    public record Module(UUID id, ModuleType type, ObjectNode data, List<Attachment> attachments) {
+    }
+
+    public record Attachment(long itemId, DriveItem.Type kind, String name, String path, Long size,
+            String contentType, List<FileInfo> files) {
+    }
+
+    public record FileInfo(long itemId, String name, String path, long size, String contentType) {
+    }
+
+    public record Exclusion(long itemId, String name, String path, long size, String reason, UserInfo markedBy,
+            Instant markedAt) {
+    }
+
+    public record UserInfo(long id, String name) {
+    }
+}

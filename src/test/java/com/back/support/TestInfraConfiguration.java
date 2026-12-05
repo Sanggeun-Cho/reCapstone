@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 
 /**
- * 모든 통합 테스트가 공유하는 테스트 전용 빈: 움직이는 시계, 메일 수신 서버(GreenMail), 탈퇴 차단 스위치, 인계 상태 대역, SQL 카운터.
+ * 모든 통합 테스트가 공유하는 테스트 전용 빈: 움직이는 시계, 메일 수신 서버(GreenMail), 탈퇴 차단 스위치, 인계 상태 대역, SQL 카운터, 커밋 후 이벤트 기록기.
  * 같은 구성을 공유해야 애플리케이션 컨텍스트와 컨테이너를 한 번만 띄운다.
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -61,6 +61,12 @@ public class TestInfraConfiguration {
     @Primary
     FaultInjectingFileStorage faultInjectingFileStorage(S3FileStorage fileStorage) {
         return new FaultInjectingFileStorage(fileStorage);
+    }
+
+    /** 커밋된 인수인계서 이벤트를 기록한다 (EVT-01, EVT-02). */
+    @Bean
+    AfterCommitEvents afterCommitEvents() {
+        return new AfterCommitEvents();
     }
 
     /** 인계 절차(S5) 대신 진행 중인 인계를 흉내 낸다. 기본 구현({@code NoHandoverStatus})보다 먼저 주입된다. */
