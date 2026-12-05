@@ -358,7 +358,7 @@
 | ATT-03 | I | F 첨부 | F에 f4 업로드 | f4 누락 아님 |
 | ATT-04 | I | F 첨부 | f2를 최상위로 이동 | f2 누락 |
 | ATT-05 | I | F/sub만 첨부 | – | f3만 누락 아님, f2는 누락 |
-| ATT-06 | I | 다른 스페이스의 항목 / 없는 id | 첨부 | 404 `ITEM_NOT_FOUND`, 변화 없음 |
+| ATT-06 | I | 다른 스페이스의 항목 / 없는 id | 첨부 | 404 `ITEM_NOT_FOUND`(S4 신설), 변화 없음 |
 | ATT-07 | I | f1이 휴지통에 있음, 연결 없음 | 첨부 | 400 `ITEM_IN_TRASH` |
 | ATT-08 | I | f1 첨부 후 휴지통으로 | 조회 / 같은 본문 다시 저장 / 복구 | `trashed=true` / 200(연결 유지) / `trashed=false` |
 | ATT-09 | I | f1 첨부 | f1 영구 삭제 | 연결 행 사라짐, 조회에 없음, 문서 `version` 변화 없음 |
@@ -450,13 +450,13 @@
 ### 스냅샷·텍스트·이벤트·동시성
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| SNAP-01 (`DocumentSnapshotFactoryTest`, I) | I | 작성 중 문서 | 스냅샷 생성 | 위 "스냅샷 형식"과 같음. `schemaVersion`, `capturedAt`(시계 기준), 경로는 최상위부터 |
+| SNAP-01 | I | 작성 중 문서 | 스냅샷 생성 | 위 "스냅샷 형식"과 같음. `schemaVersion`, `capturedAt`(시계 기준), 경로는 최상위부터 |
 | SNAP-02 | I | 같은 문서 | 두 번 생성 | 같은 내용(모듈·첨부 순서 고정) |
-| TXT-01 (`ModuleTextRendererTest`, U) | U | 재개편안 3.11 예시 모듈 | 렌더링 | 첫 줄 `[정기 업무] 월 매출 정산 보고`, 빈 항목은 줄 없음, 선택지는 한글 이름 |
+| TXT-01 | U | 재개편안 3.11 예시 모듈 | 렌더링 | 첫 줄 `[정기 업무] 월 매출 정산 보고`, 빈 항목은 줄 없음, 선택지는 한글 이름 |
 | TXT-02 | U | `BOOLEAN`, 금액, 기간, 시간·개수 | 렌더링 | "예"/"아니오", "1,320,000원", "2026-04-01 ~ 2027-03-31", 단위 표기 |
-| EVT-01 (`HandoverDocumentEventTest`, I) | I | – | 생성·저장·불러오기 커밋 / 롤백 | `HandoverDocumentChanged` 1회 / 0회 |
+| EVT-01 | I | – | 생성·저장·불러오기 커밋 / 롤백 | `HandoverDocumentChanged` 1회 / 0회 |
 | EVT-02 | I | – | 고정 커밋 | `HandoverDocumentFrozen` 1회 |
-| CONC-01 (`HandoverDocumentConcurrencyTest`, I) | I | 같은 `version`으로 두 저장 동시 | – | 하나 200, 하나 409. 첨부·제외가 섞이지 않음 |
+| CONC-01 | I | 같은 `version`으로 두 저장 동시 | – | 하나 200, 하나 409. 첨부·제외가 섞이지 않음 |
 | CONC-02 | I | 두 생성 동시 | – | 하나 201, 하나 409(부분 유니크 인덱스) |
 
 ## 6. 파일 · 폴더 (FILE / TRASH)
