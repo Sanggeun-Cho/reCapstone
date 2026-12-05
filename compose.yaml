@@ -28,3 +28,27 @@ services:
       RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY}
     ports:
       - "127.0.0.1:9000:9000"
+  # 챗봇 언어 모델 (정책 6.4). 앱은 OpenAI 호환 주소(http://localhost:11434/v1)로 부른다
+  ollama:
+    image: ollama/ollama:0.12.6
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: [ "CMD", "ollama", "list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  # 처음 띄울 때 채팅·임베딩 모델을 받는다. 이미 받았으면 바로 끝난다
+  ollama-init:
+    image: ollama/ollama:0.12.6
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: [ "/bin/sh", "-c", "ollama pull exaone3.5:2.4b && ollama pull bge-m3" ]
+    restart: "no"
+volumes:
+  ollama-models:

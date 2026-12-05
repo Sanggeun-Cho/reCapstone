@@ -1,5 +1,6 @@
 package com.back.handover.application;
 
+import com.back.chat.application.ChatHistoryResetter;
 import static com.back.handover.domain.HandoverRepository.SIGNING;
 
 import com.back.auth.application.ReauthService;
@@ -58,6 +59,7 @@ public class HandoverServiceImpl implements HandoverService {
     private final ReauthService reauthService;
     private final HandoverProperties properties;
     private final Clock clock;
+    private final ChatHistoryResetter chatHistoryResetter;
 
     /** 검사 순서: 권한 → 인수자 → 진행 중 인계 → 휴지통 → 시작 전 확인 (이슈 #18 확정 3) */
     @Override
@@ -155,5 +157,7 @@ public class HandoverServiceImpl implements HandoverService {
         changeRepository.save(space.changeAssignee(AssignmentChange.Type.HANDOVER, handover.getReceiverId(),
                 adminSignerId, null, now));
         documentFreezer.freeze(space.getId(), FrozenReason.HANDOVER_COMPLETED, handover.getId());
+        // 이전 담당자의 챗봇 대화 기록을 리셋한다. 같은 트랜잭션이라 완료가 롤백되면 리셋도 롤백된다 (정책 6.3 제2항)
+        chatHistoryResetter.reset(space.getId(), handover.getAssignorId(), now);
     }
 }

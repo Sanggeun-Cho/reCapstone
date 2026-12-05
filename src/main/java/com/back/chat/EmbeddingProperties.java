@@ -13,10 +13,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param workerEnabled 처리기(커밋 뒤 깨우기와 폴링)를 켠다
  * @param chunkTokens 조각 하나의 토큰 상한 (근삿값)
  * @param chunkOverlap 앞 조각과 겹치는 토큰 수
+ * @param extractTimeout 파일 하나의 글자 추출 시간 상한 (파서 자원 보호)
  */
 @ConfigurationProperties("app.embedding")
 public record EmbeddingProperties(Integer maxAttempts, Duration retryBackoff, Duration pollInterval,
-        Duration runningTimeout, Boolean workerEnabled, Integer chunkTokens, Integer chunkOverlap) {
+        Duration runningTimeout, Boolean workerEnabled, Integer chunkTokens, Integer chunkOverlap,
+        Duration extractTimeout) {
 
     public EmbeddingProperties {
         maxAttempts = maxAttempts == null ? 5 : maxAttempts;
@@ -26,5 +28,6 @@ public record EmbeddingProperties(Integer maxAttempts, Duration retryBackoff, Du
         workerEnabled = workerEnabled == null || workerEnabled;
         chunkTokens = chunkTokens == null ? 512 : chunkTokens;
         chunkOverlap = chunkOverlap == null ? 64 : chunkOverlap;
+        extractTimeout = extractTimeout == null ? Duration.ofMinutes(2) : extractTimeout;
     }
 }

@@ -15,6 +15,9 @@ public interface FileStorage {
     /** {@code size} 바이트를 그대로 올린다. 실패하면 객체가 남지 않는다. */
     void put(String key, InputStream content, long size, String contentType);
 
+    /** 객체 내용을 읽는다. 호출한 쪽이 스트림을 닫는다. 없거나 읽지 못하면 {@link StorageException} */
+    InputStream open(String key);
+
     void delete(String key);
 
     /** 키가 {@code prefix}로 시작하는 객체를 모두 지운다. */

@@ -48,6 +48,15 @@ public class S3FileStorage implements FileStorage {
     }
 
     @Override
+    public InputStream open(String key) {
+        try {
+            return s3.getObject(r -> r.bucket(bucket).key(key));
+        } catch (SdkException e) {
+            throw new StorageException(e);
+        }
+    }
+
+    @Override
     public void delete(String key) {
         try {
             s3.deleteObject(r -> r.bucket(bucket).key(key));

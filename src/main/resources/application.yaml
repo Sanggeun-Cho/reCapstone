@@ -132,6 +132,8 @@ app:
     # 조각 크기와 겹침 (토큰 근삿값). 파일 글자 수 상한은 두지 않는다 (정책 6.2 제4항)
     chunk-tokens: 512
     chunk-overlap: 64
+    # 파일 한 개의 텍스트 추출에 쓰는 최대 시간. 넘으면 TEXT_EXTRACTION_FAILED로 두고 다시 시도하지 않는다
+    extract-timeout: PT2M
   # 파일 저장소 (S3 호환, DESIGN_REVIEW.md 6.8). 비우면 AWS S3 기본 주소와 기본 자격 증명을 쓴다
   storage:
     endpoint: ${STORAGE_ENDPOINT:}

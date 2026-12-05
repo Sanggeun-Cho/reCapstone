@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.back.chat.query.ChatQueryMapper">
+
+    <!-- 휴지통 밖: 자신과 상위 폴더 모두 휴지통에 없다. 휴지통 항목은 트리에서 떨어져 있으므로 부모를 따라 올라가며 본다 -->
+    <sql id="liveItem">
+        NOT EXISTS (WITH RECURSIVE up AS (SELECT p.id, p.parent_id, p.trashed_at FROM drive_item p WHERE p.id = ${item}
+                                          UNION ALL
+                                          SELECT p.id, p.parent_id, p.trashed_at
+                                          FROM drive_item p JOIN up ON p.id = up.parent_id)
+                    SELECT 1 FROM up WHERE up.trashed_at IS NOT NULL)
+    </sql>
+
+    <!-- 참고 범위의 문서: 작성 중 문서, 또는 그 스페이스의 가장 최근 고정 문서 (정책 9.6) -->
+    <sql id="scopedDocument">
+        (${doc}.status = 'DRAFT'
+            OR ${doc}.id = (SELECT f.id FROM handover_document f
+                            WHERE f.space_id = ${doc}.space_id AND f.status = 'FROZEN' AND f.deleted_at IS NULL
+                            ORDER BY f.frozen_at DESC, f.id DESC LIMIT 1))
+    </sql>
+
+    <!-- 휴지통 밖 파일의 경로. 최상위부터 이름을 잇는다 -->
+    <sql id="itemPath">
+        (WITH RECURSIVE up AS (SELECT p.name, p.parent_id, 1 AS level FROM drive_item p WHERE p.id = ${item}
+                               UNION ALL
+                               SELECT p.name, p.parent_id, up.level + 1
+                               FROM drive_item p JOIN up ON p.id = up.parent_id)
+         SELECT '/' || string_agg(name, '/' ORDER BY level DESC) FROM up)
+    </sql>
+
+    <select id="search" resultType="com.back.chat.query.ChatQueryMapper$ChunkHit">
+        WITH candidates AS MATERIALIZED (
+            SELECT c.id, c.source_type, c.drive_item_id, c.document_id, c.module_id, c.page, c.content, c.embedding
+            FROM knowledge_chunk c
+                     JOIN space s ON s.id = c.space_id AND s.deleted_at IS NULL
+                     LEFT JOIN drive_item i ON i.id = c.drive_item_id
+                     LEFT JOIN handover_document d ON d.id = c.document_id
+            WHERE c.space_id = #{spaceId}
+              AND ((c.source_type = 'FILE' AND i.space_id = #{spaceId} AND i.deleted_at IS NULL
+                    AND <include refid="liveItem"><property name="item" value="i.id"/></include>)
+                OR (c.source_type = 'DOCUMENT' AND d.space_id = #{spaceId} AND d.deleted_at IS NULL
+                    AND <include refid="scopedDocument"><property name="doc" value="d"/></include>))
+        )
+        SELECT id                                       AS chunk_id,
+               source_type,
+               drive_item_id                            AS item_id,
+               document_id,
+               module_id::text                          AS module_id,
+               page,
+               content,
+               embedding &lt;=&gt; CAST(#{embedding} AS vector) AS distance
+        FROM candidates
+        ORDER BY distance, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findMessages" resultType="com.back.chat.query.ChatQueryMapper$MessageRow">
+        SELECT m.id, m.question, m.answer, m.sources::text AS sources, m.created_at
+        FROM chat_message m
+        WHERE m.space_id = #{spaceId}
+          AND m.user_id = #{userId}
+          AND m.deleted_at IS NULL
+        <if test="cursor != null">
+          AND m.id &lt; #{cursor}
+        </if>
+        ORDER BY m.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findLiveFiles" resultType="com.back.chat.query.ChatQueryMapper$FileRow">
+        SELECT i.id, i.name, <include refid="itemPath"><property name="item" value="i.id"/></include> AS path
+        FROM drive_item i
+        WHERE i.space_id = #{spaceId}
+          AND i.type = 'FILE'
+          AND i.deleted_at IS NULL
+          AND i.id IN <foreach collection="itemIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND <include refid="liveItem"><property name="item" value="i.id"/></include>
+    </select>
+
+    <select id="findScopedDocuments" resultType="com.back.chat.query.ChatQueryMapper$DocumentRow">
+        SELECT d.id, d.status, d.frozen_at, d.content::text AS content, d.author_id,
+               u.name AS author_name, u.deleted_at IS NOT NULL AS author_withdrawn
+        FROM handover_document d
+                 JOIN users u ON u.id = d.author_id
+        WHERE d.space_id = #{spaceId}
+          AND d.deleted_at IS NULL
+          AND d.id IN <foreach collection="documentIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND <include refid="scopedDocument"><property name="doc" value="d"/></include>
+    </select>
+
+    <!-- 처리 중(RUNNING)이거나 할 일이 아직 없는 파일은 대기로 센다 -->
+    <select id="countFileStatuses" resultType="com.back.chat.query.ChatQueryMapper$StatusCount">
+        SELECT CASE WHEN j.status IS NULL OR j.status = 'RUNNING' THEN 'PENDING' ELSE j.status END AS status,
+               count(*) AS count
+        FROM drive_item i
+                 LEFT JOIN embedding_job j ON j.drive_item_id = i.id
+        WHERE i.space_id = #{spaceId}
+          AND i.type = 'FILE'
+          AND i.deleted_at IS NULL
+          AND <include refid="liveItem"><property name="item" value="i.id"/></include>
+        GROUP BY 1
+    </select>
+
+    <select id="findProblemFiles" resultType="com.back.chat.query.ChatQueryMapper$ProblemRow">
+        SELECT * FROM (
+            SELECT i.id AS item_id, i.name,
+                   <include refid="itemPath"><property name="item" value="i.id"/></include> AS path,
+                   j.status, j.last_error_code AS error_code
+            FROM drive_item i
+                     JOIN embedding_job j ON j.drive_item_id = i.id
+            WHERE i.space_id = #{spaceId}
+              AND i.type = 'FILE'
+              AND i.deleted_at IS NULL
+              AND j.status IN ('FAILED', 'UNSUPPORTED')
+              AND <include refid="liveItem"><property name="item" value="i.id"/></include>
+        ) problems
+        ORDER BY path, item_id
+    </select>
+
+    <select id="findDocumentStatuses" resultType="com.back.chat.query.ChatQueryMapper$DocumentStatusRow">
+        SELECT d.id AS document_id, d.status AS state,
+               CASE WHEN j.status IS NULL OR j.status = 'RUNNING' THEN 'PENDING' ELSE j.status END AS status
+        FROM handover_document d
+                 LEFT JOIN embedding_job j ON j.document_id = d.id
+        WHERE d.space_id = #{spaceId}
+          AND d.deleted_at IS NULL
+          AND <include refid="scopedDocument"><property name="doc" value="d"/></include>
+        ORDER BY d.status, d.id DESC
+    </select>
+</mapper>

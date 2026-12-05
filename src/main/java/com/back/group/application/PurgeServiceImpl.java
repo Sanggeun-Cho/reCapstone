@@ -43,6 +43,8 @@ public class PurgeServiceImpl implements PurgeService {
                 """, cutoff);
 
         if (!spaceIds.isEmpty()) {
+            // 챗봇 데이터는 space_id 일반 FK라 파일·문서·스페이스 행보다 먼저 지운다 (정책 6.2 제3항, 6.3 제3항)
+            chatPurge.deleteSpaces(spaceIds);
             // 인수인계서의 첨부·제외 행은 문서와 파일 행을 따라 함께 지워진다 (V5, ON DELETE CASCADE)
             delete("DELETE FROM handover_document WHERE space_id IN (:ids)", spaceIds);
             // 인계 기록은 고정 문서가 가리키므로 문서 다음에 지운다. 스냅샷도 함께 사라진다 (정책 2.6, 5.6 제3항)
@@ -59,6 +61,11 @@ public class PurgeServiceImpl implements PurgeService {
             delete("DELETE FROM group_member_history WHERE group_id IN (:ids)", groupIds);
             delete("DELETE FROM group_member WHERE group_id IN (:ids)", groupIds);
             delete("DELETE FROM groups WHERE id IN (:ids)", groupIds);
+        }
+        // 리셋된 지 90일이 지난 챗봇 대화 기록 (정책 6.3 제3항, 7.9)
+        int chatHistory = chatPurge.deleteExpiredHistory(clock.instant());
+        if (chatHistory > 0) {
+            log.info("Purged reset chat history: {}", chatHistory);
         }
         int anonymized = anonymizeWithdrawnUsers();
 
