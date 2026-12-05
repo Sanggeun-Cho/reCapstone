@@ -116,6 +116,7 @@
 | 인계 시작 | 401 | 404 | 404 | – | 200 | 403 ⚠️(200) |
 | 서명 (자기 차례) | 401 | 404 | 404 | 200 | 200 | 200 |
 | 서명 거부 (자기 차례, 사유 필수, 인계 취소) | 401 | 404 ⚠️(200) | 404 | 200 | 200 | 200 |
+| 인계 기록 목록·상세 조회 | 401 | 404 | 404 | 200 | 200 | 200 |
 | 챗봇 질문·기록 조회 | 401 | 404 | 404 | 🔁 D-7 ⚠️(400) | 200 | 🔁 D-7 ⚠️(400) |
 | 타인 회원정보 조회 | 401 | 403 ⚠️(200) | 403 | – | – | – |
 | 타인 회원정보 수정·탈퇴 | 401 | 403 ⚠️(200) | 403 | – | – | – |
@@ -232,63 +233,144 @@
 | PURGE-07 | I | 정리 작업 트랜잭션 설정 | 이력 테이블 DELETE | 허용 (GRP-14·SPC-18의 예외) |
 | PURGE-08 | I | alice가 OWNER인 G가 보관 중 (다른 활성 그룹 지위 없음) | alice 탈퇴 | 성공 (USER-05의 예외) |
 
-## 4. 인계 프로세스 (HO)
+## 4. 인계 프로세스 (HO 외)
+> 규칙: [`정책.md`](./정책.md) 제5장. 단계 이름: `ASSIGNOR_TURN`(인계자) → `RECEIVER_TURN`(인수자) → `ADMIN_TURN`(관리자) → `COMPLETED`, 취소는 `CANCELED`.
 
 ### 4.1 시작
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-01 | I | bob의 인수인계서가 시작 전 확인(정책 9.4)을 통과함 | bob이 carol을 인수자로 인계 시작 | 서명 상태 `ASSIGNOR_TURN`. 서명자 3명(인계자 bob, 인수자 carol, 관리자 alice = 시작 시점의 OWNER). 스페이스가 즉시 읽기 전용이 되고, carol은 S 읽기 가능. 시작 시점의 인수인계서가 스냅샷으로 인계 기록에 남음 |
-| HO-02 | I | 진행 중 인계 있음 | 인계 다시 시작 | 409 "현재 진행 중인 인수인계가 있습니다..." |
-| HO-03 | I | – | 인수자로 bob 자신을 지정 | 400 "본인 스스로에게 인계할 수 없습니다." |
-| HO-04 | A | mallory는 G 멤버가 아님 | mallory를 인수자로 지정 | 400 "그룹 멤버에게만 인계할 수 있습니다." |
-| HO-05 | I | bob의 파일 a.pdf가 첨부되지 않음 | 인계 시작 | 409 `HANDOVER_NOT_READY`, 응답의 누락 파일에 a.pdf(경로 포함), 인계 프로세스 미생성 |
-| HO-05b | I | bob의 인수인계서에 필수 항목이 빈 모듈이 있음 / 아무 항목도 없는 모듈이 있음 | 인계 시작 | 409 `HANDOVER_NOT_READY`, 응답에 해당 모듈과 항목, 인계 프로세스 미생성 |
-| HO-05c | I | bob이 인수인계서를 만들지 않음 | 인계 시작 | 409 `HANDOVER_NOT_READY` (문서 없음) |
-| HO-05d | I | 점검 목록 경고만 있음 | 인계 시작 | 성공 |
-| HO-05a | I | S의 휴지통에 항목 1개 | bob이 인계 시작 | 409 `TRASH_NOT_EMPTY`, 인계 프로세스 미생성 |
-| HO-06 | I | 첨부되지 않은 파일을 영구 삭제함 | 인계 시작 | 성공 (⚠️ as-is: 삭제된 파일도 누락으로 판정) |
-| HO-07 | I | carol이 과거에 S의 담당자였음 | 인계 시작 | 성공. 별도의 멤버십 행을 만들거나 재사용하지 않음 |
-| HO-08 | – | (삭제) | – | OWNER는 `owner_id NOT NULL`로 항상 존재하므로 "관리자 없음" 상태가 생길 수 없음 (GRP-12) |
-| HO-09 | I | 동시에 두 요청으로 인계 시작 | – | 정확히 1건만 성공. 스페이스당 진행 중 인계 1건 유니크 제약 (⚠️ as-is: 경쟁 상태 가능) |
-| HO-08a | A | – | OWNER alice가 S의 인계 시작 (alice는 담당자 아님) | 403 (⚠️ as-is: 200) |
+| HO-01 | I | bob의 인수인계서가 시작 전 확인(정책 9.4)을 통과함 | bob이 carol을 인수자로 시작 | 201. `ASSIGNOR_TURN`, `currentSigner`=bob, `expiresAt`=시작+14일. 스페이스가 즉시 읽기 전용, carol은 S 읽기 가능. 시작 시점의 인수인계서가 스냅샷으로 인계 기록에 남음(`DocumentSnapshotFactory` 결과와 같음) |
+| HO-01a | I | S에 대기 중인 삭제 요청 | 시작 | 성공, 삭제 요청이 무효가 됨 (정책 3.4 제6항) |
+| HO-02 | I | 진행 중 인계 있음 | bob이 다시 시작 | 409 `HANDOVER_IN_PROGRESS`, 새 행 없음 |
+| HO-03 | A | – | 인수자로 bob 자신의 이메일 | 400 `INVALID_INPUT` "본인 스스로에게 인계할 수 없습니다." |
+| HO-04 | A | mallory는 G 멤버가 아님 | mallory의 이메일로 시작 | 400 `NOT_GROUP_MEMBER` |
+| HO-04a | A | 가입하지 않은 이메일 | 그 이메일로 시작 | 400 `NOT_GROUP_MEMBER`. HO-04와 응답 본문이 같음(가입 여부가 드러나지 않음) |
+| HO-04b | A | – | `receiverEmail` 없음 / 빈 값 / 이메일 형식 아님 | 400 `INVALID_INPUT` |
+| HO-05 | I | bob의 파일 a.pdf가 첨부도 제외도 안 됨 | 시작 | 409 `HANDOVER_NOT_READY`, 응답의 누락 파일에 a.pdf(경로 포함), 인계 미생성 |
+| HO-05a | I | S의 휴지통에 항목 1개 | 시작 | 409 `TRASH_NOT_EMPTY`, 인계 미생성 |
+| HO-05b | I | 필수 항목이 빈 모듈 / 아무 항목도 없는 모듈 | 시작 | 409 `HANDOVER_NOT_READY`, 응답에 해당 모듈과 항목, 인계 미생성 |
+| HO-05c | I | bob이 인수인계서를 만들지 않음 | 시작 | 409 `HANDOVER_NOT_READY`(문서 없음) |
+| HO-05d | I | 점검 목록 경고만 있음 | 시작 | 성공 |
+| HO-05e | I | 휴지통에 항목이 있고 누락 파일도 있음 | 시작 | 409 `TRASH_NOT_EMPTY` (검사 순서: 휴지통 → 시작 전 확인) |
+| HO-06 | I | 첨부되지 않은 파일을 영구 삭제함 | 시작 | 성공 (⚠️ as-is: 삭제된 파일도 누락으로 판정) |
+| HO-07 | I | carol이 과거에 S의 담당자였음 | 시작 | 성공. 별도의 멤버십 행을 만들거나 재사용하지 않음 |
+| HO-08 | – | (삭제) | – | OWNER는 `owner_id NOT NULL`로 항상 존재 (GRP-12) |
+| HO-08a | A | – | alice(OWNER, 담당자 아님)가 시작 | 403 `ACCESS_DENIED` (⚠️ as-is: 200) |
+| HO-08b | A | – | dave / mallory / carol(인계 전이라 S를 볼 수 없음)이 시작 | 404 |
+| HO-08c | A | 담당자가 없는 스페이스 | alice가 시작 | 403 |
+| HO-09 | I | 동시에 두 요청으로 시작 | – | 정확히 1건만 성공, 나머지 409 `HANDOVER_IN_PROGRESS`. 진행 중 1건 유니크 제약 (⚠️ as-is: 경쟁 상태) |
+| HO-09a | I | 시작과 OWNER의 carol 제거가 동시에 | – | 직렬화됨. 제거가 먼저면 시작 400 `NOT_GROUP_MEMBER`, 시작이 먼저면 제거 409 `MEMBER_HAS_RESPONSIBILITY`. 어느 쪽이든 FK 위반(500) 없음 |
+| HO-09b | I | 시작과 긴급 재지정이 동시에 | – | 직렬화됨. 시작이 먼저면 인계가 `FORCED_REASSIGNMENT`로 취소됨, 재지정이 먼저면 bob의 시작은 404(이전 담당자) |
+| HO-09c | U | – | DB에 진행 중 행 2개를 넣기 | 유니크 제약 위반 |
+| HO-09d | U | – | 진행 중 행의 `ongoing_receiver_id`를 그룹 밖 사용자로 넣기 | 복합 FK 위반 |
 
-### 4.2 서명 (현행 단위 테스트 8건 포함)
+### 4.2 서명
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-10 | U | ASSIGNOR_TURN | bob 서명 | RECEIVER_TURN, bob signedAt 기록 |
-| HO-11 | U | RECEIVER_TURN | carol 서명 | ADMIN_TURN |
-| HO-12 | U | ADMIN_TURN | alice 서명 | COMPLETED. `S.assignee`=carol. bob은 이후 S 접근 시 404 (정책 4.3 제5항). bob의 인수인계서가 고정됨(인계 완료, 인계 기록과 연결) |
-| HO-13 | U | ASSIGNOR_TURN | carol 서명 | 400 "현재 차례에 서명할 권한이 없습니다." |
-| HO-14 | U | – | mallory 또는 dave 서명 | 404 (정책 4.3 제5항) (⚠️ as-is: 400) |
-| HO-15 | U | COMPLETED | 서명 | 400 "이미 완료된 인계 절차입니다." |
-| HO-16 | U | 거부(취소)됨 | 서명 | 400 "이미 취소된 인계 절차입니다." |
-| HO-17 | U | alice(OWNER)가 S2의 담당자를 겸함 | alice가 dave에게 인계를 시작하고, ASSIGNOR_TURN과 ADMIN_TURN에서 각각 서명 | 두 번 모두 성공. 첫 서명 뒤 상태는 RECEIVER_TURN이며, 서명 한 번으로 ADMIN_TURN까지 넘어가지 않음 |
-| HO-18 | A | 인계 프로세스 상세 조회 | – | `{stepStatus, spaceId, assignorId, assigneeId, adminId, *SignedAt, rejection}`. 권한 검사를 조회보다 먼저 함 (⚠️ as-is: 조회 후 멤버 검사) |
-| HO-19 | I | COMPLETED 이후 | carol이 챗봇·파일 사용 | 허용 (carol이 새 담당자) |
-| HO-19a | A | ASSIGNOR_TURN, bob 2단계 인증 켜짐 | bob이 올바른 TOTP와 함께 서명 / TOTP 없이·틀린 값으로 서명 | 성공 / 400 `REAUTH_FAILED`, 상태 변화 없음 (정책 5.3, 7.5) |
-| HO-19b | A | RECEIVER_TURN, carol 2단계 인증 꺼짐 | carol이 비밀번호와 함께 서명 / 비밀번호 없이 서명 | 성공 / 400 `REAUTH_FAILED` |
-| HO-19c | I | – | 서명 재확인 5회 연속 실패 | 계정 잠금(정책 7.2). 인계 상태 변화 없음 |
+| HO-10 | U | `ASSIGNOR_TURN` | bob 서명 | `RECEIVER_TURN`, `assignorSignedAt` 기록 |
+| HO-11 | U | `RECEIVER_TURN` | carol 서명 | `ADMIN_TURN` |
+| HO-12 | I | `ADMIN_TURN` | alice 서명 | `COMPLETED`, `endedAt` 기록, `S.assignee`=carol. `assignment_change` 1행(`HANDOVER`, bob → carol, 실행자 alice). bob의 인수인계서가 고정됨(`HANDOVER_COMPLETED`, `handover_id` 연결). 잠금 해제, `ongoing_receiver_id` null. bob은 이후 S와 이 인계 기록 모두 404 |
+| HO-12a | I | `ADMIN_TURN`, 문서 고정이 예외를 던지도록 대역 | alice 서명 | 5xx. 전부 되돌려짐: `ADMIN_TURN` 유지, 담당자 bob, `assignment_change` 0행, 문서 작성 중 |
+| HO-12b | I | HO-12 이후 | carol이 작성 중 문서 조회 | 404 `HANDOVER_DOCUMENT_NOT_CREATED`(미리 만들지 않음, S4 FRZ-02) |
+| HO-13 | U | `ASSIGNOR_TURN` | carol 서명 | 409 `HANDOVER_NOT_YOUR_TURN`, 변화 없음 |
+| HO-13a | U | `RECEIVER_TURN` | bob이 다시 서명 / alice 서명 | 둘 다 409 `HANDOVER_NOT_YOUR_TURN` |
+| HO-14 | A | – | mallory / dave 서명 | 404 (정책 4.3 제5항) (⚠️ as-is: 400) |
+| HO-15 | U | `COMPLETED` | 서명 | 409 `HANDOVER_ENDED` "이미 완료된 인계입니다." |
+| HO-16 | U | `CANCELED` | 서명 | 409 `HANDOVER_ENDED` "이미 취소된 인계입니다." |
+| HO-17 | I | alice(OWNER)가 S2의 담당자를 겸함 | alice가 dave에게 시작, `ASSIGNOR_TURN`과 `ADMIN_TURN`에서 각각 서명 | 두 번 모두 성공. 첫 서명 뒤 `RECEIVER_TURN`이며 한 번에 `ADMIN_TURN`까지 넘어가지 않음 |
+| HO-17a | I | bob이 alice(OWNER)를 인수자로 시작 | alice가 `RECEIVER_TURN`과 `ADMIN_TURN`에서 각각 서명 | 두 번 모두 성공, 서명 기록 2건이 모두 alice |
+| HO-18 | A | 진행 중 | alice / bob / carol이 상세 조회 | 200, 위 "상세" 형식. 권한 검사를 조회보다 먼저 함 (⚠️ as-is: 조회 후 멤버 검사) |
+| HO-19 | I | `COMPLETED` 이후 | carol이 파일 업로드·문서 생성 | 허용 (carol이 새 담당자) |
+| HO-19a | A | `ASSIGNOR_TURN`, bob 2단계 인증 켜짐 | 올바른 TOTP로 서명 / TOTP 없이·틀린 값으로 서명 | 성공 / 400 `REAUTH_FAILED`, 상태 변화 없음 (정책 5.3, 7.5) |
+| HO-19b | A | `RECEIVER_TURN`, carol 2단계 인증 꺼짐 | 비밀번호로 서명 / 비밀번호 없이 서명 | 성공 / 400 `REAUTH_FAILED` |
+| HO-19c | I | – | 서명 재확인 5회 연속 실패 | 계정 잠금(정책 7.2), 인계 상태 변화 없음 |
+| HO-19d | I | `ASSIGNOR_TURN` | carol이 틀린 비밀번호로 서명 | 409 `HANDOVER_NOT_YOUR_TURN`, 상태 변화 없음, carol의 재확인 실패 횟수 늘지 않음 (차례 확인이 재확인보다 먼저) |
+| HO-27 | I | `RECEIVER_TURN`에서 alice가 dave에게 OWNER 양도, carol 서명 | `ADMIN_TURN`에서 dave 서명 | `COMPLETED`, 관리자 서명자 = dave. alice는 이제 S를 볼 수 없어 서명 시 404 |
+| HO-27a | I | `ASSIGNOR_TURN`에서 alice가 carol(인수자)에게 OWNER 양도 | carol이 `RECEIVER_TURN`, `ADMIN_TURN`에서 각각 서명 | 두 번 모두 성공 |
+| HO-27b | I | `ADMIN_TURN` | alice의 서명과 alice → dave 양도가 동시에 | 직렬화됨. 서명이 먼저면 서명자 alice로 완료, 양도가 먼저면 alice 서명 404이고 인계는 `ADMIN_TURN` 유지 |
+| HO-27c | A | `ADMIN_TURN`, 양도로 OWNER가 dave | 상세 조회 | `currentSigner`=dave |
 
 ### 4.3 서명 거부 (= 인계 취소)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-20 | I | 각 단계(ASSIGNOR/ASSIGNEE/ADMIN_TURN) | 그 단계의 서명자(bob / carol / alice)가 사유와 함께 거부 | 프로세스는 거부(취소) 상태로 **보존**되고 거부자·사유·시각이 기록됨. 잠금 해제. carol의 S 읽기 권한 소멸 (⚠️ as-is: 서명 테이블 soft delete). 시작 때 남긴 스냅샷은 보존됨. bob의 문서는 작성 중으로 남아 다시 수정 가능 |
-| HO-21 | I | COMPLETED | 거부 | 400 "이미 완료된 인계는 거부할 수 없습니다." |
-| HO-22 | A | – | mallory 또는 dave가 거부 | 404 (정책 4.3 제5항) (⚠️ as-is: 누구나 취소 가능 200) |
-| HO-23 | I | 거부 이후 | 인계 다시 시작 | 성공. 이전 거부 건은 이력으로 남음 |
-| HO-24 | A | – | 사유 없이(공백) 거부 | 400 |
-| HO-25 | U | ASSIGNOR_TURN (carol 차례 아님) | carol이 거부 | 400 "현재 차례에 거부할 권한이 없습니다." 인계 상태 변화 없음 |
-| HO-26 | U | RECEIVER_TURN (bob은 이미 서명) | bob이 거부 | 400. 인계자는 자기 서명 뒤에는 취소할 수 없음 |
+| HO-20 | I | 각 단계(`ASSIGNOR`/`RECEIVER`/`ADMIN_TURN`) | 그 단계의 서명자(bob / carol / alice)가 사유와 함께 거부 | `CANCELED`, `cancellation`={`REJECTED`, 거부자, 사유, 시각}. 행은 **보존**. 잠금 해제, carol의 S 읽기 권한 소멸. 시작 때 남긴 스냅샷 보존. bob의 문서는 작성 중으로 남아 다시 수정 가능 (⚠️ as-is: 서명 테이블 soft delete) |
+| HO-20a | A | HO-20 이후 | carol이 S / 이 인계 상세 조회. bob이 상세 조회 | carol 404 / 404. bob 200, 거부 사유가 보임 |
+| HO-20b | I | 거부 | 거부 요청에 본인 재확인 정보 없음 | 성공 (거부는 재확인 대상이 아님, 정책 7.5) |
+| HO-21 | I | `COMPLETED` | 거부 | 409 `HANDOVER_ENDED` |
+| HO-22 | A | – | mallory / dave 거부 | 404 (정책 4.3 제5항) (⚠️ as-is: 누구나 200) |
+| HO-23 | I | 거부·긴급 재지정·기한 만료 각각으로 취소된 뒤 | bob이 곧바로 다시 시작(인수자 carol / dave) | 둘 다 성공. 이전 건은 기록으로 남음, 진행 중은 새 건 1개 |
+| HO-24 | A | – | 사유 없음 / 공백만 / 501자 | 400 `INVALID_INPUT`. 500자는 성공 |
+| HO-25 | U | `ASSIGNOR_TURN` | carol 거부 | 409 `HANDOVER_NOT_YOUR_TURN`, 변화 없음 |
+| HO-26 | U | `RECEIVER_TURN`(bob 서명함) | bob 거부 | 409 `HANDOVER_NOT_YOUR_TURN`. 인계자는 자기 서명 뒤 취소할 수 없음 |
+| HO-28 | I | 각 단계에서 진행 중 | alice가 긴급 재지정(새 담당자 dave / 비움) | 같은 트랜잭션에서 인계가 `CANCELED`(`FORCED_REASSIGNMENT`, by alice). 스냅샷 보존, bob의 문서는 "인계 없이 종료"로 고정(S4), carol의 S 접근 소멸 |
+| HO-28a | I | HO-28 이후 | bob / carol이 이 인계 상세 조회 | 둘 다 404. dave(새 담당자)는 200 |
 
-### 4.4 인계 진행 중 잠금 (인계를 시작한 순간부터)
-| ID | 레벨 | 행위 (진행 중 인계 있음, ASSIGNOR_TURN 포함) | 기대 결과 |
+### 4.4 인계 진행 중 잠금
+진행 중 인계가 있는 상태(각 단계 포함)에서:
+
+| ID | 레벨 | 행위 | 기대 결과 |
 |---|---|---|---|
-| HO-30 | I | 파일 업로드 / 이름 변경 / 삭제 / 이동 | 409 (⚠️ as-is 400) |
+| HO-30 | I | 파일 업로드 / 이름 변경 / 삭제 / 이동 | 409 `HANDOVER_IN_PROGRESS` (⚠️ as-is 400) |
 | HO-31 | I | 폴더 생성 / 이름 변경 / 삭제 / 이동 | 409 |
 | HO-31a | I | 휴지통 조회·복구·영구 삭제·비우기 | 409 |
-| HO-32 | I | 스페이스 수정 / 삭제 | 409 |
-| HO-33 | I | 인계 완료 또는 거부 후 같은 작업 | 성공 |
-| HO-34 | I | ASSIGNOR_TURN에서 bob이 인수인계서 수정 | 409 "인계 진행 중에는 수정할 수 없습니다. 인계를 취소한 뒤 수정하세요." (⚠️ as-is: ASSIGNOR_TURN까지 수정 가능) |
+| HO-32 | I | 스페이스 이름 변경 / 삭제 요청 / 담당자 지정 | 409 |
+| HO-33 | I | 인계 완료·거부·만료 후 같은 작업(새 담당자 또는 bob) | 성공 |
+| HO-34 | I | bob이 인수인계서 저장·불러오기 | 409 `HANDOVER_IN_PROGRESS` (⚠️ as-is: ASSIGNOR_TURN까지 수정 가능) |
+| HO-35 | I | alice가 그룹 삭제 | 409 `HANDOVER_IN_PROGRESS` |
+| HO-36 | I | carol이 그룹 이탈 / alice가 carol 제거 / bob 제거 | 409 `MEMBER_HAS_RESPONSIBILITY` |
+| HO-37 | I | carol 탈퇴 | 409 `WITHDRAWAL_BLOCKED`, `reasons`에 `HANDOVER_PARTY` |
+| HO-37a | I | 인계 취소 후 carol 탈퇴 | 성공 |
+| HO-38 | I | alice가 dave에게 OWNER 양도 | 성공 (막지 않음) |
+
+### 4.5 기한
+설정 기한 14일. 시작 시각을 T라 한다.
+
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| EXP-01 | I | 시계 T+14일−1초 | bob 서명 | 성공 |
+| EXP-02 | I | 시계 T+14일 정각, 정리 작업 전 | bob 서명 / 거부 | 409 `HANDOVER_EXPIRED`, 서명 기록 변화 없음 |
+| EXP-03 | I | EXP-02 상태(정리 작업 전) | 상세 조회 / 파일 업로드(bob) / carol이 S 조회 / 그룹 삭제 | `CANCELED`·`EXPIRED`로 보임 / 성공 / 404 / 성공. 만료 시각에 정확히 진행 중이 아니게 됨 |
+| EXP-04 | I | 만료된 진행 중 행 | 정리 작업 실행 | `CANCELED`, `cancel_reason=EXPIRED`, `canceled_by` null, `ended_at`=T+14일, `ongoing_receiver_id` null |
+| EXP-05 | I | 만료된 진행 중 행, 정리 작업 전 | bob이 새로 시작 | 성공. 같은 트랜잭션에서 이전 행이 `EXPIRED`로 정리됨, 진행 중은 새 건 1개 |
+| EXP-06 | U | `RECEIVER_TURN`까지 서명 | – | `expiresAt` 변화 없음 (서명으로 늘지 않음) |
+| EXP-07 | I | 완료·취소된 행, 아직 기한 전 진행 중 행 | 정리 작업 | 만료된 행만 바뀜. 두 번 실행해도 결과 같음 |
+| EXP-08 | I | 만료 시각에 정리 작업과 서명이 동시에 | – | 서명은 409 `HANDOVER_EXPIRED`, 결과는 `EXPIRED` 하나 |
+| EXP-09 | I | 정리할 행 3개 중 1개 처리에서 예외(대역) | 정리 작업 | 나머지 2개는 정리됨 |
+| EXP-10 | I | `app.handover.expiry=P1D` | 시작 | `expiresAt`=T+1일 (설정값 사용) |
+| EXP-11 | I | 만료됨, 정리 작업 전 | alice가 긴급 재지정(bob → dave) | 성공. 이전 행은 `CANCELED`, `cancel_reason=EXPIRED`(`FORCED_REASSIGNMENT` 아님), `canceled_by` null, `ended_at`=T+14일. 담당자 변경 이력은 `FORCED`, bob 문서는 `FORCED_REASSIGNMENT`로 고정 |
+| EXP-12 | I | 만료됨, 정리 작업 전 | carol 그룹 이탈 / alice가 carol 제거 | 성공(500 아님). 이전 행 `EXPIRED`, `ongoing_receiver_id` null, carol 멤버 행 삭제 |
+| EXP-13 | I | 만료됨, 정리 작업 전 | carol 탈퇴 | 성공(500 아님). 이전 행 `EXPIRED` |
+| EXP-14 | I | EXP-11~13 뒤 | 정리 작업 실행 / 같은 경로 다시 실행 | 변화 없음(멱등), `ended_at` 그대로 |
+| EXP-15 | I | 기한 전 진행 중 | carol 탈퇴 / 그룹 이탈 | 409 (HO-36·37과 같음). 만료 정리가 기한 전 행을 건드리지 않음 |
+
+### 4.6 인계 기록 조회
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| HIS-01 | A | S에 완료 1건, 거부 1건, 만료 1건, 진행 중 1건 | alice가 목록 조회 | 200, 4건, 최신 시작 순, 요약 형식. 스냅샷 없음 |
+| HIS-02 | A | 진행 중 | anon / mallory / dave / carol / bob / alice가 목록 조회 | 401 / 404 / 404 / 200 / 200 / 200 |
+| HIS-03 | I | 완료(bob → carol) 뒤 | bob 목록·상세 / carol 목록·상세 | 404 / 200(이전 인계 기록 전부 포함) |
+| HIS-04 | I | 인수자 dave였던 인계가 거부됨 | dave가 그 상세 조회 | 404 |
+| HIS-05 | A | – | 없는 id / 삭제된 스페이스의 인계 id | 404 |
+| HIS-06 | I | 거부 뒤 bob이 문서를 고침 | 거부된 인계 상세의 스냅샷 | 시작 때 내용 그대로 |
+| HIS-07 | I | 완료 뒤 bob이 그룹을 떠나 탈퇴 | carol이 상세 조회 | 인계자 이름 "탈퇴한 사용자" |
+| HIS-08 | A | 기록 25건 | `page=1&size=20` | 5건, `totalElements`=25 |
+| HIS-09 | I | 기록 1건 / 30건 | 목록 조회의 SQL 실행 수 | 같음 (`QueryCounter`) |
+| HIS-10 | A | 진행 중 | carol이 상세 조회 | 200, `snapshot`에 시작 때 문서 전체(모듈, 첨부 정보). carol은 인수인계서 API로는 403 (#16 DOC-11) |
+
+### 4.7 스페이스 목록의 진행 중 인계
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| LIST-01 | I | S 진행 중, S2 없음, S3 만료됨(정리 전) | alice가 그룹 스페이스 목록 조회 | S만 `ongoingHandoverId` 있음, S2·S3은 null |
+| LIST-02 | I | 진행 중 인계가 있는 스페이스 1개 / 30개 | 목록 조회의 SQL 실행 수 | 같음. 기존 NFR-04 테스트 통과 |
+| LIST-03 | I | 진행 중 | carol의 스페이스 목록 | S가 보임 (정책 4.3 제1항) |
+
+### 상태 전이 단위
+| ID | 레벨 | 행위 | 기대 결과 |
+|---|---|---|---|
+| ST-01 | U | 정상 서명 3번 | `ASSIGNOR_TURN` → `RECEIVER_TURN` → `ADMIN_TURN` → `COMPLETED` |
+| ST-02 | U | 각 단계에서 `cancelByForcedReassignment` | `CANCELED`, `FORCED_REASSIGNMENT` |
+| ST-03 | U | 끝난 인계에 `cancelByForcedReassignment` / `expire` | 예외 / 변화 없음 |
+| ST-04 | U | `isOngoing(now)`: 서명 단계이고 now < expiresAt / now = expiresAt / 끝난 상태 | true / false / false |
 
 ## 5. 인수인계서 (DOC 외)
 > 규칙: [`정책.md`](./정책.md) 제9장, 별표 1·2.
