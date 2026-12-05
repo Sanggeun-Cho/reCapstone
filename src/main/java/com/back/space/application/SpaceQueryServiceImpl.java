@@ -3,7 +3,6 @@ package com.back.space.application;
 import com.back.common.api.PageDto;
 import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
-import com.back.handover.application.HandoverStatus;
 import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceAccessPolicy.Action;
 import com.back.space.query.SpaceQueryMapper;
@@ -21,7 +20,6 @@ public class SpaceQueryServiceImpl implements SpaceQueryService {
     private final SpaceQueryMapper mapper;
     private final GroupAccessPolicy groupAccessPolicy;
     private final SpaceAccessPolicy accessPolicy;
-    private final HandoverStatus handoverStatus;
     private final Clock clock;
 
     @Override
@@ -29,11 +27,10 @@ public class SpaceQueryServiceImpl implements SpaceQueryService {
         groupAccessPolicy.checkAndGet(userId, groupId, GroupAccessPolicy.Action.MANAGE);
         long total = mapper.countGroupSpaces(groupId);
         long offset = (long) (page - 1) * size;
-        // 진행 중인 인계 id는 S5에서 같은 SQL로 읽는다. 그 전까지 확장 지점은 항상 비어 있다
         List<SpaceDto.SummaryRes> content = mapper.findGroupSpaces(groupId, offset, size, clock.instant()).stream()
                 .map(row -> new SpaceDto.SummaryRes(row.id(), row.name(),
                         row.assigneeId() == null ? null : new GroupDto.UserRef(row.assigneeId(), row.assigneeName()),
-                        handoverStatus.ongoingHandoverId(row.id()).orElse(null),
+                        row.ongoingHandoverId(),
                         row.deletionPending()))
                 .toList();
         return PageDto.PageRes.of(content, page, size, total);

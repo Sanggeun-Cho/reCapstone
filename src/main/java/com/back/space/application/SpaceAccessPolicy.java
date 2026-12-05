@@ -44,7 +44,7 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
         DOCUMENT_READ
     }
 
-    /** 판정 대상. 스페이스와 그 그룹, 그리고 진행 중인 인계의 인수자인지. */
+    /** 판정 대상. 스페이스와 그 그룹, 그리고 진행 중인 인계의 인수자인지(OWNER·담당자는 묻지 않으므로 false). */
     public record Target(Space space, Group group, boolean receiver) {
 
         boolean isOwner(long userId) {
@@ -97,7 +97,10 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
     }
 
     private Target check(long userId, Space space, Group group, Action action) {
-        Target target = new Target(space, group, handoverStatus.isReceiver(space.getId(), userId));
+        // 인수자 여부는 OWNER·담당자가 아닐 때만 묻는다. 그 둘은 이미 볼 수 있으므로 쓰기 요청마다 SQL 한 번을 아낀다
+        boolean receiver = !group.isOwner(userId) && !space.isAssignee(userId)
+                && handoverStatus.isReceiver(space.getId(), userId);
+        Target target = new Target(space, group, receiver);
         checkVisible(userId, target, Action.READ, action);
         return target;
     }

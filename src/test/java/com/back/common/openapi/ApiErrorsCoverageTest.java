@@ -24,9 +24,7 @@ class ApiErrorsCoverageTest {
     /**
      * 아직 구현되지 않은 슬라이스가 쓸 코드. 그 슬라이스를 구현하면서 엔드포인트에 선언하고 여기서 뺀다.
      */
-    private static final Map<ErrorCode, String> RESERVED = Map.of(
-            ErrorCode.TRASH_NOT_EMPTY, "S5 인계 시작에서 쓴다 (정책 8.5)",
-            ErrorCode.HANDOVER_NOT_READY, "S5 인계 시작에서 쓴다 (정책 9.4)");
+    private static final Map<ErrorCode, String> RESERVED = Map.of();
 
     @Test
     @DisplayName("OAS-03: 공통 오류와 예약 코드를 뺀 모든 오류 코드는 적어도 한 엔드포인트의 @ApiErrors에 선언된다")
@@ -46,7 +44,7 @@ class ApiErrorsCoverageTest {
     @DisplayName("OAS-03: 예약 코드와 공통 오류는 @ApiErrors에 선언하지 않는다 (예약 코드를 선언했다면 예약 목록에서 뺀다)")
     void reservedAndCommonCodesAreNotDeclared() throws Exception {
         declaredErrors().forEach((endpoint, codes) -> assertThat(codes).as(endpoint)
-                .doesNotContainAnyElementsOf(RESERVED.keySet())
+                .noneMatch(RESERVED::containsKey)
                 .doesNotContainAnyElementsOf(ErrorCode.COMMON));
     }
 

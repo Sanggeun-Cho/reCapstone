@@ -14,6 +14,13 @@
                s.name,
                s.assignee_id,
                u.name AS assignee_name,
+               -- 진행 중 = 서명 단계이고 기한 전 (정책 5.5). 스페이스당 1건이다
+               (SELECT h.id
+                FROM handover h
+                WHERE h.space_id = s.id
+                  AND h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN')
+                  AND h.expires_at &gt; #{now}
+                  AND h.deleted_at IS NULL)                   AS ongoing_handover_id,
                EXISTS (SELECT 1
                        FROM space_deletion_request r
                        WHERE r.space_id = s.id

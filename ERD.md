@@ -188,7 +188,7 @@ erDiagram
         jsonb snapshot "고정 시점의 내용과 파일 정보 (FROZEN만)"
         timestamptz frozen_at
         varchar frozen_reason "HANDOVER_COMPLETED | FORCED_REASSIGNMENT"
-        bigint handover_id "인계 완료로 고정한 인계. FK는 S5에서"
+        bigint handover_id FK "인계 완료로 고정한 인계 (S5에서 FK 추가)"
     }
 
     handover_document_attachment {
@@ -211,3 +211,39 @@ erDiagram
 - 고정할 때 첨부·제외 정보를 `snapshot`으로 옮기고 연결 행을 지운다. 고정 문서는 이후 파일 변화와 무관하다 (정책 9.5).
 - 휴지통에 간 항목의 연결은 남기고 조회에서 `trashed`로 표시한다. 영구 삭제하면 FK `ON DELETE CASCADE`로 연결도 사라진다 (정책 9.3 제5항).
 - 영구 삭제 작업(S2)은 스페이스를 지울 때 `handover_document`를 `drive_item`보다 먼저 지운다.
+
+## S5 인계 (`V6__handovers.sql`)
+
+```mermaid
+erDiagram
+    space ||--o{ handover : "인계 (서명 단계는 스페이스당 하나)"
+    groups ||--o{ handover : ""
+    users ||--o{ handover : "인계자·인수자·관리자 서명자·취소자"
+    group_member |o--o{ handover : "진행 중 인수자는 멤버 (group_id, ongoing_receiver_id) 복합 FK"
+    handover |o--o{ handover_document : "인계 완료로 고정한 문서"
+
+    handover {
+        bigint id PK
+        bigint space_id FK "(space_id) 부분 유니크: 서명 단계 AND deleted_at IS NULL"
+        bigint group_id FK
+        bigint assignor_id FK "시작할 때의 담당자"
+        bigint receiver_id FK
+        bigint ongoing_receiver_id FK "서명 단계면 receiver_id, 끝나면 NULL"
+        varchar status "ASSIGNOR_TURN | RECEIVER_TURN | ADMIN_TURN | COMPLETED | CANCELED"
+        jsonb snapshot "시작 시점의 인수인계서 (고정 문서와 같은 형식)"
+        timestamptz started_at
+        timestamptz expires_at "시작 + 기한. 서명해도 늘지 않는다"
+        timestamptz assignor_signed_at
+        timestamptz receiver_signed_at
+        timestamptz admin_signed_at
+        bigint admin_signer_id FK "관리자 차례에 실제로 서명한 OWNER"
+        timestamptz ended_at "완료·취소 시각. 기한 만료는 expires_at"
+        varchar cancel_reason "REJECTED | FORCED_REASSIGNMENT | EXPIRED"
+        bigint canceled_by FK "거부자나 긴급 재지정한 OWNER. 기한 만료는 NULL"
+        varchar rejection_reason "1~500자 (거부만)"
+    }
+```
+
+- "진행 중"은 서명 단계이고 `now < expires_at`인 것이다. 만료는 읽을 때 판정하고, 매시 정리 작업과 그 행을 건드리는 쓰기(다시 시작, 긴급 재지정, 이탈·제거·탈퇴)가 `CANCELED`(`EXPIRED`, `ended_at = expires_at`)로 정리한다 (정책 5.5, `DESIGN_REVIEW.md` 6.12).
+- CHECK 제약이 상태와 열의 짝을 지킨다: 서명 단계면 `ongoing_receiver_id = receiver_id`이고 `ended_at`·`cancel_reason`이 없다. 완료면 `ended_at`·`admin_signer_id`가 있다. 취소면 `ended_at`·`cancel_reason`이 있고, 거부 사유는 거부일 때만 둔다.
+- 완료·취소된 기록은 고치거나 지우지 않는다. 영구 삭제 작업은 스페이스를 지울 때 `handover_document` 다음, `space` 전에 `handover`를 지운다 (정책 5.6 제3항).

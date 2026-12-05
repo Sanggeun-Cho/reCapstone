@@ -43,6 +43,8 @@ public class PurgeServiceImpl implements PurgeService {
         if (!spaceIds.isEmpty()) {
             // 인수인계서의 첨부·제외 행은 문서와 파일 행을 따라 함께 지워진다 (V5, ON DELETE CASCADE)
             delete("DELETE FROM handover_document WHERE space_id IN (:ids)", spaceIds);
+            // 인계 기록은 고정 문서가 가리키므로 문서 다음에 지운다. 스냅샷도 함께 사라진다 (정책 2.6, 5.6 제3항)
+            delete("DELETE FROM handover WHERE space_id IN (:ids)", spaceIds);
             // 파일 객체는 스페이스 키 접두어로 삭제 대기열에 넣고 커밋 후에 지운다 (DESIGN_REVIEW.md 6.8)
             delete("DELETE FROM drive_item WHERE space_id IN (:ids)", spaceIds);
             storageDeletionService.enqueueSpaces(spaceIds);
@@ -65,7 +67,7 @@ public class PurgeServiceImpl implements PurgeService {
 
     /**
      * 기록이 남은 그룹이 모두 영구 삭제된 탈퇴자의 이름과 이메일을 지운다 (정책 7.9).
-     * 기록은 멤버 이력, 담당자 변경 이력, 그룹 생성·OWNER 지위, 올린 파일·휴지통으로 옮긴 기록이다.
+     * 기록은 멤버 이력, 담당자 변경 이력, 그룹 생성·OWNER 지위, 올린 파일·휴지통으로 옮긴 기록, 인계 기록(당사자·서명자·취소자)이다.
      */
     private int anonymizeWithdrawnUsers() {
         return em.createNativeQuery("""
@@ -78,6 +80,8 @@ public class PurgeServiceImpl implements PurgeService {
                                           WHERE u.id IN (c.from_user_id, c.to_user_id, c.actor_id))
                           AND NOT EXISTS (SELECT 1 FROM groups g WHERE u.id IN (g.owner_id, g.created_by))
                           AND NOT EXISTS (SELECT 1 FROM drive_item i WHERE u.id IN (i.uploader_id, i.trashed_by))
+                          AND NOT EXISTS (SELECT 1 FROM handover o
+                                          WHERE u.id IN (o.assignor_id, o.receiver_id, o.admin_signer_id, o.canceled_by))
                         """)
                 .setParameter("name", GroupDto.WITHDRAWN_USER_NAME)
                 .executeUpdate();

@@ -33,7 +33,7 @@
 | **S2 그룹·스페이스·권한** | 그룹, 초대, 멤버, OWNER 양도, 스페이스, 담당자 지정·긴급 재지정, 변경 이력, 권한 판정, 그룹 삭제, 스페이스 삭제(양쪽 동의), 30일 후 영구 삭제 작업 | ✅ D-1·D-2, ✅ 그룹 가입(초대 수락), ✅ 그룹·스페이스 삭제와 보관, ✅ D-8 일부(운영자는 S8) | ✅ 완료 ([#8](https://github.com/Sanggeun-Cho/reCapstone/issues/8), PR #12) | GRP-*, INV-*, SPC-01~03·08~20, SDEL-*, PURGE-*, AUTHZ 매트릭스, USER-05(일부)·08·11 |
 | **S3 파일·폴더** | 업로드·다운로드, 폴더 트리, 이름 변경·이동·삭제, 미리보기 | ✅ D-6 저장소·전달 방식, ✅ 폴더 규칙, ✅ 이름 중복·덮어쓰기, ✅ 용량, ✅ 휴지통 | ✅ 완료 ([#13](https://github.com/Sanggeun-Cho/reCapstone/issues/13), PR #17) | FILE-*, TRASH-*, STOR-*, NFR-01·02, HO-05a·31a(S5) |
 | **S4 인수인계서** | 문서 작성·수정, 모듈 스키마, 파일 첨부 | ✅ D-5 문서 단위·모듈(10종)·고정, ✅ D-4 첨부·제외·누락 파일, ✅ "인계 후 연락처" 모듈 없음, ✅ PDF·시스템 폴더 없음 | 정책 확정 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) | DOC-*, MOD-*, VAL-*, ATT-*, EXC-*, CHK-*, CL-*, IMP-*, DEL-*, FRZ-*, SNAP-*, TXT-*, EVT-*, CONC-*, AUTHZ 인수인계서 행 |
-| **S5 인계 절차** | 시작, 잠금, 서명, 거부, 완료, 스냅샷 | ✅ D-3 일부(확정), ✅ 서명 시 본인 재확인(S1), ✅ 휴지통이 비어야 시작(S3), 인계 시작 시 스페이스 행 잠금(S3 업로드와 직렬화), ✅ 스냅샷(시작 시, 취소 포함, 파일은 정보만 — S4), ✅ PDF 베타 제외(S4), ✅ 시작 전 확인 호출 HANDOVER_NOT_READY(S4), ✅ 완료 시 문서 고정(S4), 인수자 수락 | 일부 확정 | HO-* |
+| **S5 인계 절차** | 시작, 잠금, 서명, 거부, 완료, 스냅샷 | ✅ D-3(6.2, 6.12), ✅ 서명 시 본인 재확인(S1), ✅ 스냅샷·PDF 제외(S4), ✅ 인수자 수락 없음, ✅ 관리자 = 서명 차례의 OWNER, ✅ 기한 14일, ✅ 인계 기록 조회 | 정책 확정 (#18) | HO-*, EXP-*, HIS-*, AUTHZ 인계 기록 행 |
 | **S6 챗봇** | 임베딩 파이프라인, 질문·답변, 기록, 스페이스 격리 | D-7 지식 범위·기록 소유·동기화, LLM API 형식, ✅ 휴지통 항목 검색 제외, 영구 삭제 시 벡터 삭제(S3), 덮어쓰기로 생긴 휴지통 항목 복구 시 임베딩, ✅ 인수인계서 지식 범위(작성 중 + 최근 고정, 출처 표시 — S4), 모듈 형식 마이그레이션 뒤 재임베딩 | 논의 대기 | CHAT-* |
 | **S7 목록·알림** | 대시보드, 내 서명 차례, 알림 | D-12 페이징(S0에서 결정), 알림 수단 | 논의 대기 | SPC-04~07, 신규 |
 | **S8 운영자** | 개발자가 아닌 운영자 기능 (예: 삭제한 그룹·스페이스 복구. OWNER가 탈퇴한 보관 그룹은 복구를 막는다, 정책 2.6 제5항) | D-8 나머지: 운영자 범위와 권한 | 논의 대기 | 신규 |
@@ -49,10 +49,9 @@
 |---|---|---|
 | 메일 발송 비동기화와 SMTP 타임아웃 | S1 인증 메일, S2 초대 메일(`InvitationMailSender`) | 지금은 커밋 후 요청 스레드에서 바로 보내고 타임아웃이 없다. S1 수정 때 초대 메일 리스너도 함께 바꾼다 |
 | 초대 메일 발송 횟수 제한 | S2 초대 (정책 2.4) | 같은 이메일·같은 그룹에 반복 초대로 메일을 보낼 수 있다. 제한 기준은 정하지 않았다 |
-| 스페이스 목록의 진행 중 인계 조회를 SQL로 이동 | S5 인계 (`SpaceQueryServiceImpl`, NFR-04) | 지금은 스페이스마다 `HandoverStatus.ongoingHandoverId`를 부른다. 대역이라 비용이 없지만 실제 구현을 붙이면 N+1이 된다 (`DESIGN_REVIEW.md` 6.7) |
 | 저장소 정리 작업의 규모 대응 | S3 파일 (`StorageCleanupServiceImpl`, `StorageDeletionServiceImpl`) | 고아 객체 정리는 저장소 객체마다 DB를 두 번 조회하고, 삭제 대기열 재시도에는 횟수 상한과 알림이 없다. 객체가 많아지면 일괄 조회와 상한·알림을 붙인다 |
 | 인수인계서 PDF | S4 결정 (정책 9.5) | 베타에서 뺐다. 필요해지면 고정 문서·인계 스냅샷으로 서버에서 만든다 |
 
 ## 4. 현재 위치
 - 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). **S8 운영자**는 범위만 확정([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), S7 목록·알림은 보류
-- 구현: **S4 인수인계서** ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) 진행 중 → S5 ([#18](https://github.com/Sanggeun-Cho/reCapstone/issues/18)) → S6 ([#22](https://github.com/Sanggeun-Cho/reCapstone/issues/22))
+- 구현: S4 인수인계서 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) 완료 → **S5 인계 절차** ([#18](https://github.com/Sanggeun-Cho/reCapstone/issues/18)) → S6 ([#22](https://github.com/Sanggeun-Cho/reCapstone/issues/22))

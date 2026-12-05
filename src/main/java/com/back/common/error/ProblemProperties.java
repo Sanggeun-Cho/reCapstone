@@ -23,6 +23,9 @@ public final class ProblemProperties {
     /** 확인 없이 사라지게 되는 내용 있는 모듈 (MODULE_DELETE_UNCONFIRMED) */
     public static final String MODULES = "modules";
 
+    /** 인계를 시작할 수 없게 한 시작 전 확인 결과 (HANDOVER_NOT_READY, 정책 9.4) */
+    public static final String READINESS = "readiness";
+
     private ProblemProperties() {
     }
 }

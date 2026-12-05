@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.back.handover.query.HandoverQueryMapper">
+
+    <select id="countBySpace" resultType="long">
+        SELECT count(*)
+        FROM handover h
+        WHERE h.space_id = #{spaceId}
+          AND h.deleted_at IS NULL
+    </select>
+
+    <!-- 서명 단계인데 기한이 지난 행은 아직 정리 전이어도 취소(기한 만료)로 보여 준다 -->
+    <select id="findBySpace" resultType="com.back.handover.query.HandoverQueryMapper$SummaryRow">
+        SELECT h.id,
+               CASE WHEN h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN') AND h.expires_at &lt;= #{now}
+                    THEN 'CANCELED' ELSE h.status END                        AS status,
+               h.assignor_id,
+               a.name                                                       AS assignor_name,
+               a.deleted_at IS NOT NULL                                     AS assignor_withdrawn,
+               h.receiver_id,
+               r.name                                                       AS receiver_name,
+               r.deleted_at IS NOT NULL                                     AS receiver_withdrawn,
+               h.started_at,
+               h.expires_at,
+               CASE WHEN h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN') AND h.expires_at &lt;= #{now}
+                    THEN h.expires_at ELSE h.ended_at END                   AS ended_at,
+               CASE WHEN h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN') AND h.expires_at &lt;= #{now}
+                    THEN 'EXPIRED' ELSE h.cancel_reason END                 AS cancel_reason
+        FROM handover h
+                 JOIN users a ON a.id = h.assignor_id
+                 JOIN users r ON r.id = h.receiver_id
+        WHERE h.space_id = #{spaceId}
+          AND h.deleted_at IS NULL
+        ORDER BY h.started_at DESC, h.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

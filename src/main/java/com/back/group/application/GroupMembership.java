@@ -7,6 +7,7 @@ import com.back.group.domain.GroupMember;
 import com.back.group.domain.GroupMemberHistory;
 import com.back.group.domain.GroupMemberHistoryRepository;
 import com.back.group.domain.GroupMemberRepository;
+import com.back.handover.application.HandoverExpirer;
 import com.back.handover.application.HandoverStatus;
 import com.back.space.domain.SpaceRepository;
 import java.time.Instant;
@@ -25,6 +26,7 @@ public class GroupMembership {
     private final GroupMemberHistoryRepository historyRepository;
     private final SpaceRepository spaceRepository;
     private final HandoverStatus handoverStatus;
+    private final HandoverExpirer handoverExpirer;
 
     public void join(long groupId, long userId, long actorId, Instant at) {
         memberRepository.save(new GroupMember(groupId, userId, at));
@@ -48,6 +50,7 @@ public class GroupMembership {
             throw new BusinessException(ErrorCode.MEMBER_HAS_RESPONSIBILITY);
         }
         spaceRepository.clearArchivedAssignments(groupId, userId);
+        expireOverdueHandovers(groupId, userId);
         memberRepository.deleteById(new GroupMember.Id(groupId, userId));
         historyRepository.save(new GroupMemberHistory(groupId, userId, type, actorId, at));
     }
@@ -59,7 +62,17 @@ public class GroupMembership {
      */
     public void departArchived(long groupId, long userId, Instant at) {
         spaceRepository.clearAllAssignmentsInGroup(groupId, userId);
+        expireOverdueHandovers(groupId, userId);
         memberRepository.deleteById(new GroupMember.Id(groupId, userId));
         historyRepository.save(new GroupMemberHistory(groupId, userId, GroupMemberHistory.Type.LEFT, userId, at));
+    }
+
+    /**
+     * 기한이 지났지만 정리되지 않은 인계의 인수자이면 먼저 "기한 만료"로 정리한다 (정책 5.5 제3항).
+     * 정리 전의 행은 {@code ongoing_receiver_id} 복합 FK로 멤버 행을 붙잡고 있어 삭제가 실패한다.
+     * 호출한 쪽이 그룹 행을 배타 잠금으로 쥐고 있으므로 인계 쓰기(그룹 → 스페이스 → 인계 행)와 엇갈리지 않는다.
+     */
+    private void expireOverdueHandovers(long groupId, long userId) {
+        handoverExpirer.expireOverdueForReceiver(groupId, userId);
     }
 }
