@@ -10,13 +10,13 @@ import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
 import com.back.space.application.SpaceAccessPolicy;
 import com.back.space.application.SpaceAccessPolicy.Action;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,6 +33,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatPromptBuilder promptBuilder;
     private final OpenAiCompatibleClient client;
     private final ChatProperties properties;
+    private final TransactionTemplate transactionTemplate;
 
     /**
      * 모델 호출(최대 {@code app.chat.timeout}) 동안 DB 커넥션을 쥐지 않도록 트랜잭션 밖에서 처리하고,
@@ -60,19 +61,24 @@ public class ChatServiceImpl implements ChatService {
             answer = client.answer(promptBuilder.build(question, materials, history(spaceId, userId)));
         }
 
-        ChatMessage message = messageRepository.save(
-                ChatMessage.of(spaceId, userId, question, answer, queries.toJson(sources)));
+        List<StoredSource> saved = sources;
+        String reply = answer;
+        ChatMessage message = transactionTemplate.execute(status -> {
+            // 모델 호출 중에 담당자가 바뀌었거나 스페이스가 지워졌으면 저장하지 않는다. 스페이스 행을 잠가
+            // 인계 완료·긴급 재지정(리셋)과 순서를 정한다: 리셋이 먼저면 여기서 거부되고, 저장이 먼저면 리셋이 지운다
+            accessPolicy.checkAndLock(userId, spaceId, Action.CHAT);
+            return messageRepository.save(ChatMessage.of(spaceId, userId, question, reply, queries.toJson(saved)));
+        });
         return new ChatDto.MessageRes(message.getId(), question, answer, queries.resolve(spaceId, sources),
                 message.getCreatedAt());
     }
 
     /** 같은 스페이스에서 본인이 최근에 나눈 대화. 오래된 것부터. 리셋된 기록은 빠진다 (정책 6.1 제5항, 6.3 제2항) */
     private List<ChatPrompt.Turn> history(long spaceId, long userId) {
-        List<ChatPrompt.Turn> turns = new ArrayList<>(messageRepository
+        return messageRepository
                 .findBySpaceIdAndUserIdOrderByIdDesc(spaceId, userId, Limit.of(properties.contextSize())).stream()
                 .map(message -> new ChatPrompt.Turn(message.getQuestion(), message.getAnswer()))
-                .toList());
-        java.util.Collections.reverse(turns);
-        return turns;
+                .toList()
+                .reversed();
     }
 }

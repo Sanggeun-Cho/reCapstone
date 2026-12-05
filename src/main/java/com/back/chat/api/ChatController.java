@@ -73,6 +73,9 @@ public class ChatController {
     /**
      * 모델 오류를 응답으로 바꾼다 (정책 6.5). 상위가 알려 준 다시 시도할 시각은 {@code Retry-After}로 그대로 전달한다.
      */
+    /** 기다릴 시간을 알 때의 429 문구. 모를 때는 {@link ErrorCode#CHAT_RATE_LIMITED}의 문구를 쓴다 */
+    private static final String RATE_LIMITED_WITH_SECONDS = "질문이 많아 잠시 기다려야 합니다. 약 %d초 뒤 다시 질문해 주세요.";
+
     @ExceptionHandler(ChatModelException.class)
     public ResponseEntity<ProblemDetail> handleModel(ChatModelException e) {
         ErrorCode code = switch (e.kind()) {
@@ -85,7 +88,7 @@ public class ChatController {
         if (e.kind() == ChatModelException.Kind.RATE_LIMITED && e.retryAfter() != null) {
             long seconds = e.retryAfter().toSeconds();
             headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(seconds));
-            detail = detail.replace("잠시 뒤 다시", "약 " + seconds + "초 뒤 다시");
+            detail = RATE_LIMITED_WITH_SECONDS.formatted(seconds);
         }
         ProblemDetail body = ProblemDetail.forStatusAndDetail(code.getStatus(), detail);
         body.setProperty(GlobalExceptionHandler.CODE, code.name());
