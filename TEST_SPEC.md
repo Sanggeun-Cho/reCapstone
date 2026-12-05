@@ -109,8 +109,10 @@
 | 파일 내려받기 주소 발급 (id) | 401 ⚠️(200) | 404 ⚠️(200) | 404 | 200 | 200 | 200 |
 | 파일·폴더 이름 변경, 이동, 삭제 | 401 ⚠️(200) | 404 ⚠️(200) | 404 | 403 | 200 | 403 |
 | 휴지통 조회·복구·영구 삭제·비우기 | 401 | 404 | 404 | 403 | 200 | 403 |
-| 인수인계서 상세 조회 (id) | 401 | 404 ⚠️(200) | 404 | 200 | 200 | 200 |
-| 인수인계서 작성·수정 | 401 | 404 | 404 | 403 | 200 | 403 |
+| 인수인계서 모듈 정보 조회 | 401 | 200 | 200 | 200 | 200 | 200 |
+| 인수인계서 목록·작성 중 조회·시작 전 확인 | 401 | 404 | 404 | 403 | 200 | 200 |
+| 인수인계서 생성·저장·불러오기·초기화 | 401 | 404 | 404 | 403 | 200 | 403 |
+| 고정 인수인계서 조회 (id) | 401 | 404 | 404 | 404 | 200 | 200 |
 | 인계 시작 | 401 | 404 | 404 | – | 200 | 403 ⚠️(200) |
 | 서명 (자기 차례) | 401 | 404 | 404 | 200 | 200 | 200 |
 | 서명 거부 (자기 차례, 사유 필수, 인계 취소) | 401 | 404 ⚠️(200) | 404 | 200 | 200 | 200 |
@@ -235,13 +237,16 @@
 ### 4.1 시작
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-01 | I | bob의 파일이 모두 인수인계서에 첨부됨 | bob이 carol을 인수자로 인계 시작 | 서명 상태 `ASSIGNOR_TURN`. 서명자 3명(인계자 bob, 인수자 carol, 관리자 alice = 시작 시점의 OWNER). 스페이스가 즉시 읽기 전용이 되고, carol은 S 읽기 가능 |
+| HO-01 | I | bob의 인수인계서가 시작 전 확인(정책 9.4)을 통과함 | bob이 carol을 인수자로 인계 시작 | 서명 상태 `ASSIGNOR_TURN`. 서명자 3명(인계자 bob, 인수자 carol, 관리자 alice = 시작 시점의 OWNER). 스페이스가 즉시 읽기 전용이 되고, carol은 S 읽기 가능. 시작 시점의 인수인계서가 스냅샷으로 인계 기록에 남음 |
 | HO-02 | I | 진행 중 인계 있음 | 인계 다시 시작 | 409 "현재 진행 중인 인수인계가 있습니다..." |
 | HO-03 | I | – | 인수자로 bob 자신을 지정 | 400 "본인 스스로에게 인계할 수 없습니다." |
 | HO-04 | A | mallory는 G 멤버가 아님 | mallory를 인수자로 지정 | 400 "그룹 멤버에게만 인계할 수 있습니다." |
-| HO-05 | I | bob의 파일 a.pdf가 첨부되지 않음 | 인계 시작 | 400, 메시지에 `a.pdf` 포함, 인계 프로세스 미생성 `🔁 D-4` |
+| HO-05 | I | bob의 파일 a.pdf가 첨부되지 않음 | 인계 시작 | 409 `HANDOVER_NOT_READY`, 응답의 누락 파일에 a.pdf(경로 포함), 인계 프로세스 미생성 |
+| HO-05b | I | bob의 인수인계서에 필수 항목이 빈 모듈이 있음 / 아무 항목도 없는 모듈이 있음 | 인계 시작 | 409 `HANDOVER_NOT_READY`, 응답에 해당 모듈과 항목, 인계 프로세스 미생성 |
+| HO-05c | I | bob이 인수인계서를 만들지 않음 | 인계 시작 | 409 `HANDOVER_NOT_READY` (문서 없음) |
+| HO-05d | I | 점검 목록 경고만 있음 | 인계 시작 | 성공 |
 | HO-05a | I | S의 휴지통에 항목 1개 | bob이 인계 시작 | 409 `TRASH_NOT_EMPTY`, 인계 프로세스 미생성 |
-| HO-06 | I | 첨부되지 않은 파일이 **삭제됨** | 인계 시작 | 성공 (⚠️ as-is: 삭제된 파일도 누락으로 판정) |
+| HO-06 | I | 첨부되지 않은 파일을 영구 삭제함 | 인계 시작 | 성공 (⚠️ as-is: 삭제된 파일도 누락으로 판정) |
 | HO-07 | I | carol이 과거에 S의 담당자였음 | 인계 시작 | 성공. 별도의 멤버십 행을 만들거나 재사용하지 않음 |
 | HO-08 | – | (삭제) | – | OWNER는 `owner_id NOT NULL`로 항상 존재하므로 "관리자 없음" 상태가 생길 수 없음 (GRP-12) |
 | HO-09 | I | 동시에 두 요청으로 인계 시작 | – | 정확히 1건만 성공. 스페이스당 진행 중 인계 1건 유니크 제약 (⚠️ as-is: 경쟁 상태 가능) |
@@ -252,7 +257,7 @@
 |---|---|---|---|---|
 | HO-10 | U | ASSIGNOR_TURN | bob 서명 | RECEIVER_TURN, bob signedAt 기록 |
 | HO-11 | U | RECEIVER_TURN | carol 서명 | ADMIN_TURN |
-| HO-12 | U | ADMIN_TURN | alice 서명 | COMPLETED. `S.assignee`=carol. bob은 이후 S 접근 시 404 (정책 4.3 제5항) |
+| HO-12 | U | ADMIN_TURN | alice 서명 | COMPLETED. `S.assignee`=carol. bob은 이후 S 접근 시 404 (정책 4.3 제5항). bob의 인수인계서가 고정됨(인계 완료, 인계 기록과 연결) |
 | HO-13 | U | ASSIGNOR_TURN | carol 서명 | 400 "현재 차례에 서명할 권한이 없습니다." |
 | HO-14 | U | – | mallory 또는 dave 서명 | 404 (정책 4.3 제5항) (⚠️ as-is: 400) |
 | HO-15 | U | COMPLETED | 서명 | 400 "이미 완료된 인계 절차입니다." |
@@ -267,7 +272,7 @@
 ### 4.3 서명 거부 (= 인계 취소)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| HO-20 | I | 각 단계(ASSIGNOR/ASSIGNEE/ADMIN_TURN) | 그 단계의 서명자(bob / carol / alice)가 사유와 함께 거부 | 프로세스는 거부(취소) 상태로 **보존**되고 거부자·사유·시각이 기록됨. 잠금 해제. carol의 S 읽기 권한 소멸 (⚠️ as-is: 서명 테이블 soft delete) |
+| HO-20 | I | 각 단계(ASSIGNOR/ASSIGNEE/ADMIN_TURN) | 그 단계의 서명자(bob / carol / alice)가 사유와 함께 거부 | 프로세스는 거부(취소) 상태로 **보존**되고 거부자·사유·시각이 기록됨. 잠금 해제. carol의 S 읽기 권한 소멸 (⚠️ as-is: 서명 테이블 soft delete). 시작 때 남긴 스냅샷은 보존됨. bob의 문서는 작성 중으로 남아 다시 수정 가능 |
 | HO-21 | I | COMPLETED | 거부 | 400 "이미 완료된 인계는 거부할 수 없습니다." |
 | HO-22 | A | – | mallory 또는 dave가 거부 | 404 (정책 4.3 제5항) (⚠️ as-is: 누구나 취소 가능 200) |
 | HO-23 | I | 거부 이후 | 인계 다시 시작 | 성공. 이전 거부 건은 이력으로 남음 |
@@ -285,46 +290,174 @@
 | HO-33 | I | 인계 완료 또는 거부 후 같은 작업 | 성공 |
 | HO-34 | I | ASSIGNOR_TURN에서 bob이 인수인계서 수정 | 409 "인계 진행 중에는 수정할 수 없습니다. 인계를 취소한 뒤 수정하세요." (⚠️ as-is: ASSIGNOR_TURN까지 수정 가능) |
 
-## 5. 인수인계서 (DOC)
+## 5. 인수인계서 (DOC 외)
+> 규칙: [`정책.md`](./정책.md) 제9장, 별표 1·2.
 
+공통 픽스처(TEST_SPEC 0장). S3 픽스처: S에 폴더 `F`(그 아래 `F/sub`), 파일 `f1`(최상위), `f2`(F 안), `f3`(F/sub 안). 시각은 `MutableClock`. 인계 진행 여부와 인수자는 S2의 인계 상태 대역으로 정한다.
+
+### 모듈 정보
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| DOC-01 | I | bob(담당자) | spaceId로 문서 생성, 제목·내용 생략, role="회계" | title="회계 인수인계서", text=`{"title":"회계 인수인계서","role":"회계","modules":[]}` |
-| DOC-02 | U | title·role 모두 공백 | 생성 | title="인수인계서" |
-| DOC-03 | I | bob의 문서가 이미 있음 | 다시 생성 | 400 "이미 해당 스페이스에 인수인계 문서가 존재합니다..." `🔁 D-5` |
-| DOC-04 | I | carol(인수자, 인계 진행 중) | 문서 생성 | 403 (⚠️ as-is: 400 "활성 담당자만...") |
-| DOC-05 | I | 인계 진행 중 (어느 단계든) | bob이 새 문서 생성 | 409 "인계 진행 중에는 수정할 수 없습니다..." (⚠️ as-is: ASSIGNOR_TURN에서는 생성 가능) |
-| DOC-06 | I | 파일 f1, f2 | 생성 시 `referencedFileIds=[f1]` | f1 첨부됨, f2 미첨부 `🔁 D-4` |
-| DOC-07 | I | f1 첨부됨 | 수정 시 `referencedFileIds=[f2]` | f1 미첨부, f2 첨부 |
-| DOC-08 | I | f1 첨부됨 | 수정 시 `referencedFileIds` 생략 (제목만 수정) | 첨부 상태 유지 (⚠️ as-is: 전부 해제) |
-| DOC-09 | I | – | 모듈 JSON만 수정 | text만 바뀌고 title·role은 그대로 |
-| DOC-10 | I | – | 다른 폴더로 이동 / targetFolderId=null | folderId 변경 / 루트로 이동 |
-| DOC-11 | I | – | bob이 문서 삭제 | soft delete, 이후 다시 생성 가능 (⚠️ as-is: 항상 실패) |
-| DOC-12 | A | – | 내 문서 조회 (userSpaceId) — 문서 없음 | 404 |
-| DOC-13 | A | – | 스페이스 루트 / 폴더별 문서 목록 | 삭제되지 않은 문서, 최신순 |
-| DOC-14 | U | 각 인계 상태별 | 정책 조회 | 아래 정책 표와 같은 `canEdit / canGeneratePdf / lockReason` |
+| MOD-01 | A | 로그인 | 모듈 정보 조회 | 200. 10종이 별표 1 순서. `OVERVIEW`는 `repeatable=false`, `deletable=false`. 기본 모듈 표시는 7종 |
+| MOD-02 | U | – | 카탈로그 집계 | 항목 72개, 필수 39개. 모듈별 항목 수 5·10·8·11·7·6·7·6·9·3, 제목 항목은 모듈마다 1개 |
+| MOD-03 | A | – | 선택지 항목 | 모든 선택지에 코드와 한글 이름. `ROUTINE_TASK.cycle` 7개, `CAUTION.severity`는 선택 |
+| MOD-04 | A | – | `ACCOUNT_ACCESS` | 상단 안내("비밀번호는 적지 마세요…")가 있음. 비밀번호 항목이 없음 |
+| MOD-05 | A | anon | 조회 | 401 |
+| MOD-06 | U | – | 모든 항목 | 라벨, 안내 문구, 예시가 비어 있지 않음(선택지·예/아니오 항목은 예시만) |
 
-**DOC-14 정책 표** (canEdit 열은 확정. PDF 관련 열은 `🔁 D-5` 서버 생성과 스냅샷 결정에 따라 바뀐다)
-| 상태 | 요청자 | canEdit | canGeneratePdf | lockReason |
-|---|---|---|---|---|
-| 진행 중 인계 없음 | 담당자 | true | false | "전임자 서명 완료 상태에서만 PDF를 생성할 수 있습니다." |
-| 진행 중 인계 없음 | OWNER | false | false | "담당자만 수정할 수 있습니다." |
-| ASSIGNOR_TURN | – | false ⚠️(as-is true) | false | "인계 진행 중에는 수정할 수 없습니다. 인계를 취소한 뒤 수정하세요." |
-| RECEIVER_TURN, PDF 미생성 | bob 또는 carol | false | true | null |
-| RECEIVER_TURN, PDF 미생성 | alice | false | false | "전임자 또는 인수자만 PDF를 생성할 수 있습니다." |
-| RECEIVER_TURN, PDF 생성됨 | – | false | false | "PDF가 이미 생성되었습니다." |
-| ADMIN_TURN | – | false | false | "인수자 서명 완료 이후에는 인수인계서가 잠깁니다." |
-| 인계 완료 후 이전 담당자 | – | – | – | 접근 불가 (404, 정책 4.3 제5항) |
-
+### 저장 검증
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| DOC-20 | I | canEdit=false | 수정 / 모듈 수정 / 이동 | 인계 잠금이면 409, 권한 없음이면 403. 응답에 lockReason 포함 (⚠️ as-is: 400) |
-| DOC-21 | I | RECEIVER_TURN, bob | PDF 저장 (folderId 생략) | 루트의 "인수인계서" 시스템 폴더에 PDF 저장(폴더가 없으면 생성), pdfGeneratedAt·By 기록 |
-| DOC-22 | I | DOC-21 이후 | PDF 다시 저장 | 400 "PDF가 이미 생성되었습니다." |
-| DOC-23 | I | mdFile 포함 | PDF 저장 | 커밋 이후 RAG 임베딩 작업이 등록됨 |
-| DOC-24 | I | 다른 스페이스의 spaceId 전달 | PDF 저장 | 400 "인수인계 문서와 스페이스 정보가 일치하지 않습니다." |
-| DOC-25 | I | 같은 문서에 동시 PDF 저장 2건 | – | 1건만 성공 (비관적 락) |
-| DOC-26 | U | 모듈 JSON 스키마 위반 | 저장 | 400 `🔁 D-5` (as-is: 검증 없음) |
+| VAL-01 | U | `ROUTINE_TASK.name`(100자) | 100자 / 101자 | 통과 / `TOO_LONG`, path `modules[i].data.name` |
+| VAL-02 | U | `LONG_TEXT` 5000자 항목 | 5000자 / 5001자 | 통과 / `TOO_LONG` |
+| VAL-03 | U | 길이 기준 | 한글·이모지 섞인 값 | 글자 수(코드 포인트) 기준으로 센다 |
+| VAL-04 | U | `SELECT` | 정의된 코드 / 없는 코드 / 소문자 코드 | 통과 / `INVALID_OPTION` / `INVALID_OPTION` |
+| VAL-05 | U | `DATE` | `2026-11-25` / `2026-02-30` / `2026/11/25` | 통과 / `INVALID_DATE` / `INVALID_DATE` |
+| VAL-06 | U | `BUDGET.contractPeriod` | 끝 = 시작 / 끝 < 시작 / 한쪽만 | 통과 / `INVALID_RANGE` / `INVALID_RANGE` |
+| VAL-07 | U | `ASSET.quantity` (1~9999 정수) | 0 / 1 / 9999 / 10000 / 1.5 | `OUT_OF_RANGE` / 통과 / 통과 / `OUT_OF_RANGE` / `NOT_INTEGER` |
+| VAL-08 | U | `ROUTINE_TASK.estimatedHours` (0.5~999, 소수 1자리) | 0.4 / 0.5 / 999 / 999.1 / 1.25 | `OUT_OF_RANGE` / 통과 / 통과 / `OUT_OF_RANGE` / `TOO_MANY_DECIMALS` |
+| VAL-09 | U | `BUDGET.amount` (0~999,999,999,999 정수) | 0 / -1 / 999999999999 / 1000000000000 | 통과 / `OUT_OF_RANGE` / 통과 / `OUT_OF_RANGE` |
+| VAL-10 | U | `URL` | `https://…` / `http://…` / `ftp://…` / `javascript:…` / 2001자 | 통과 / 통과 / `INVALID_URL` / `INVALID_URL` / `TOO_LONG` |
+| VAL-11 | U | `CONTACT.email` | `a@b.co` / `a@` / 101자 | 통과 / `INVALID_EMAIL` / `TOO_LONG` |
+| VAL-12 | U | `BOOLEAN` / `NUMBER` | `"true"` 문자열 / `"3"` 문자열 | `INVALID_TYPE` |
+| VAL-13 | U | – | data에 없는 키 / 모르는 `type` | `UNKNOWN_FIELD` / `UNKNOWN_MODULE_TYPE` |
+| VAL-14 | U | 필수 항목 전부 빈칸 | 검증 | 통과 (작성 중 저장은 필수를 보지 않음) |
+| VAL-15 | U | `OVERVIEW` | 0개 / 1개 / 2개 | `OVERVIEW_COUNT` / 통과 / `OVERVIEW_COUNT` |
+| VAL-16 | U | 모듈 | 100개 / 101개 | 통과 / `TOO_MANY_MODULES` |
+| VAL-17 | U | 모듈 id | UUID 아님 / 같은 id 두 번 | `INVALID_MODULE_ID` / `DUPLICATE_MODULE_ID` |
+| VAL-18 | U | 제목 | 빈칸 / 공백만 / 100자 / 101자 | `INVALID_TITLE` / `INVALID_TITLE` / 통과 / `INVALID_TITLE` |
+| VAL-19 | U | 여러 위반 | 검증 | 위반 전부를 path와 함께 돌려줌(첫 위반에서 멈추지 않음) |
+| VAL-20 | U | 직렬화한 모듈 내용 | 512KB(바이트) / 512KB + 1바이트 | 통과 / `HANDOVER_DOCUMENT_TOO_LARGE` |
+
+### 문서 생성·조회·저장
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| DOC-01 | I | bob, 문서 없음 | `{source: BLANK}` 생성 | 201. 제목 "{S 이름} 인수인계서". 모듈 7개(`OVERVIEW`, `ROUTINE_TASK`, `ONGOING_WORK`, `ACCOUNT_ACCESS`, `CONTACT`, `DOCUMENT_LOCATION`, `CAUTION` 순), 모든 항목 빈칸, `version=0`, `schemaVersion=1`, `status=DRAFT`, author=bob |
+| DOC-02 | I | DOC-01 이후 | 다시 생성(BLANK / IMPORT) | 409 `HANDOVER_DOCUMENT_ALREADY_EXISTS` |
+| DOC-03 | A | 문서 없음 | bob / alice가 작성 중 문서 조회 | 404 `HANDOVER_DOCUMENT_NOT_CREATED` (둘 다) |
+| DOC-04 | A | 문서 없음 | alice / dave / mallory / anon이 생성 | 403 / 404 / 404 / 401 |
+| DOC-05 | A | 인계 진행 중(대역), carol 인수자 | carol이 생성 / 저장 | 403 (담당자 아님) |
+| DOC-06 | I | 문서 있음 | 재개편안의 작성 예시로 10종을 모두 채워 저장 → 조회 | 200, `version` +1, 조회 결과가 보낸 값과 같음 |
+| DOC-07 | I | 문서 있음 | 낡은 `version`으로 저장 | 409 `HANDOVER_DOCUMENT_VERSION_CONFLICT`, 내용·첨부·제외 변화 없음 |
+| DOC-08 | A | 문서 있음 | alice 조회 / alice 저장 | 200 / 403 |
+| DOC-09 | A | 문서 있음 | dave·mallory 조회·저장 | 404 |
+| DOC-10 | A | 문서 있음, 인계 진행 중(대역) | bob 생성·저장·불러오기 | 409 `HANDOVER_IN_PROGRESS`, 변화 없음 |
+| DOC-11 | A | 문서 있음, 인계 진행 중(대역) | bob·alice / carol(인수자)이 목록·조회·시작 전 확인 | 200 / 403 (carol은 인계 기록 상세의 스냅샷으로 본다, #18 HIS-10) |
+| DOC-12 | I | – | 공백만 있는 값 저장 | null로 저장됨 |
+| DOC-13 | I | DOC-01 이후 | 스페이스 이름 변경 | 문서 제목은 그대로 |
+| DOC-14 | I | 모듈 m1에 f1 첨부 | m1을 뺀 본문으로 저장 | m1의 첨부 행 삭제 |
+| DOC-15 | A | 형식 위반 3건 | 저장 | 400 `INVALID_HANDOVER_DOCUMENT`, `errors` 3건, 변화 없음 |
+| DOC-16 | A | carol 인수자(대역) | 작성 중 문서 조회 | 403, 응답에 문서 내용 없음, `detail`이 사용자 문구 |
+| DOC-17 | A | – | `readiness` 문서 없음 | 200, `ready=false`, `documentMissing=true` |
+
+### 첨부
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| ATT-01 | I | – | f1을 m1, m2에 첨부 | 둘 다 저장. 조회에 이름·경로·`kind=FILE` |
+| ATT-02 | I | – | 폴더 F를 m1에 첨부 | f2, f3(하위 포함)이 누락 아님 |
+| ATT-03 | I | F 첨부 | F에 f4 업로드 | f4 누락 아님 |
+| ATT-04 | I | F 첨부 | f2를 최상위로 이동 | f2 누락 |
+| ATT-05 | I | F/sub만 첨부 | – | f3만 누락 아님, f2는 누락 |
+| ATT-06 | I | 다른 스페이스의 항목 / 없는 id | 첨부 | 404 `ITEM_NOT_FOUND`, 변화 없음 |
+| ATT-07 | I | f1이 휴지통에 있음, 연결 없음 | 첨부 | 400 `ITEM_IN_TRASH` |
+| ATT-08 | I | f1 첨부 후 휴지통으로 | 조회 / 같은 본문 다시 저장 / 복구 | `trashed=true` / 200(연결 유지) / `trashed=false` |
+| ATT-09 | I | f1 첨부 | f1 영구 삭제 | 연결 행 사라짐, 조회에 없음, 문서 `version` 변화 없음 |
+| ATT-10 | I | – | 같은 모듈에 f1 두 번 | 한 번만 저장 |
+| ATT-11 | I | f1을 `REPLACE`로 덮어씀(S3) | 조회 | 첨부 유지(같은 id) |
+
+### 제외 표시
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| EXC-01 | I | – | f1 제외(사유 "개인 메모") | 저장. `markedBy`=bob, `markedAt`=현재 시각. f1 누락 아님 |
+| EXC-02 | I | – | 사유 빈칸 / 공백만 / 500자 / 501자 | `EXCLUSION_REASON_REQUIRED` / 같음 / 통과 / `TOO_LONG` |
+| EXC-03 | I | – | 폴더 F 제외 | 400 `EXCLUSION_NOT_FILE` |
+| EXC-04 | I | – | 같은 요청에서 f1 첨부 + f1 제외 | 200, 제외 없음, 첨부 있음 |
+| EXC-05 | I | F 첨부 | f2 제외 | 200, 제외 버려짐 |
+| EXC-06 | I | f2 제외됨 | 다음 저장에서 F 첨부 | f2 제외 사라짐. 이후 F 첨부를 빼도 제외는 돌아오지 않음(f2 누락) |
+| EXC-07 | I | f1 제외(시각 t1) | 시각을 t2로 옮겨 같은 사유로 다시 저장 / 사유 바꿔 저장 | `markedAt`=t1 유지 / `markedAt`=t2 |
+| EXC-08 | I | f1 휴지통, 연결 없음 | 제외 | 400 `ITEM_IN_TRASH` |
+| EXC-09 | I | f1 제외 후 휴지통 / 영구 삭제 | 조회, 확인 | 제외 행 유지·`trashed=true`, 확인 대상 아님 / 제외 행 사라짐 |
+| EXC-10 | I | 다른 스페이스 파일 | 제외 | 404 `ITEM_NOT_FOUND` |
+
+### 시작 전 확인
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| CHK-01 | I | 빈 문서 직후, 파일 없음 | 확인 | `ready=false`, `emptyModules` 7개, `missingRequired`에 `OVERVIEW`의 3개 항목 포함 |
+| CHK-02 | I | 모든 모듈의 필수 항목 채움, 파일 없음 | 확인 | `ready=true`(경고는 있어도 됨) |
+| CHK-03 | I | 선택 항목만 채운 모듈 | 확인 | 그 모듈은 `emptyModules`가 아니라 `missingRequired`에 |
+| CHK-04 | I | 항목은 모두 비었고 첨부만 있는 모듈 | 확인 | `emptyModules`에 포함 |
+| CHK-05 | I | f1, f2, f3 모두 연결 없음 | 확인 | `unexplainedFiles` 3개, 경로 포함(`/F/sub/f3`), 폴더 자체는 목록에 없음 |
+| CHK-06 | I | f1 제외, F 첨부 | 확인 | `unexplainedFiles` 비어 있음 |
+| CHK-07 | I | f1이 휴지통에 있음 | 확인 | f1은 누락 대상 아님 |
+| CHK-08 | I | 필수 채움, f1만 누락 | 확인 | `ready=false`, 막는 항목은 f1뿐 |
+| CHK-09 | A | – | alice / carol(인수자) / dave 확인 | 200 / 403 / 404 |
+| CHK-10 | I | 다른 스페이스 S2에 연결 안 된 파일 | S 확인 | S2 파일은 나오지 않음 |
+| CL-01 | U | `ROUTINE_TASK` 없음 / `DAILY`만 / `QUARTERLY` 하나 | 판정 | 경고 1 있음 / 있음 / 없음 |
+| CL-02 | U | `nextDueDate`, `dueDate`, `nextPaymentDate` 모두 빈칸 / 하나 채움 | 판정 | 경고 2 있음 / 없음 |
+| CL-03 | U | `ONGOING_WORK` 0개 / 1개 | 판정 | 경고 3 있음 / 없음 |
+| CL-04 | U | `ACCOUNT_ACCESS` 0개 / `SHARED`만 / `PERSONAL` 하나 | 판정 | 경고 4 있음 / 없음 / 있음 |
+| CL-05 | U | 아무 문서 | 판정 | 경고 5, 6, 10은 항상 있음 |
+| CL-06 | U | `DOCUMENT_LOCATION.storageType=SPACE_DRIVE` 첨부 없음 / 문서 전체 첨부 0개 / 첨부 있음 | 판정 | 경고 7 있음 / 있음 / 없음 |
+| CL-07 | U | `CONTACT` 0개 / `CAUTION` 0개 | 판정 | 경고 8 / 경고 9 |
+| CL-08 | U | 경고 문구 | 판정 결과 | `no`, `code`, `message`(별표 2 문구와 같음) |
+
+### 불러오기
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| IMP-01 | I | 고정 문서 d1(모듈 5개, f1·F 첨부, f2 제외), 작성 중 문서 없음 | `{source: IMPORT, sourceDocumentId: d1}` 생성 | 201. 모듈 내용 같음, 모듈 id는 새로 발급, f1·F 첨부 복사, 제외 없음, 제목은 기본 제목 |
+| IMP-02 | I | d1 고정 뒤 f1 휴지통, F 영구 삭제 | 불러오기 | f1·F 첨부는 복사되지 않음, 나머지 복사 |
+| IMP-03 | I | 작성 중 문서(내용, 첨부, 제외 있음) | `/current/import` `{source: IMPORT, sourceDocumentId: d1, confirmDeletedModuleIds: 내용 있는 모듈 전부}` | 200. 모듈·첨부·제외 모두 d1 기준으로 교체, 제목은 유지, `version` +1 |
+| IMP-04 | I | – | 낡은 `version`으로 `/current/import` | 409 `HANDOVER_DOCUMENT_VERSION_CONFLICT` |
+| IMP-05 | I | – | 대상이 작성 중 문서 / 다른 스페이스의 고정 문서 / 없는 id | 404 `HANDOVER_DOCUMENT_NOT_FOUND` |
+| IMP-06 | I | 고정 문서 여러 개 | 목록 조회 | `frozen` 최신순(화면은 첫 항목을 기본 선택) |
+| IMP-07 | A | 인계 진행 중(대역) | 불러오기 | 409 `HANDOVER_IN_PROGRESS` |
+| IMP-08 | I | IMP-03 전제 | 확인 없이 `/current/import` d1 | 409 `MODULE_DELETE_UNCONFIRMED`, `modules`에 내용 있는 모듈 전부, 문서 변화 없음 |
+| IMP-09 | I | 작성 중 문서(내용 있는 모듈 3개, 첨부, 제외) | `{source: BLANK, confirmDeletedModuleIds: 3개}` | 200. 기본 모듈 7개(새 id, 모든 항목 빈칸), 첨부·제외 없음, 제목 유지, `version` +1 |
+| IMP-10 | I | 작성 중 문서의 모듈이 모두 빈 모듈 | 확인 없이 `{source: BLANK}` | 200 |
+| IMP-11 | A | – | `{source: IMPORT}`(대상 없음) / `{source: BLANK, sourceDocumentId: d1}` | 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
+| IMP-12 | A | 인계 진행 중(대역) | 초기화 | 409 `HANDOVER_IN_PROGRESS` |
+
+### 모듈 삭제 확인
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| DEL-01 | I | m1(항목 채움, f1 첨부), m2 | m1을 뺀 본문 저장, 확인 없음 | 409 `MODULE_DELETE_UNCONFIRMED`, `modules=[m1]`(id, type, title, contentLength, preview). 문서·첨부 변화 없음, `version` 그대로 |
+| DEL-02 | I | DEL-01 전제 | 같은 본문 + `confirmDeletedModuleIds=[m1]` | 200. m1과 m1의 첨부 행 삭제, `version` +1 |
+| DEL-03 | I | m2는 빈 모듈 | m2를 뺀 본문 저장, 확인 없음 | 200 |
+| DEL-04 | I | m3은 항목이 비었고 첨부만 있음 | m3을 뺀 본문 저장, 확인 없음 | 200 (빈 모듈 기준, 9.4와 같음) |
+| DEL-05 | I | m1, m4 모두 내용 있음 | 둘 다 뺀 본문, `confirmDeletedModuleIds=[m1]` | 409, `modules=[m4]`만 |
+| DEL-06 | I | – | 확인 목록에 문서에 없는 id / 본문에 남은 모듈 id 포함 | 무시하고 200, 남은 모듈 그대로 |
+| DEL-07 | I | m1 삭제 + 형식 위반 | 확인 없이 저장 | 400 `INVALID_HANDOVER_DOCUMENT` (형식 검증이 먼저) |
+| DEL-08 | I | m1 삭제 + 낡은 `version` | 저장 | 409 `HANDOVER_DOCUMENT_VERSION_CONFLICT` |
+| DEL-09 | U | 렌더링 텍스트 300자 모듈 / 40자 모듈 | 확인 목록 항목 생성 | `contentLength=300`, `preview` 100자 / `contentLength=40`, `preview` 전체 |
+| DEL-10 | A | DEL-01 상태 | 응답 JSON | `code`=`MODULE_DELETE_UNCONFIRMED`, `detail`이 사용자 문구, `modules` 배열 |
+
+### 고정
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| FRZ-01 | I | bob 문서(f1 첨부, F 첨부, f3 아님, f2 제외) | alice가 긴급 재지정(bob → carol) | bob 문서 `FROZEN`, `frozenReason=FORCED_REASSIGNMENT`, `frozenAt` 기록. `snapshot`에 첨부·제외의 이름·경로·크기·형식, F의 하위 파일 목록. 연결 행 삭제 |
+| FRZ-02 | I | FRZ-01 이후 | carol이 작성 중 문서 조회 / 생성 | 404 `HANDOVER_DOCUMENT_NOT_CREATED` / 201 |
+| FRZ-03 | I | FRZ-01 이후 | carol·alice가 목록, 고정 문서 조회 | bob 문서가 `frozen`에(작성자 bob, "인계 없이 종료") |
+| FRZ-04 | I | FRZ-01 이후 | f1 이름 변경, F 영구 삭제 | 고정 문서 조회 결과 변화 없음 |
+| FRZ-05 | I | 작성 중 문서 있음 | 긴급 재지정으로 담당자를 비움 | 고정됨. alice는 조회 가능 |
+| FRZ-06 | I | bob이 문서를 만들지 않음 | 긴급 재지정 | 고정할 문서 없음, 재지정은 성공 |
+| FRZ-07 | I | 첨부 항목이 휴지통에 있음 | 고정 | `snapshot`에서 빠짐 |
+| FRZ-08 | I | – | `freeze(S, HANDOVER_COMPLETED, handoverId)` 직접 호출(S5 연결점) | `frozenReason=HANDOVER_COMPLETED`, `handover_id` 기록 |
+| FRZ-09 | I | 재지정 트랜잭션이 고정 뒤에 실패(강제 예외) | – | 문서는 `DRAFT`로 남음(같은 트랜잭션) |
+| FRZ-10 | A | 고정 문서 | carol(인수자, 대역) / bob(이전 담당자) 조회 | 404 / 404 |
+| FRZ-11 | I | 고정 문서 author가 탈퇴 | 목록 조회 | `author.withdrawn=true` |
+| FRZ-12 | I | 고정 문서의 첨부 파일이 아직 있음 | 그 `itemId`로 S3 내려받기 주소 발급 | 200 (파일 API는 현재 상태를 따름) |
+
+### 스냅샷·텍스트·이벤트·동시성
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| SNAP-01 (`DocumentSnapshotFactoryTest`, I) | I | 작성 중 문서 | 스냅샷 생성 | 위 "스냅샷 형식"과 같음. `schemaVersion`, `capturedAt`(시계 기준), 경로는 최상위부터 |
+| SNAP-02 | I | 같은 문서 | 두 번 생성 | 같은 내용(모듈·첨부 순서 고정) |
+| TXT-01 (`ModuleTextRendererTest`, U) | U | 재개편안 3.11 예시 모듈 | 렌더링 | 첫 줄 `[정기 업무] 월 매출 정산 보고`, 빈 항목은 줄 없음, 선택지는 한글 이름 |
+| TXT-02 | U | `BOOLEAN`, 금액, 기간, 시간·개수 | 렌더링 | "예"/"아니오", "1,320,000원", "2026-04-01 ~ 2027-03-31", 단위 표기 |
+| EVT-01 (`HandoverDocumentEventTest`, I) | I | – | 생성·저장·불러오기 커밋 / 롤백 | `HandoverDocumentChanged` 1회 / 0회 |
+| EVT-02 | I | – | 고정 커밋 | `HandoverDocumentFrozen` 1회 |
+| CONC-01 (`HandoverDocumentConcurrencyTest`, I) | I | 같은 `version`으로 두 저장 동시 | – | 하나 200, 하나 409. 첨부·제외가 섞이지 않음 |
+| CONC-02 | I | 두 생성 동시 | – | 하나 201, 하나 409(부분 유니크 인덱스) |
 
 ## 6. 파일 · 폴더 (FILE / TRASH)
 
