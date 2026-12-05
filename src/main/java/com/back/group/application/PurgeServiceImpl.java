@@ -41,6 +41,8 @@ public class PurgeServiceImpl implements PurgeService {
                 """, cutoff);
 
         if (!spaceIds.isEmpty()) {
+            // 인수인계서의 첨부·제외 행은 문서와 파일 행을 따라 함께 지워진다 (V5, ON DELETE CASCADE)
+            delete("DELETE FROM handover_document WHERE space_id IN (:ids)", spaceIds);
             // 파일 객체는 스페이스 키 접두어로 삭제 대기열에 넣고 커밋 후에 지운다 (DESIGN_REVIEW.md 6.8)
             delete("DELETE FROM drive_item WHERE space_id IN (:ids)", spaceIds);
             storageDeletionService.enqueueSpaces(spaceIds);

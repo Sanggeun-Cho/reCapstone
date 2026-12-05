@@ -25,7 +25,8 @@ class ApiErrorsCoverageTest {
      * 아직 구현되지 않은 슬라이스가 쓸 코드. 그 슬라이스를 구현하면서 엔드포인트에 선언하고 여기서 뺀다.
      */
     private static final Map<ErrorCode, String> RESERVED = Map.of(
-            ErrorCode.TRASH_NOT_EMPTY, "S5 인계 시작에서 쓴다 (정책 8.5)");
+            ErrorCode.TRASH_NOT_EMPTY, "S5 인계 시작에서 쓴다 (정책 8.5)",
+            ErrorCode.HANDOVER_NOT_READY, "S5 인계 시작에서 쓴다 (정책 9.4)");
 
     @Test
     @DisplayName("OAS-03: 공통 오류와 예약 코드를 뺀 모든 오류 코드는 적어도 한 엔드포인트의 @ApiErrors에 선언된다")

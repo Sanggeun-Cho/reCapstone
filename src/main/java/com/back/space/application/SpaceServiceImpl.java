@@ -6,7 +6,9 @@ import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
 import com.back.group.domain.Group;
 import com.back.group.domain.GroupMemberRepository;
+import com.back.handover.application.HandoverDocumentFreezer;
 import com.back.handover.application.HandoverStatus;
+import com.back.handover.domain.FrozenReason;
 import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceAccessPolicy.Action;
 import com.back.space.application.SpaceAccessPolicy.Target;
@@ -35,6 +37,7 @@ public class SpaceServiceImpl implements SpaceService {
     private final GroupAccessPolicy groupAccessPolicy;
     private final SpaceAccessPolicy accessPolicy;
     private final HandoverStatus handoverStatus;
+    private final HandoverDocumentFreezer documentFreezer;
     private final Clock clock;
 
     @Override
@@ -95,6 +98,8 @@ public class SpaceServiceImpl implements SpaceService {
             }
             requireMember(space.getGroupId(), to);
         }
+        // 이전 담당자가 작성하던 인수인계서는 "인계 없이 종료"로 고정한다. 재지정과 같은 트랜잭션이다 (정책 3.3 제6항, 9.5)
+        documentFreezer.freeze(spaceId, FrozenReason.FORCED_REASSIGNMENT, null);
         changeAssignee(space, AssignmentChange.Type.FORCED, to, userId, req.reason().strip());
         return toRes(space);
     }

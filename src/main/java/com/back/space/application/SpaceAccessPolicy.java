@@ -36,7 +36,12 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
         /** 삭제 요청·승인·거절·철회 */
         DELETE_REQUEST,
         /** 담당자 변경 이력 조회. OWNER와 현재 담당자. 이전 담당자는 접근 권한을 잃었으므로 보지 않는다 */
-        VIEW_HISTORY
+        VIEW_HISTORY,
+        /**
+         * 인수인계서 읽기 (정책 9.1 제6항, 9.5 제3항). OWNER와 현재 담당자. 인수자는 볼 수 있는 사람이지만 작성 중 문서는 403이고,
+         * 인계 기록에 남은 스냅샷으로 본다 (S5)
+         */
+        DOCUMENT_READ
     }
 
     /** 판정 대상. 스페이스와 그 그룹, 그리고 진행 중인 인계의 인수자인지. */
@@ -62,7 +67,7 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
             case MANAGE -> target.isOwner(userId);
             case WRITE -> target.isAssignee(userId);
             case DELETE_REQUEST -> target.isOwner(userId) || target.isAssignee(userId);
-            case VIEW_HISTORY -> target.isOwner(userId) || target.isAssignee(userId);
+            case VIEW_HISTORY, DOCUMENT_READ -> target.isOwner(userId) || target.isAssignee(userId);
         };
     }
 

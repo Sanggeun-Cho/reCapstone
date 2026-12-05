@@ -17,6 +17,7 @@ public final class ApiTags {
     public static final String SPACE_DELETION = "스페이스 삭제";
     public static final String FILE = "파일";
     public static final String TRASH = "휴지통";
+    public static final String HANDOVER_DOCUMENT = "인수인계서";
 
     static final List<Tag> ORDERED = List.of(
             tag(AUTH, "로그인, 이메일 인증, 2단계 인증, 세션과 기기, 본인 재확인, 비밀번호 재설정 (정책 7.2~7.6)"),
@@ -26,7 +27,8 @@ public final class ApiTags {
             tag(SPACE, "스페이스 생성·조회·이름 변경, 담당자 지정과 긴급 재지정 (정책 3.1~3.3, 4.3)"),
             tag(SPACE_DELETION, "OWNER와 담당자가 함께 동의하는 스페이스 삭제 요청 (정책 3.4)"),
             tag(FILE, "파일 업로드, 폴더, 이름 변경·이동, 내려받기 주소 (정책 8.1~8.4, 8.6)"),
-            tag(TRASH, "휴지통 조회, 복원, 영구 삭제 (정책 8.5)"));
+            tag(TRASH, "휴지통 조회, 복원, 영구 삭제 (정책 8.5)"),
+            tag(HANDOVER_DOCUMENT, "인수인계서 작성·저장·불러오기, 시작 전 확인, 고정 문서 조회 (정책 제9장)"));
 
     private ApiTags() {
     }

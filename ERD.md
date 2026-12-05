@@ -163,3 +163,51 @@ erDiagram
 | `auth:ott:{용도}:{토큰 해시}` | 메일 링크 토큰 → 사용자 id, 만료 시각 | 이메일 인증 24시간, 비밀번호 재설정 30분 |
 | `auth:login-failures:{사용자 id}` | 연속 실패 횟수 | 1일 |
 | `auth:login-lock:{사용자 id}` | 잠금 해제 시각 | 15분 |
+
+## S4 인수인계서 (`V5__handover_documents.sql`)
+
+```mermaid
+erDiagram
+    space ||--o{ handover_document : "문서 (작성 중은 스페이스당 하나)"
+    users ||--o{ handover_document : "작성자"
+    handover_document ||--o{ handover_document_attachment : "첨부 (ON DELETE CASCADE)"
+    handover_document ||--o{ handover_document_exclusion : "제외 표시 (ON DELETE CASCADE)"
+    drive_item ||--o{ handover_document_attachment : "첨부한 파일·폴더 (영구 삭제 시 함께 삭제)"
+    drive_item ||--o{ handover_document_exclusion : "제외한 파일 (영구 삭제 시 함께 삭제)"
+    users ||--o{ handover_document_exclusion : "표시한 사람"
+
+    handover_document {
+        bigint id PK
+        bigint space_id FK "(space_id) 부분 유니크: status = DRAFT AND deleted_at IS NULL"
+        bigint author_id FK
+        varchar title "1~100자"
+        jsonb content "모듈 배열 [{id, type, data}]. data에는 채운 항목만"
+        int schema_version "모듈 형식 버전"
+        bigint version "저장마다 +1 (낙관적 잠금)"
+        varchar status "DRAFT | FROZEN"
+        jsonb snapshot "고정 시점의 내용과 파일 정보 (FROZEN만)"
+        timestamptz frozen_at
+        varchar frozen_reason "HANDOVER_COMPLETED | FORCED_REASSIGNMENT"
+        bigint handover_id "인계 완료로 고정한 인계. FK는 S5에서"
+    }
+
+    handover_document_attachment {
+        bigint document_id PK, FK
+        uuid module_id PK "content 안의 모듈 id"
+        bigint item_id PK, FK
+        int position "모듈 안의 첨부 순서"
+    }
+
+    handover_document_exclusion {
+        bigint document_id PK, FK
+        bigint item_id PK, FK "파일만"
+        varchar reason "1~500자"
+        bigint marked_by FK
+        timestamptz marked_at
+    }
+```
+
+- 연결 테이블 두 개는 저장할 때 본문과 같게 다시 쓰며 행을 실제로 지운다. 감사 필드와 `deleted_at`이 없다 (AGENTS.md 엔티티 예외).
+- 고정할 때 첨부·제외 정보를 `snapshot`으로 옮기고 연결 행을 지운다. 고정 문서는 이후 파일 변화와 무관하다 (정책 9.5).
+- 휴지통에 간 항목의 연결은 남기고 조회에서 `trashed`로 표시한다. 영구 삭제하면 FK `ON DELETE CASCADE`로 연결도 사라진다 (정책 9.3 제5항).
+- 영구 삭제 작업(S2)은 스페이스를 지울 때 `handover_document`를 `drive_item`보다 먼저 지운다.
