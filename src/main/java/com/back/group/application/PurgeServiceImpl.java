@@ -1,5 +1,6 @@
 package com.back.group.application;
 
+import com.back.chat.application.ChatPurge;
 import com.back.file.application.StorageDeletionService;
 import com.back.group.GroupProperties;
 import com.back.group.api.GroupDto;
@@ -26,6 +27,7 @@ public class PurgeServiceImpl implements PurgeService {
     private final GroupProperties properties;
     private final Clock clock;
     private final StorageDeletionService storageDeletionService;
+    private final ChatPurge chatPurge;
 
     @Override
     @Transactional

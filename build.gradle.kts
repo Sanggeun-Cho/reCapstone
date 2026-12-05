@@ -39,7 +39,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.mybatis.spring.boot:mybatis-spring-boot-starter:${property("mybatisVersion")}")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${property("springdocVersion")}")
-    implementation("org.springframework.ai:spring-ai-starter-model-ollama")
+    // OpenAI 호환 클라이언트. 로컬 Ollama(/v1)와 공유 LLM API를 설정만 바꿔 쓴다 (정책 6.4)
+    implementation("org.springframework.ai:spring-ai-starter-model-openai")
+    // 챗봇 자료 반영의 텍스트 추출 (정책 6.1 제2항). tika-core와 같은 버전으로 맞춘다
+    implementation("org.apache.tika:tika-parsers-standard-package:${property("tikaVersion")}")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("software.amazon.awssdk:s3")
     implementation("software.amazon.awssdk:apache-client")

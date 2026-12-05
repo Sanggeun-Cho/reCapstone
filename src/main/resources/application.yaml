@@ -46,6 +46,30 @@ spring:
       # 정책 판정은 UploadServiceImpl이 app.storage.max-file-size·max-request-size로 한다
       max-file-size: 210MB
       max-request-size: 510MB
+  # 챗봇 언어 모델 (정책 6.4). OpenAI 호환 API로 부른다. 기본값은 compose의 로컬 Ollama(/v1)이며, 공유 LLM API로 바꿀 때는
+  # 주소·키·모델 이름 환경변수만 바꾼다. Ollama는 키를 검사하지 않으므로 아무 값이나 된다
+  ai:
+    model:
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+    openai:
+      base-url: ${AI_BASE_URL:http://localhost:11434/v1}
+      api-key: ${AI_API_KEY:ollama}
+      timeout: ${app.chat.timeout}
+      # 재시도는 우리가 정한다: 질문은 오류를 그대로 알리고(정책 6.5), 자료 반영은 할 일 행의 백오프로 다시 한다
+      max-retries: 0
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:exaone3.5:2.4b}
+      embedding:
+        timeout: ${app.chat.timeout}
+        max-retries: 0
+        options:
+          model: ${AI_EMBEDDING_MODEL:bge-m3}
+          encoding-format: float
   web:
     # 필드 검증 메시지(errors[].message)를 요청의 Accept-Language와 관계없이 한국어 사용자 문구로 낸다 (ValidationMessages.properties)
     locale: ko_KR
@@ -84,6 +108,30 @@ app:
     expiry: ${HANDOVER_EXPIRY:P14D}
     # 기한이 지난 인계를 "기한 만료"로 정리하는 시각 (Asia/Seoul). "-"이면 끈다
     expiry-cron: ${HANDOVER_EXPIRY_CRON:0 0 * * * *}
+  # 챗봇 (정책 6.1, 6.5). 정책 수치가 아니라 설정값이다
+  chat:
+    # 맥락으로 넣는 본인의 최근 대화 수 (정책 6.1 제5항)
+    context-size: 5
+    # 자료로 넘기는 가장 가까운 조각 수. 유사도 하한은 두지 않는다
+    top-k: 8
+    # 모델 응답을 기다리는 시간. 넘으면 504
+    timeout: ${AI_TIMEOUT:PT120S}
+    question-max: 2000
+  # 자료 반영 (정책 6.2)
+  embedding:
+    max-attempts: 5
+    # 실패한 뒤 다시 시도할 때까지의 첫 대기. 실패할 때마다 두 배로 늘린다
+    retry-backoff: PT30S
+    poll-interval: PT5S
+    # 이 시간보다 오래 RUNNING인 행은 처리 중에 죽은 것으로 보고 다시 PENDING으로 돌린다
+    running-timeout: PT30M
+    # 놓친 자료를 메우는 정리 작업 (Asia/Seoul). "-"이면 끈다
+    reconcile-cron: ${EMBEDDING_RECONCILE_CRON:0 0 * * * *}
+    # 처리기를 켠다. 끄면 커밋 뒤 깨우기와 폴링을 하지 않는다(테스트에서 직접 부른다)
+    worker-enabled: true
+    # 조각 크기와 겹침 (토큰 근삿값). 파일 글자 수 상한은 두지 않는다 (정책 6.2 제4항)
+    chunk-tokens: 512
+    chunk-overlap: 64
   # 파일 저장소 (S3 호환, DESIGN_REVIEW.md 6.8). 비우면 AWS S3 기본 주소와 기본 자격 증명을 쓴다
   storage:
     endpoint: ${STORAGE_ENDPOINT:}

@@ -15,6 +15,10 @@ app:
   handover:
     # 테스트에서는 만료 정리 작업을 직접 호출한다
     expiry-cron: "-"
+  embedding:
+    # 테스트에서는 처리기와 정리 작업을 직접 호출한다. 언어 모델은 대역(FakeChatModel, FakeEmbeddingModel)을 쓴다
+    worker-enabled: false
+    reconcile-cron: "-"
   storage:
     # 테스트에서는 정리 작업을 직접 호출한다. 저장소 주소와 키는 TestcontainersConfiguration이 넣는다
     cleanup-cron: "-"

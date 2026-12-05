@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 
 /**
- * 모든 통합 테스트가 공유하는 테스트 전용 빈: 움직이는 시계, 메일 수신 서버(GreenMail), 탈퇴 차단 스위치, 인계 상태 대역, SQL 카운터, 커밋 후 이벤트 기록기.
+ * 모든 통합 테스트가 공유하는 테스트 전용 빈: 움직이는 시계, 메일 수신 서버(GreenMail), 탈퇴 차단 스위치, 인계 상태 대역, SQL 카운터, 커밋 후 이벤트 기록기, 언어 모델 대역.
  * 같은 구성을 공유해야 애플리케이션 컨텍스트와 컨테이너를 한 번만 띄운다.
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -68,6 +68,20 @@ public class TestInfraConfiguration {
     @Bean
     AfterCommitEvents afterCommitEvents() {
         return new AfterCommitEvents();
+    }
+
+    /** 채팅 모델 대역. 받은 프롬프트를 기록한다 (정책 6.4: 자동 테스트는 외부 모델을 부르지 않는다). */
+    @Bean
+    @Primary
+    FakeChatModel fakeChatModel() {
+        return new FakeChatModel();
+    }
+
+    /** 결정적 임베딩 대역 */
+    @Bean
+    @Primary
+    FakeEmbeddingModel fakeEmbeddingModel() {
+        return new FakeEmbeddingModel();
     }
 
     /** 진행 중인 인계를 흉내 낼 수 있게 실제 구현({@code HandoverStatusImpl})을 감싼다. 서비스에는 이 빈이 주입된다. */
