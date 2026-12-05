@@ -6,6 +6,7 @@ import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
 import com.back.group.domain.Group;
 import com.back.group.domain.GroupMemberRepository;
+import com.back.handover.application.HandoverCancellation;
 import com.back.handover.application.HandoverDocumentFreezer;
 import com.back.handover.application.HandoverStatus;
 import com.back.handover.domain.FrozenReason;
@@ -37,6 +38,7 @@ public class SpaceServiceImpl implements SpaceService {
     private final GroupAccessPolicy groupAccessPolicy;
     private final SpaceAccessPolicy accessPolicy;
     private final HandoverStatus handoverStatus;
+    private final HandoverCancellation handoverCancellation;
     private final HandoverDocumentFreezer documentFreezer;
     private final Clock clock;
 
@@ -98,6 +100,8 @@ public class SpaceServiceImpl implements SpaceService {
             }
             requireMember(space.getGroupId(), to);
         }
+        // 진행 중인 인계는 긴급 재지정으로 취소한다. 기한이 지난 인계는 기한 만료로 정리한다 (정책 5.4 제2항)
+        handoverCancellation.cancelForForcedReassignment(spaceId, userId);
         // 이전 담당자가 작성하던 인수인계서는 "인계 없이 종료"로 고정한다. 재지정과 같은 트랜잭션이다 (정책 3.3 제6항, 9.5)
         documentFreezer.freeze(spaceId, FrozenReason.FORCED_REASSIGNMENT, null);
         changeAssignee(space, AssignmentChange.Type.FORCED, to, userId, req.reason().strip());

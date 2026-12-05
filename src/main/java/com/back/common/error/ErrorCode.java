@@ -68,7 +68,7 @@ public enum ErrorCode {
     INVALID_MOVE_TARGET(HttpStatus.BAD_REQUEST, "그 위치로 옮길 수 없습니다. 다른 폴더를 골라 주세요."),
     INLINE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "바로 열 수 없는 파일입니다. 내려받아서 보세요."),
     STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소를 쓸 수 없습니다. 잠시 뒤 다시 시도하세요."),
-    TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통을 비워야 인계를 시작할 수 있습니다."),
+    TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통에 항목이 남아 있어 인계를 시작할 수 없습니다. 휴지통을 비우거나 항목을 복구해 주세요."),
 
     // 인수인계서 (정책 제9장)
     HANDOVER_DOCUMENT_NOT_CREATED(HttpStatus.NOT_FOUND, "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요."),

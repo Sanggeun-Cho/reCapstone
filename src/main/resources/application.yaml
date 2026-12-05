@@ -79,6 +79,11 @@ app:
   group:
     # 보관 기간이 지난 그룹·스페이스를 영구 삭제하는 시각 (Asia/Seoul). "-"이면 끈다
     purge-cron: ${GROUP_PURGE_CRON:0 0 4 * * *}
+  handover:
+    # 인계 기한: 시작 + 이 기간 (정책 5.5 제1항)
+    expiry: ${HANDOVER_EXPIRY:P14D}
+    # 기한이 지난 인계를 "기한 만료"로 정리하는 시각 (Asia/Seoul). "-"이면 끈다
+    expiry-cron: ${HANDOVER_EXPIRY_CRON:0 0 * * * *}
   # 파일 저장소 (S3 호환, DESIGN_REVIEW.md 6.8). 비우면 AWS S3 기본 주소와 기본 자격 증명을 쓴다
   storage:
     endpoint: ${STORAGE_ENDPOINT:}
