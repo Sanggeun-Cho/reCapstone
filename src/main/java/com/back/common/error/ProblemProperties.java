@@ -17,6 +17,12 @@ public final class ProblemProperties {
     /** 같은 이름이 있어 건너뛴 파일 이름 (업로드가 한 건도 성공하지 못했을 때) */
     public static final String SKIPPED = "skipped";
 
+    /** 형식에 맞지 않는 항목 {path, reason, message} 목록 (INVALID_HANDOVER_DOCUMENT). 입력 검증 오류와 같은 이름을 쓴다 */
+    public static final String ERRORS = "errors";
+
+    /** 확인 없이 사라지게 되는 내용 있는 모듈 (MODULE_DELETE_UNCONFIRMED) */
+    public static final String MODULES = "modules";
+
     private ProblemProperties() {
     }
 }

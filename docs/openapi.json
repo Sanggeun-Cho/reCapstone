@@ -108,6 +108,23 @@
           }
         }
       },
+      "DocumentViolation" : {
+        "properties" : {
+          "message" : {
+            "description" : "사용자에게 보여 줄 문구",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "문제가 있는 위치 (예: modules[1].data.name)",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "이유 코드 (예: TOO_LONG, INVALID_OPTION, EXCLUSION_REASON_REQUIRED)",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FieldError" : {
         "properties" : {
           "field" : {
@@ -175,7 +192,7 @@
       "FileFailedRes" : {
         "properties" : {
           "code" : {
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY" ],
             "type" : "string"
           },
           "name" : {
@@ -474,6 +491,512 @@
           }
         }
       },
+      "HandoverDocumentAttachmentRes" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "kind" : {
+            "description" : "FILE: 파일, FOLDER: 폴더",
+            "enum" : [ "FILE", "FOLDER" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "최상위부터의 경로 (예: /정산/a.pdf)",
+            "type" : "string"
+          },
+          "trashed" : {
+            "description" : "휴지통에 있는지. 휴지통 항목은 시작 전 확인과 스냅샷에서 빠진다",
+            "type" : "boolean"
+          }
+        }
+      },
+      "HandoverDocumentBlockingRes" : {
+        "description" : "인계 시작을 막는 항목 (정책 9.4 제1항)",
+        "properties" : {
+          "documentMissing" : {
+            "type" : "boolean"
+          },
+          "emptyModules" : {
+            "description" : "아무 항목도 적지 않은 모듈 id (첨부만 있어도 빈 모듈)",
+            "items" : {
+              "description" : "아무 항목도 적지 않은 모듈 id (첨부만 있어도 빈 모듈)",
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "missingRequired" : {
+            "description" : "필수 항목이 빈 곳. 빈 모듈의 필수 항목도 나온다",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentMissingFieldRes"
+            },
+            "type" : "array"
+          },
+          "unexplainedFiles" : {
+            "description" : "첨부도 제외 표시도 없는 파일",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentUnexplainedFileRes"
+            },
+            "type" : "array"
+          }
+        }
+      },
+      "HandoverDocumentChecklistItemRes" : {
+        "description" : "점검 목록 (별표 2). 경고이며 인계 시작을 막지 않는다",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "no" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "HandoverDocumentCreateReq" : {
+        "description" : "IMPORT이면 sourceDocumentId(그 스페이스의 고정 문서)가 필요하고, BLANK이면 없어야 한다",
+        "properties" : {
+          "source" : {
+            "description" : "BLANK: 빈 문서(기본 모듈 7개), IMPORT: 고정 문서 불러오기",
+            "enum" : [ "BLANK", "IMPORT" ],
+            "type" : "string"
+          },
+          "sourceDocumentId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "source" ]
+      },
+      "HandoverDocumentCurrentRes" : {
+        "description" : "작성 중 문서",
+        "properties" : {
+          "exclusions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentExclusionRes"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "modules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentModuleRes"
+            },
+            "type" : "array"
+          },
+          "schemaVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "FROZEN" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "HandoverDocumentCurrentSummaryRes" : {
+        "description" : "작성 중 문서. 없으면 null",
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentExclusionReq" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "description" : "1~500자",
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentExclusionRes" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "markedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "markedBy" : {
+            "$ref" : "#/components/schemas/HandoverDocumentPersonRes"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "trashed" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HandoverDocumentFieldRes" : {
+        "properties" : {
+          "example" : {
+            "type" : "string"
+          },
+          "format" : {
+            "description" : "글 형식 (email)",
+            "type" : "string"
+          },
+          "hint" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "max" : {
+            "type" : "number"
+          },
+          "maxLength" : {
+            "description" : "최대 글자 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "min" : {
+            "type" : "number"
+          },
+          "options" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentOptionRes"
+            },
+            "type" : "array"
+          },
+          "required" : {
+            "description" : "인계를 시작할 때 비어 있으면 안 되는 항목",
+            "type" : "boolean"
+          },
+          "scale" : {
+            "description" : "소수 자릿수 (0이면 정수)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "모듈을 대표하는 제목 항목",
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "SHORT_TEXT", "LONG_TEXT", "DATE", "DATE_RANGE", "NUMBER", "SELECT", "BOOLEAN", "URL" ],
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentFrozenSummaryRes" : {
+        "description" : "고정 문서, 최신순",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/HandoverDocumentPersonRes"
+          },
+          "frozenAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "frozenReason" : {
+            "description" : "HANDOVER_COMPLETED: 인계 완료, FORCED_REASSIGNMENT: 인계 없이 종료",
+            "enum" : [ "HANDOVER_COMPLETED", "FORCED_REASSIGNMENT" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentImportReq" : {
+        "description" : "작성 중 문서의 내용을 불러온 내용이나 빈 문서로 바꾼다. 제목은 유지한다",
+        "properties" : {
+          "confirmDeletedModuleIds" : {
+            "description" : "사라져도 된다고 확인한 내용 있는 모듈 id",
+            "items" : {
+              "description" : "사라져도 된다고 확인한 내용 있는 모듈 id",
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "source" : {
+            "description" : "BLANK: 빈 문서(기본 모듈 7개), IMPORT: 고정 문서 불러오기",
+            "enum" : [ "BLANK", "IMPORT" ],
+            "type" : "string"
+          },
+          "sourceDocumentId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "version" : {
+            "description" : "지금 문서의 version",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "source", "version" ]
+      },
+      "HandoverDocumentListRes" : {
+        "properties" : {
+          "current" : {
+            "$ref" : "#/components/schemas/HandoverDocumentCurrentSummaryRes"
+          },
+          "frozen" : {
+            "description" : "고정 문서, 최신순",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentFrozenSummaryRes"
+            },
+            "type" : "array"
+          }
+        }
+      },
+      "HandoverDocumentMissingFieldRes" : {
+        "description" : "필수 항목이 빈 곳. 빈 모듈의 필수 항목도 나온다",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "moduleId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "OVERVIEW", "ROUTINE_TASK", "ONGOING_WORK", "ACCOUNT_ACCESS", "CONTACT", "DOCUMENT_LOCATION", "CAUTION", "ASSET", "BUDGET", "FREE_NOTE" ],
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentModuleReq" : {
+        "description" : "모듈 하나. data의 항목은 GET /api/v1/handover-documents/module-types를 따른다",
+        "properties" : {
+          "attachments" : {
+            "description" : "첨부할 파일·폴더 id. 순서대로 저장한다",
+            "items" : {
+              "description" : "첨부할 파일·폴더 id. 순서대로 저장한다",
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "id" : {
+            "description" : "모듈 id (UUID). 새 모듈은 화면이 만든다",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "OVERVIEW", "ROUTINE_TASK", "ONGOING_WORK", "ACCOUNT_ACCESS", "CONTACT", "DOCUMENT_LOCATION", "CAUTION", "ASSET", "BUDGET", "FREE_NOTE" ],
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentModuleRes" : {
+        "properties" : {
+          "attachments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentAttachmentRes"
+            },
+            "type" : "array"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "OVERVIEW", "ROUTINE_TASK", "ONGOING_WORK", "ACCOUNT_ACCESS", "CONTACT", "DOCUMENT_LOCATION", "CAUTION", "ASSET", "BUDGET", "FREE_NOTE" ],
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentModuleTypeRes" : {
+        "properties" : {
+          "defaultModule" : {
+            "description" : "빈 문서에 처음부터 들어 있는지",
+            "type" : "boolean"
+          },
+          "deletable" : {
+            "description" : "지울 수 있는지 (업무 개요만 못 지운다)",
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentFieldRes"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "notice" : {
+            "description" : "모듈 상단에 항상 보여 줄 안내",
+            "type" : "string"
+          },
+          "repeatable" : {
+            "description" : "한 문서에 여러 개 넣을 수 있는지",
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "OVERVIEW", "ROUTINE_TASK", "ONGOING_WORK", "ACCOUNT_ACCESS", "CONTACT", "DOCUMENT_LOCATION", "CAUTION", "ASSET", "BUDGET", "FREE_NOTE" ],
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentModuleTypesRes" : {
+        "properties" : {
+          "checklist" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentChecklistItemRes"
+            },
+            "type" : "array"
+          },
+          "modules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentModuleTypeRes"
+            },
+            "type" : "array"
+          }
+        }
+      },
+      "HandoverDocumentOptionRes" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverDocumentPersonRes" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "withdrawn" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HandoverDocumentReadinessRes" : {
+        "properties" : {
+          "blocking" : {
+            "$ref" : "#/components/schemas/HandoverDocumentBlockingRes"
+          },
+          "ready" : {
+            "description" : "인계를 시작할 수 있는지",
+            "type" : "boolean"
+          },
+          "warnings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentChecklistItemRes"
+            },
+            "type" : "array"
+          }
+        }
+      },
+      "HandoverDocumentSaveReq" : {
+        "description" : "작성 중 문서 저장. 첨부·제외는 본문과 같게 맞춘다",
+        "properties" : {
+          "confirmDeletedModuleIds" : {
+            "description" : "사라져도 된다고 확인한 내용 있는 모듈 id",
+            "items" : {
+              "description" : "사라져도 된다고 확인한 내용 있는 모듈 id",
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "exclusions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentExclusionReq"
+            },
+            "type" : "array"
+          },
+          "modules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverDocumentModuleReq"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "1~100자",
+            "type" : "string"
+          },
+          "version" : {
+            "description" : "지금 문서의 version",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ]
+      },
+      "HandoverDocumentUnexplainedFileRes" : {
+        "description" : "첨부도 제외 표시도 없는 파일",
+        "properties" : {
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          }
+        }
+      },
       "InvitationCreateReq" : {
         "properties" : {
           "email" : {
@@ -522,6 +1045,85 @@
           }
         }
       },
+      "JsonNode" : {
+        "description" : "모든 항목 키 → 값. 빈 항목은 null",
+        "properties" : {
+          "array" : {
+            "type" : "boolean"
+          },
+          "bigDecimal" : {
+            "type" : "boolean"
+          },
+          "bigInteger" : {
+            "type" : "boolean"
+          },
+          "binary" : {
+            "type" : "boolean"
+          },
+          "boolean" : {
+            "type" : "boolean"
+          },
+          "container" : {
+            "type" : "boolean"
+          },
+          "double" : {
+            "type" : "boolean"
+          },
+          "embeddedValue" : {
+            "type" : "boolean"
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "float" : {
+            "type" : "boolean"
+          },
+          "floatingPointNumber" : {
+            "type" : "boolean"
+          },
+          "int" : {
+            "type" : "boolean"
+          },
+          "integralNumber" : {
+            "type" : "boolean"
+          },
+          "long" : {
+            "type" : "boolean"
+          },
+          "missingNode" : {
+            "type" : "boolean"
+          },
+          "nodeType" : {
+            "enum" : [ "ARRAY", "BINARY", "BOOLEAN", "MISSING", "NULL", "NUMBER", "OBJECT", "POJO", "STRING" ],
+            "type" : "string"
+          },
+          "null" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "boolean"
+          },
+          "object" : {
+            "type" : "boolean"
+          },
+          "pojo" : {
+            "type" : "boolean"
+          },
+          "short" : {
+            "type" : "boolean"
+          },
+          "string" : {
+            "type" : "boolean"
+          },
+          "textual" : {
+            "deprecated" : true,
+            "type" : "boolean"
+          },
+          "valueNode" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PageCursorResGroupSummaryRes" : {
         "properties" : {
           "items" : {
@@ -567,7 +1169,7 @@
         "properties" : {
           "code" : {
             "description" : "도메인 오류 코드. 화면은 이 값으로 분기한다",
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY" ],
             "type" : "string"
           },
           "detail" : {
@@ -575,7 +1177,7 @@
             "type" : "string"
           },
           "errors" : {
-            "description" : "입력 검증 오류 (INVALID_INPUT일 때)",
+            "description" : "입력 검증 오류 (INVALID_INPUT일 때). INVALID_HANDOVER_DOCUMENT일 때는 항목이 DocumentViolation {path, reason, message} 모양이다",
             "items" : {
               "$ref" : "#/components/schemas/FieldError"
             },
@@ -591,6 +1193,13 @@
           "instance" : {
             "format" : "uri",
             "type" : "string"
+          },
+          "modules" : {
+            "description" : "확인 없이 사라지게 되는 내용 있는 모듈 (MODULE_DELETE_UNCONFIRMED일 때)",
+            "items" : {
+              "$ref" : "#/components/schemas/UnconfirmedModule"
+            },
+            "type" : "array"
           },
           "reasons" : {
             "description" : "탈퇴를 막는 이유 (WITHDRAWAL_BLOCKED일 때). OWNER: OWNER인 그룹이 있음, ASSIGNEE: 담당 중인 스페이스가 있음, HANDOVER_PARTY: 진행 중인 인계의 인계자나 인수자임",
@@ -843,6 +1452,31 @@
             "type" : "string"
           }
         }
+      },
+      "UnconfirmedModule" : {
+        "properties" : {
+          "contentLength" : {
+            "description" : "임베딩 텍스트 기준 글자 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "preview" : {
+            "description" : "임베딩 텍스트의 앞 100자",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "제목 항목의 값. 비었으면 null",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
       },
       "UserChangePasswordReq" : {
         "properties" : {
@@ -2152,7 +2786,7 @@
       },
       "get" : {
         "description" : "호출: 로그인한 이용자(본인 세션만) · 정책 7.4",
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -2530,7 +3164,7 @@
       },
       "post" : {
         "description" : "호출: 로그인한 이용자 · 만든 사람이 OWNER이자 첫 멤버가 된다 · 정책 2.1",
-        "operationId" : "create",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4662,7 +5296,7 @@
       },
       "post" : {
         "description" : "호출: OWNER만 · 정책 3.1",
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "groupId",
@@ -4816,6 +5450,114 @@
         },
         "summary" : "스페이스 만들기",
         "tags" : [ "스페이스" ]
+      }
+    },
+    "/api/v1/handover-documents/module-types" : {
+      "get" : {
+        "description" : "호출: 로그인한 누구나 · 모듈 10종의 항목·선택지·안내와 점검 목록 정의 · 정책 9.2, 별표 1·2",
+        "operationId" : "moduleTypes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentModuleTypesRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "모듈 정보",
+        "tags" : [ "인수인계서" ]
       }
     },
     "/api/v1/invitations/{invitationId}/accept" : {
@@ -7624,10 +8366,1263 @@
         "tags" : [ "스페이스" ]
       }
     },
+    "/api/v1/spaces/{spaceId}/handover-documents" : {
+      "get" : {
+        "description" : "호출: OWNER, 담당자 · 작성 중 문서와 고정 문서(최신순) · 정책 9.1, 9.5",
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentListRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "문서 목록",
+        "tags" : [ "인수인계서" ]
+      },
+      "post" : {
+        "description" : "호출: 담당자만 · 빈 문서(BLANK)나 고정 문서를 불러와(IMPORT) 작성 중 문서를 만든다. 스페이스에 작성 중 문서는 하나다 · 정책 9.1",
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandoverDocumentCreateReq"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentCurrentRes"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_NOT_FOUND" : {
+                    "summary" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_FOUND",
+                      "detail" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_DOCUMENT_NOT_FOUND, NOT_FOUND"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_ALREADY_EXISTS" : {
+                    "summary" : "이미 작성 중인 인수인계서가 있습니다. 작성 중인 문서를 열어 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_ALREADY_EXISTS",
+                      "detail" : "이미 작성 중인 인수인계서가 있습니다. 작성 중인 문서를 열어 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "HANDOVER_IN_PROGRESS" : {
+                    "summary" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_IN_PROGRESS",
+                      "detail" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_IN_PROGRESS, HANDOVER_DOCUMENT_ALREADY_EXISTS"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "문서 만들기",
+        "tags" : [ "인수인계서" ]
+      }
+    },
+    "/api/v1/spaces/{spaceId}/handover-documents/current" : {
+      "get" : {
+        "description" : "호출: OWNER, 담당자 · 정책 9.1",
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentCurrentRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_NOT_CREATED" : {
+                    "summary" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_CREATED",
+                      "detail" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_DOCUMENT_NOT_CREATED, NOT_FOUND"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "작성 중 문서",
+        "tags" : [ "인수인계서" ]
+      },
+      "put" : {
+        "description" : "호출: 담당자만 · 문서 전체를 덮어쓴다. 받은 version이 현재와 다르면 409 · 내용 있는 모듈을 지울 때는 confirmDeletedModuleIds로 확인한다 · 정책 9.2, 9.3",
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandoverDocumentSaveReq"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentCurrentRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_TOO_LARGE" : {
+                    "summary" : "문서가 너무 깁니다(최대 512KB). 긴 내용은 파일로 올려 모듈에 첨부해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_TOO_LARGE",
+                      "detail" : "문서가 너무 깁니다(최대 512KB). 긴 내용은 파일로 올려 모듈에 첨부해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "INVALID_HANDOVER_DOCUMENT" : {
+                    "summary" : "입력한 내용 중 형식에 맞지 않는 항목이 있습니다. 표시된 항목을 고쳐 주세요.",
+                    "value" : {
+                      "code" : "INVALID_HANDOVER_DOCUMENT",
+                      "detail" : "입력한 내용 중 형식에 맞지 않는 항목이 있습니다. 표시된 항목을 고쳐 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "ITEM_IN_TRASH" : {
+                    "summary" : "휴지통에 있는 항목은 첨부하거나 제외할 수 없습니다. 먼저 복구해 주세요.",
+                    "value" : {
+                      "code" : "ITEM_IN_TRASH",
+                      "detail" : "휴지통에 있는 항목은 첨부하거나 제외할 수 없습니다. 먼저 복구해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: INVALID_HANDOVER_DOCUMENT, HANDOVER_DOCUMENT_TOO_LARGE, ITEM_IN_TRASH, INVALID_INPUT"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_NOT_CREATED" : {
+                    "summary" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_CREATED",
+                      "detail" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "ITEM_NOT_FOUND" : {
+                    "summary" : "고른 파일이나 폴더를 찾을 수 없습니다. 드라이브를 새로 고친 뒤 다시 골라 주세요.",
+                    "value" : {
+                      "code" : "ITEM_NOT_FOUND",
+                      "detail" : "고른 파일이나 폴더를 찾을 수 없습니다. 드라이브를 새로 고친 뒤 다시 골라 주세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_DOCUMENT_NOT_CREATED, ITEM_NOT_FOUND, NOT_FOUND"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_VERSION_CONFLICT" : {
+                    "summary" : "다른 화면에서 먼저 저장된 내용이 있습니다. 새로 고친 뒤 다시 저장해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_VERSION_CONFLICT",
+                      "detail" : "다른 화면에서 먼저 저장된 내용이 있습니다. 새로 고친 뒤 다시 저장해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "HANDOVER_IN_PROGRESS" : {
+                    "summary" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_IN_PROGRESS",
+                      "detail" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "MODULE_DELETE_UNCONFIRMED" : {
+                    "summary" : "내용이 있는 모듈이 삭제됩니다. 삭제한 내용은 되돌릴 수 없습니다. 계속하려면 확인해 주세요.",
+                    "value" : {
+                      "code" : "MODULE_DELETE_UNCONFIRMED",
+                      "detail" : "내용이 있는 모듈이 삭제됩니다. 삭제한 내용은 되돌릴 수 없습니다. 계속하려면 확인해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_IN_PROGRESS, HANDOVER_DOCUMENT_VERSION_CONFLICT, MODULE_DELETE_UNCONFIRMED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "저장",
+        "tags" : [ "인수인계서" ]
+      }
+    },
+    "/api/v1/spaces/{spaceId}/handover-documents/current/import" : {
+      "post" : {
+        "description" : "호출: 담당자만 · 작성 중 문서의 내용을 고정 문서(IMPORT)나 빈 문서(BLANK)로 바꾼다. 첨부는 휴지통에 있지 않은 것만 옮기고 제외 표시는 지운다 · 정책 9.1",
+        "operationId" : "importContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandoverDocumentImportReq"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentCurrentRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_NOT_CREATED" : {
+                    "summary" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_CREATED",
+                      "detail" : "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "HANDOVER_DOCUMENT_NOT_FOUND" : {
+                    "summary" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_FOUND",
+                      "detail" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_DOCUMENT_NOT_CREATED, HANDOVER_DOCUMENT_NOT_FOUND, NOT_FOUND"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_VERSION_CONFLICT" : {
+                    "summary" : "다른 화면에서 먼저 저장된 내용이 있습니다. 새로 고친 뒤 다시 저장해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_VERSION_CONFLICT",
+                      "detail" : "다른 화면에서 먼저 저장된 내용이 있습니다. 새로 고친 뒤 다시 저장해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "HANDOVER_IN_PROGRESS" : {
+                    "summary" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_IN_PROGRESS",
+                      "detail" : "인계가 진행 중이라 변경할 수 없습니다. 인계가 끝나거나 취소된 뒤 다시 시도해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "MODULE_DELETE_UNCONFIRMED" : {
+                    "summary" : "내용이 있는 모듈이 삭제됩니다. 삭제한 내용은 되돌릴 수 없습니다. 계속하려면 확인해 주세요.",
+                    "value" : {
+                      "code" : "MODULE_DELETE_UNCONFIRMED",
+                      "detail" : "내용이 있는 모듈이 삭제됩니다. 삭제한 내용은 되돌릴 수 없습니다. 계속하려면 확인해 주세요.",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_IN_PROGRESS, HANDOVER_DOCUMENT_VERSION_CONFLICT, MODULE_DELETE_UNCONFIRMED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "불러오기·초기화",
+        "tags" : [ "인수인계서" ]
+      }
+    },
+    "/api/v1/spaces/{spaceId}/handover-documents/current/readiness" : {
+      "get" : {
+        "description" : "호출: OWNER, 담당자 · 인계 시작을 막는 항목(blocking)과 점검 목록 경고(warnings). 문서가 없어도 200이다 · 정책 9.4",
+        "operationId" : "readiness",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDocumentReadinessRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "시작 전 확인",
+        "tags" : [ "인수인계서" ]
+      }
+    },
+    "/api/v1/spaces/{spaceId}/handover-documents/{documentId}" : {
+      "get" : {
+        "description" : "호출: OWNER, 담당자 · 작성 중 문서면 작성 중 문서 응답, 고정 문서면 고정 시점의 스냅샷을 준다. 문서를 볼 수 없으면 404 · 정책 9.5",
+        "operationId" : "detail_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "documentId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "HANDOVER_DOCUMENT_NOT_FOUND" : {
+                    "summary" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                    "value" : {
+                      "code" : "HANDOVER_DOCUMENT_NOT_FOUND",
+                      "detail" : "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: HANDOVER_DOCUMENT_NOT_FOUND, NOT_FOUND"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "문서 하나",
+        "tags" : [ "인수인계서" ]
+      }
+    },
     "/api/v1/spaces/{spaceId}/items" : {
       "get" : {
         "description" : "호출: OWNER, 담당자, 인수자 · folderId가 없으면 최상위 · 정책 4.2, 8.1",
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "spaceId",
@@ -8689,7 +10684,7 @@
       },
       "get" : {
         "description" : "호출: 담당자만 · 인계 중에는 쓸 수 없다 · 정책 8.5",
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "spaceId",
@@ -10734,5 +12729,8 @@
   }, {
     "description" : "휴지통 조회, 복원, 영구 삭제 (정책 8.5)",
     "name" : "휴지통"
+  }, {
+    "description" : "인수인계서 작성·저장·불러오기, 시작 전 확인, 고정 문서 조회 (정책 제9장)",
+    "name" : "인수인계서"
   } ]
 }

@@ -1,6 +1,7 @@
 package com.back.handover.domain;
 
 import com.back.file.domain.DriveItem;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +14,8 @@ public record DocumentSnapshot(int schemaVersion, String title, Instant captured
     public record Module(UUID id, ModuleType type, ObjectNode data, List<Attachment> attachments) {
     }
 
+    /** 파일이면 {@code size}·{@code contentType}, 폴더면 하위 파일 {@code files}가 있다. 없는 쪽은 응답에서 뺀다. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Attachment(long itemId, DriveItem.Type kind, String name, String path, Long size,
             String contentType, List<FileInfo> files) {
     }

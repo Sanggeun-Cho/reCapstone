@@ -42,6 +42,8 @@ public class OpenApiConfig {
 
     static final String COOKIE_AUTH = "cookieAuth";
     static final String FIELD_ERROR = "FieldError";
+    static final String DOCUMENT_VIOLATION = "DocumentViolation";
+    static final String UNCONFIRMED_MODULE = "UnconfirmedModule";
 
     private static final String DESCRIPTION = """
             인계점(업무 인수인계 플랫폼) REST API.
@@ -115,6 +117,8 @@ public class OpenApiConfig {
             }
             openApi.getComponents()
                     .addSchemas(FIELD_ERROR, fieldErrorSchema())
+                    .addSchemas(DOCUMENT_VIOLATION, documentViolationSchema())
+                    .addSchemas(UNCONFIRMED_MODULE, unconfirmedModuleSchema())
                     .addSchemas(PROBLEM_DETAIL, problemDetailSchema());
 
             if (openApi.getPaths() == null) {
@@ -137,7 +141,8 @@ public class OpenApiConfig {
                 .addProperty(GlobalExceptionHandler.CODE, new StringSchema()._enum(codes).description("도메인 오류 코드. 화면은 이 값으로 분기한다"))
                 .addProperty(GlobalExceptionHandler.ERRORS, new ArraySchema()
                         .items(new Schema<>().$ref("#/components/schemas/" + FIELD_ERROR))
-                        .description("입력 검증 오류 (INVALID_INPUT일 때)"))
+                        .description("입력 검증 오류 (INVALID_INPUT일 때). INVALID_HANDOVER_DOCUMENT일 때는 항목이 "
+                                + DOCUMENT_VIOLATION + " {path, reason, message} 모양이다"))
                 .addProperty(ProblemProperties.UNLOCK_AT, new StringSchema().format("date-time")
                         .description("잠금이 풀리는 시각, ISO-8601 UTC (ACCOUNT_LOCKED일 때)"))
                 .addProperty(ProblemProperties.REASONS, new ArraySchema()
@@ -150,6 +155,9 @@ public class OpenApiConfig {
                 .addProperty(ProblemProperties.SKIPPED, new ArraySchema()
                         .items(new StringSchema())
                         .description("같은 이름이 있어 건너뛴 파일 이름 (업로드가 한 건도 성공하지 못했을 때)"))
+                .addProperty(ProblemProperties.MODULES, new ArraySchema()
+                        .items(new Schema<>().$ref("#/components/schemas/" + UNCONFIRMED_MODULE))
+                        .description("확인 없이 사라지게 되는 내용 있는 모듈 (MODULE_DELETE_UNCONFIRMED일 때)"))
                 .required(List.of("status", GlobalExceptionHandler.CODE));
     }
 
@@ -157,5 +165,23 @@ public class OpenApiConfig {
         return new ObjectSchema()
                 .addProperty("field", new StringSchema().description("요청 필드 이름"))
                 .addProperty("message", new StringSchema().description("사용자에게 보여 줄 문구"));
+    }
+
+    /** 인수인계서 형식 오류 한 건 (HandoverDocumentDto.ViolationRes와 같은 모양) */
+    private static Schema<?> documentViolationSchema() {
+        return new ObjectSchema()
+                .addProperty("path", new StringSchema().description("문제가 있는 위치 (예: modules[1].data.name)"))
+                .addProperty("reason", new StringSchema().description("이유 코드 (예: TOO_LONG, INVALID_OPTION, EXCLUSION_REASON_REQUIRED)"))
+                .addProperty("message", new StringSchema().description("사용자에게 보여 줄 문구"));
+    }
+
+    /** 확인이 필요한 모듈 한 건 (HandoverDocumentDto.UnconfirmedModuleRes와 같은 모양) */
+    private static Schema<?> unconfirmedModuleSchema() {
+        return new ObjectSchema()
+                .addProperty("id", new StringSchema().format("uuid"))
+                .addProperty("type", new StringSchema())
+                .addProperty("title", new StringSchema().description("제목 항목의 값. 비었으면 null"))
+                .addProperty("contentLength", new IntegerSchema().description("임베딩 텍스트 기준 글자 수"))
+                .addProperty("preview", new StringSchema().description("임베딩 텍스트의 앞 100자"));
     }
 }

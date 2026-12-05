@@ -68,7 +68,19 @@ public enum ErrorCode {
     INVALID_MOVE_TARGET(HttpStatus.BAD_REQUEST, "그 위치로 옮길 수 없습니다. 다른 폴더를 골라 주세요."),
     INLINE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "바로 열 수 없는 파일입니다. 내려받아서 보세요."),
     STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소를 쓸 수 없습니다. 잠시 뒤 다시 시도하세요."),
-    TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통을 비워야 인계를 시작할 수 있습니다.");
+    TRASH_NOT_EMPTY(HttpStatus.CONFLICT, "휴지통을 비워야 인계를 시작할 수 있습니다."),
+
+    // 인수인계서 (정책 제9장)
+    HANDOVER_DOCUMENT_NOT_CREATED(HttpStatus.NOT_FOUND, "아직 인수인계서가 없습니다. 빈 문서로 시작하거나 이전 문서를 불러오세요."),
+    HANDOVER_DOCUMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "인수인계서를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 선택해 주세요."),
+    HANDOVER_DOCUMENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 작성 중인 인수인계서가 있습니다. 작성 중인 문서를 열어 주세요."),
+    HANDOVER_DOCUMENT_VERSION_CONFLICT(HttpStatus.CONFLICT, "다른 화면에서 먼저 저장된 내용이 있습니다. 새로 고친 뒤 다시 저장해 주세요."),
+    MODULE_DELETE_UNCONFIRMED(HttpStatus.CONFLICT, "내용이 있는 모듈이 삭제됩니다. 삭제한 내용은 되돌릴 수 없습니다. 계속하려면 확인해 주세요."),
+    INVALID_HANDOVER_DOCUMENT(HttpStatus.BAD_REQUEST, "입력한 내용 중 형식에 맞지 않는 항목이 있습니다. 표시된 항목을 고쳐 주세요."),
+    HANDOVER_DOCUMENT_TOO_LARGE(HttpStatus.BAD_REQUEST, "문서가 너무 깁니다(최대 512KB). 긴 내용은 파일로 올려 모듈에 첨부해 주세요."),
+    ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "고른 파일이나 폴더를 찾을 수 없습니다. 드라이브를 새로 고친 뒤 다시 골라 주세요."),
+    ITEM_IN_TRASH(HttpStatus.BAD_REQUEST, "휴지통에 있는 항목은 첨부하거나 제외할 수 없습니다. 먼저 복구해 주세요."),
+    HANDOVER_NOT_READY(HttpStatus.CONFLICT, "인계를 시작하기 전에 채워야 할 내용이 있습니다. 확인 결과를 보고 보완해 주세요.");
 
     /**
      * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.
