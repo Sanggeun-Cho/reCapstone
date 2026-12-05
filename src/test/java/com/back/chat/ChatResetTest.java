@@ -143,6 +143,28 @@ class ChatResetTest extends ChatTestSupport {
         assertThat(liveMessagesOf(s, bob)).isEqualTo(3);
     }
 
+    @Test
+    @DisplayName("RST-08: 모델이 답변을 만드는 동안 긴급 재지정(새 담당자 dave)되면 bob의 질문은 404이고 기록이 남지 않는다")
+    void reassignedDuringModelCall() throws Exception {
+        uploadAndEmbed("a.txt", "회의실 예약은 총무팀에 요청한다");
+        chatModel.duringCall(() -> {
+            // 다른 요청(OWNER의 긴급 재지정)이 모델 호출 중에 끝난다
+            Thread other = Thread.ofPlatform().start(() -> forceReassignTo(dave));
+            try {
+                other.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        ask(BOB, s, "회의실은 어떻게 예약해?").andExpect(status().isNotFound());
+
+        assertThat(chatModel.calls()).as("모델 호출 중에 재지정됐다").isEqualTo(1);
+        assertThat(assigneeOf(s)).isEqualTo(dave);
+        assertThat(messagesOf(s, bob)).as("리셋된 행으로도 남지 않는다").isZero();
+        assertThat((List<?>) read(historyBody(DAVE, s, null), "$.items")).isEmpty();
+    }
+
     private void threeMessagesOfBob() {
         for (int i = 1; i <= 3; i++) {
             insertMessage(s, bob, "질문" + i, "답변" + i);

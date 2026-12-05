@@ -20,10 +20,14 @@ public class FakeChatModel implements ChatModel {
     private final List<Prompt> prompts = new CopyOnWriteArrayList<>();
     private volatile String answer = DEFAULT_ANSWER;
     private volatile RuntimeException failure;
+    private volatile Runnable duringCall;
 
     @Override
     public ChatResponse call(Prompt prompt) {
         prompts.add(prompt);
+        if (duringCall != null) {
+            duringCall.run();
+        }
         if (failure != null) {
             throw failure;
         }
@@ -39,8 +43,14 @@ public class FakeChatModel implements ChatModel {
         this.failure = failure;
     }
 
+    /** 답변을 만드는 동안(모델 호출 중) 할 일. 호출 중에 다른 요청이 끼어드는 경합을 흉내 낸다 */
+    public void duringCall(Runnable action) {
+        this.duringCall = action;
+    }
+
     public void reset() {
         prompts.clear();
+        duringCall = null;
         answer = DEFAULT_ANSWER;
         failure = null;
     }
