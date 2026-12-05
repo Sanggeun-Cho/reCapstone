@@ -247,3 +247,67 @@ erDiagram
 - "진행 중"은 서명 단계이고 `now < expires_at`인 것이다. 만료는 읽을 때 판정하고, 매시 정리 작업과 그 행을 건드리는 쓰기(다시 시작, 긴급 재지정, 이탈·제거·탈퇴)가 `CANCELED`(`EXPIRED`, `ended_at = expires_at`)로 정리한다 (정책 5.5, `DESIGN_REVIEW.md` 6.12).
 - CHECK 제약이 상태와 열의 짝을 지킨다: 서명 단계면 `ongoing_receiver_id = receiver_id`이고 `ended_at`·`cancel_reason`이 없다. 완료면 `ended_at`·`admin_signer_id`가 있다. 취소면 `ended_at`·`cancel_reason`이 있고, 거부 사유는 거부일 때만 둔다.
 - 완료·취소된 기록은 고치거나 지우지 않는다. 영구 삭제 작업은 스페이스를 지울 때 `handover_document` 다음, `space` 전에 `handover`를 지운다 (정책 5.6 제3항).
+
+## S6 챗봇 (`V7__chat.sql`)
+
+```mermaid
+erDiagram
+    space ||--o{ knowledge_chunk : "스페이스 안에서만 검색한다"
+    drive_item ||--o{ knowledge_chunk : "파일 조각 (ON DELETE CASCADE)"
+    handover_document ||--o{ knowledge_chunk : "모듈 조각"
+    space ||--o{ embedding_job : ""
+    drive_item |o--o| embedding_job : "파일마다 한 행 (ON DELETE CASCADE)"
+    handover_document |o--o| embedding_job : "문서마다 한 행"
+    space ||--o{ chat_message : ""
+    users ||--o{ chat_message : "본인 대화만 본다"
+
+    knowledge_chunk {
+        bigint id PK
+        bigint space_id FK
+        varchar source_type "FILE | DOCUMENT"
+        bigint drive_item_id FK "파일 조각만"
+        bigint document_id FK "문서 조각만"
+        uuid module_id "문서 조각만. content 안의 모듈 id"
+        int chunk_index "자료(문서는 모듈) 안의 순서"
+        text content
+        varchar content_hash "파일은 조각, 문서는 모듈 텍스트의 해시"
+        vector embedding "1024차원, HNSW(cosine) 색인"
+        int page "파일 쪽 번호. 모르면 NULL"
+        timestamptz created_at
+    }
+
+    embedding_job {
+        bigint id PK
+        bigint space_id FK
+        varchar source_type "FILE | DOCUMENT"
+        bigint drive_item_id FK "부분 유니크"
+        bigint document_id FK "부분 유니크"
+        varchar status "PENDING | RUNNING | DONE | FAILED | UNSUPPORTED"
+        int attempts
+        timestamptz next_attempt_at "백오프로 다음 시도 시각"
+        varchar last_error_code "실패 종류만"
+        varchar source_hash "마지막으로 반영한 내용의 해시"
+        int source_version "마지막으로 반영한 모듈 형식 버전"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    chat_message {
+        bigint id PK
+        bigint space_id FK
+        bigint user_id FK
+        text question
+        text answer
+        jsonb sources "서버가 검색 메타데이터로 만든 출처"
+        timestamptz created_at
+        timestamptz updated_at
+        bigint created_by
+        bigint updated_by
+        timestamptz deleted_at "리셋 시각. 90일 뒤 실제로 지운다"
+    }
+```
+
+- `knowledge_chunk`는 원본 자료에서 다시 만들 수 있는 파생 데이터라 행을 실제로 지우고 감사 필드가 없다. `embedding_job`은 작업 대기열(아웃박스)이다 (AGENTS.md 엔티티 예외).
+- 업무 트랜잭션이 커밋 직전에 할 일 행을 `PENDING`으로 쓰고, 처리기가 커밋 뒤 트랜잭션 밖에서 추출·임베딩한 다음 짧은 트랜잭션에서 조각을 바꾼다 (정책 6.2).
+- 검색은 `WHERE space_id`와 참고 범위(살아 있는 파일, 작성 중 문서와 마지막 고정 문서)로 먼저 거른 뒤 거리순으로 정렬한다. 다른 스페이스의 조각은 색인과 관계없이 SQL 조건으로 빠진다.
+- 영구 삭제 작업은 스페이스를 지울 때 파일·문서 행보다 먼저 세 테이블을 지운다. 리셋된 대화 기록은 90일 뒤 같은 작업이 지운다 (정책 6.3).

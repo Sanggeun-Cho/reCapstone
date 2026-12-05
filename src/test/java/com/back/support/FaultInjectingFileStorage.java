@@ -81,6 +81,12 @@ public class FaultInjectingFileStorage implements FileStorage {
     }
 
     @Override
+    public InputStream open(String key) {
+        checkUp();
+        return delegate.open(key);
+    }
+
+    @Override
     public void delete(String key) {
         checkUp();
         if (failDeletes) {

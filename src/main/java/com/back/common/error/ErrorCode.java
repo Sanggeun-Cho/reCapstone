@@ -85,7 +85,13 @@ public enum ErrorCode {
     // 인계 (S5)
     HANDOVER_NOT_YOUR_TURN(HttpStatus.CONFLICT, "지금은 서명할 차례가 아닙니다. 앞 단계의 서명이 끝나면 다시 시도해 주세요."),
     HANDOVER_ENDED(HttpStatus.CONFLICT, "이미 끝난 인계입니다. 인계 기록을 확인해 주세요."),
-    HANDOVER_EXPIRED(HttpStatus.CONFLICT, "인계 기한이 지나 취소되었습니다. 담당자가 인계를 다시 시작해야 합니다.");
+    HANDOVER_EXPIRED(HttpStatus.CONFLICT, "인계 기한이 지나 취소되었습니다. 담당자가 인계를 다시 시작해야 합니다."),
+
+    // 챗봇 (정책 제6장)
+    CHAT_MODEL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "챗봇이 지금 응답할 수 없습니다. 잠시 뒤 다시 질문해 주세요."),
+    CHAT_MODEL_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "답변을 만드는 데 시간이 너무 오래 걸렸습니다. 질문을 짧게 나눠 다시 해 주세요."),
+    /** 다시 시도할 시각을 알면 "약 N초 뒤"로 바꿔 쓴다 ({@code Retry-After}, 정책 6.5) */
+    CHAT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "질문이 많아 잠시 기다려야 합니다. 잠시 뒤 다시 질문해 주세요.");
 
     /**
      * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.

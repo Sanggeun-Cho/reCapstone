@@ -41,7 +41,9 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
          * 인수인계서 읽기 (정책 9.1 제6항, 9.5 제3항). OWNER와 현재 담당자. 인수자는 볼 수 있는 사람이지만 작성 중 문서는 403이고,
          * 인계 기록에 남은 스냅샷으로 본다 (S5)
          */
-        DOCUMENT_READ
+        DOCUMENT_READ,
+        /** 챗봇 질문, 대화 기록과 자료 반영 상태 조회 (정책 6.1 제1항, 6.3 제1항, 4.2 제3항). 담당자만 */
+        CHAT
     }
 
     /** 판정 대상. 스페이스와 그 그룹, 그리고 진행 중인 인계의 인수자인지(OWNER·담당자는 묻지 않으므로 false). */
@@ -68,6 +70,7 @@ public class SpaceAccessPolicy implements AccessPolicy<SpaceAccessPolicy.Target,
             case WRITE -> target.isAssignee(userId);
             case DELETE_REQUEST -> target.isOwner(userId) || target.isAssignee(userId);
             case VIEW_HISTORY, DOCUMENT_READ -> target.isOwner(userId) || target.isAssignee(userId);
+            case CHAT -> target.isAssignee(userId);
         };
     }
 

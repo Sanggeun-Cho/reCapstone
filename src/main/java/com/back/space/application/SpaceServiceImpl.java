@@ -1,5 +1,6 @@
 package com.back.space.application;
 
+import com.back.chat.application.ChatHistoryResetter;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
 import com.back.group.api.GroupDto;
@@ -41,6 +42,7 @@ public class SpaceServiceImpl implements SpaceService {
     private final HandoverCancellation handoverCancellation;
     private final HandoverDocumentFreezer documentFreezer;
     private final Clock clock;
+    private final ChatHistoryResetter chatHistoryResetter;
 
     @Override
     @Transactional
@@ -104,7 +106,10 @@ public class SpaceServiceImpl implements SpaceService {
         handoverCancellation.cancelForForcedReassignment(spaceId, userId);
         // 이전 담당자가 작성하던 인수인계서는 "인계 없이 종료"로 고정한다. 재지정과 같은 트랜잭션이다 (정책 3.3 제6항, 9.5)
         documentFreezer.freeze(spaceId, FrozenReason.FORCED_REASSIGNMENT, null);
+        long previous = space.getAssigneeId();
         changeAssignee(space, AssignmentChange.Type.FORCED, to, userId, req.reason().strip());
+        // 이전 담당자의 챗봇 대화 기록을 리셋한다 (정책 6.3 제2항)
+        chatHistoryResetter.reset(spaceId, previous, clock.instant());
         return toRes(space);
     }
 
