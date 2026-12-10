@@ -738,7 +738,7 @@
 
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| USER-01 | A | bob | 내 정보 조회 | `{id, email, name, workPhone, twoFactorEnabled, createdAt}`. 비밀번호 해시와 TOTP 비밀키는 없음 |
+| USER-01 | A | bob | 내 정보 조회 | `{id, email, name, workPhone, role, twoFactorEnabled, createdAt}`. 비밀번호 해시와 TOTP 비밀키는 없음 |
 | USER-02 | I | bob | 이름·업무용 전화번호 수정 | 지정한 필드만 변경. 업무용 전화번호는 비울 수 있음 |
 | USER-03 | I | bob 세션 2개 | 현재 비밀번호와 새 비밀번호로 변경 | 성공. 다른 세션은 401, 현재 세션은 유지. 새 비밀번호로 로그인 성공 (⚠️ as-is: 해시가 적용되지 않아 실패) |
 | USER-04 | A | bob | 틀린 현재 비밀번호로 변경 | 400. 실패 횟수에 포함 |
@@ -766,3 +766,80 @@
 | NFR-05 | A | OpenAPI | `/v3/api-docs`에 모든 엔드포인트, 요청·응답·오류 스키마, enum 값 노출 |
 | NFR-06 | I | 마이그레이션 | 빈 DB에서 Flyway 적용 후 애플리케이션 기동 성공 |
 | NFR-07 | – | 로그 | 요청 ID 포함, 비밀번호·토큰은 로그에 남지 않음 |
+
+## 10. 운영자 (OPS)
+
+> 기준: [`정책.md`](./정책.md) 제10장. 운영자 픽스처: `op1`(2단계 인증 켜짐), `op0`(2단계 인증 꺼짐), "op1 확인 세션"(`op1`이 로그인과 2단계 로그인을 마친 세션). S8-b·S8-c 케이스는 각 이슈에서 이어 붙인다.
+
+### 첫 운영자
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-01 | I | 운영자 없음. 이메일 `Op@Example.com `, 비밀번호 8자, 이름 설정 없음 | bootstrap | 운영자 1명: 이메일 `op@example.com`, 이름 `운영자`, `role=OPERATOR`, `status=ACTIVE`, `emailVerifiedAt == createdAt == 지금`, 2단계 인증 꺼짐, 비밀번호 해시가 BCrypt이고 평문과 일치. 운영 기록 1행: `action=OPERATOR_BOOTSTRAPPED`, `operator_id = target_id = 새 id`, `target_type=USER`, `reason="첫 실행 시 서버 설정으로 생성"`, `occurred_at = 지금` |
+| OPS-02 | I | 운영자 `op1`이 이미 있음 | 다른 이메일·비밀번호로 bootstrap / `op1`과 같은 이메일·다른 비밀번호로 bootstrap | 둘 다 아무것도 바뀌지 않음: 운영자 수 1, `op1`의 비밀번호 해시 그대로, 운영 기록 추가 없음 |
+| OPS-03 | I | 운영자 없음 | 둘 다 빈 값 / 이메일만 / 비밀번호만으로 bootstrap | 셋 다 예외 없이 끝나고 운영자 0명, 운영 기록 0행. 경고 로그는 하나만 있을 때만 1줄이고, 로그에 이메일·비밀번호 값이 없음 |
+| OPS-04 | I | 운영자 없음 | 비밀번호 7자 / 65자 / 이메일 형식 오류 / 이메일 255자 / 이름 51자 | 각각 `IllegalStateException`. 예외 메시지에 비밀번호 값이 없음. 운영자 0명 |
+| OPS-05 | I | 운영자 없음 | 비밀번호 64자 / 공백 8자 / 이름 공백뿐 | 셋 다 성공(경계값, 가입과 같은 비밀번호 규칙). 이름 공백뿐이면 `운영자` |
+| OPS-06 | I | bob(이용자, 활성)과 같은 이메일 / 인증 대기 24시간 이내 계정과 같은 이메일 | bootstrap | 둘 다 `IllegalStateException`. bob의 `role=USER` 그대로, 운영자 0명 |
+| OPS-07 | I | 인증 대기 24시간이 지난 계정과 같은 이메일 | bootstrap | 성공. 옛 계정은 치워지고(`deleted_at`) 새 운영자 1명 |
+| OPS-08 | I | 운영자 없음 | 두 스레드가 같은 설정으로 동시에 bootstrap | 두 스레드 모두 예외 없이 끝남. 운영자 1명, 운영 기록 1행 |
+| OPS-09 | I | 빈 DB | Flyway 마이그레이션 적용 (`MigrationTest`) | `users`, `operation_log`에 행 없음 |
+
+### 운영자 로그인과 2단계 인증 강제
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-10 | A | `op0` | 로그인 | 200 `{mfaRequired: false, twoFactorSetupRequired: true, user: {…, role: "OPERATOR"}}`. 세션 쿠키 발급 |
+| OPS-11 | A | OPS-10의 세션 | `GET /auth/csrf`, `GET /users/me`, `POST /users/me/2fa/setup` | 200, 200(`role: "OPERATOR"`), 200 |
+| OPS-12 | A | OPS-10의 세션 | `POST /operator/operators`(올바른 요청) / `GET /auth/sessions` / `PUT /users/me` / `PUT /users/me/password` / `POST /groups` / `POST /users/me/withdrawal` | 모두 403 `OPERATOR_TWO_FACTOR_REQUIRED`(금지 기능보다 이 검사가 먼저). 운영자 추가·그룹 생성 없음 |
+| OPS-13 | A | `op0`이 기기 A·B에서 로그인, A에서 setup | A에서 올바른 코드로 `POST /users/me/2fa/enable` | 200, 복구 코드 10개. A의 세션 ID가 바뀜: 이전 쿠키로 `GET /users/me` → 401 `UNAUTHENTICATED`. B 세션으로 `GET /users/me` → 401 `UNAUTHENTICATED`. A의 새 쿠키로 `POST /operator/operators`(올바른 요청, 재확인은 다음 시간 구간 코드) → 201 |
+| OPS-14 | A | OPS-10의 세션에서 setup | 틀린 코드로 `POST /users/me/2fa/enable` | 400 `TWO_FACTOR_CODE_MISMATCH`. 세션 ID 그대로, 2단계 인증 꺼짐. 그 세션으로 `POST /operator/operators` → 403 `OPERATOR_TWO_FACTOR_REQUIRED` |
+| OPS-15 | A | `op1` | 로그인 → `/login/mfa` 올바른 코드 | 1단계 `{mfaRequired: true, twoFactorSetupRequired: false, user: null}`, 2단계 `{mfaRequired: false, twoFactorSetupRequired: false, user.role: "OPERATOR"}`. 이 세션으로 `POST /operator/operators` → 201 |
+| OPS-16 | A | `op1` | 로그인 → `/login/mfa` 복구 코드 | 2단계 200. 이 세션으로 `POST /operator/operators` → 201 |
+| OPS-17 | A | `op1` 로그인 1단계만 마친 세션(부분 인증) | `POST /operator/operators` | 401 `UNAUTHENTICATED` |
+| OPS-18 | A | op1 확인 세션의 쿠키 | 그 쿠키로 `op0` 로그인 → 같은 쿠키(새 ID)로 `PUT /users/me` | 로그인 200 `twoFactorSetupRequired: true`. `PUT /users/me` → 403 `OPERATOR_TWO_FACTOR_REQUIRED` (확인 표시가 넘어가지 않음) |
+| OPS-19 | A | op1 확인 세션의 쿠키 | 그 쿠키로 `op1` 로그인 1단계 → `POST /operator/operators` | 1단계 `{mfaRequired: true}`. 운영자 API → 401 `UNAUTHENTICATED` (이전 인증이 남지 않음) |
+| OPS-20 | A | op1 확인 세션 | CSRF 헤더 없이 `POST /operator/operators` | 403 `CSRF_INVALID` (운영자 코드가 아님) |
+| OPS-21 | I | op1 확인 세션 | 로그인 30일 뒤 `GET /users/me` | 401 `UNAUTHENTICATED` (절대 수명이 먼저) |
+| OPS-22 | A | OPS-10의 세션 | 로그아웃 | 204. 같은 쿠키로 `GET /users/me` → 401 `UNAUTHENTICATED` |
+| OPS-23 | A | bob(이용자, 2단계 인증 꺼짐) | 로그인 → `POST /groups` | 로그인 `{mfaRequired: false, twoFactorSetupRequired: false, user.role: "USER"}`, 그룹 생성 201 (이용자는 바뀌지 않음) |
+| OPS-24 | A | `op0` | 틀린 비밀번호로 5회 로그인 | 1~4회 401 `INVALID_CREDENTIALS`, 5회째 423 `ACCOUNT_LOCKED`(해제 시각 포함) (이용자와 같은 잠금 규칙) |
+| OPS-25 | A | op1 세션 2개, 비밀번호 재설정 메일 | 재설정 확인 → 새 비밀번호로 로그인 | 204. 두 세션 모두 401. 2단계 인증 켜진 그대로라 로그인은 `{mfaRequired: true}` |
+
+### 운영자가 쓸 수 없는 기능
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-30 | A | op1 확인 세션 | `POST /groups` / `POST /groups/`(끝 슬래시) | 둘 다 403 `OPERATOR_NOT_ALLOWED`. 그룹 행 없음 |
+| OPS-31 | A | alice가 `op1`의 이메일로 G 초대 | alice의 초대 요청 / `op1`의 `GET /users/me/invitations` / `POST /invitations/{id}/accept` / `POST /invitations/{id}/decline` | 201 / 403 `OPERATOR_NOT_ALLOWED` ×3. G 멤버 행에 `op1` 없음, 초대는 대기 상태 그대로 |
+| OPS-32 | A | op1 확인 세션 | `GET /groups/{G}`, `GET /spaces/{S}`, `GET /spaces/{S}/items`, `POST /spaces/{S}/chat/messages`, `GET /spaces/{S}/handovers` | 모두 403 `OPERATOR_NOT_ALLOWED` (그룹 멤버 여부 판정 전에 막힘) |
+| OPS-33 | A | op1 확인 세션 | `POST /users/me/withdrawal`(올바른 재확인 값) / `POST /users/me/2fa/disable`(올바른 비밀번호와 코드) | 둘 다 403 `OPERATOR_NOT_ALLOWED`. 계정·2단계 인증 그대로, 세션 유지 |
+| OPS-34 | A | op1 확인 세션과 다른 세션 2개 | `GET /users/me` / `PUT /users/me` / `PUT /users/me/password` / `GET /auth/sessions` / `DELETE /auth/sessions/{다른 세션}` / `DELETE /auth/sessions` / `POST /users/me/2fa/recovery-codes` | 200(`role: "OPERATOR"`) / 200 / 204 / 200 / 204 / 204 / 200 |
+| OPS-35 | A | – | anon / bob / bob(2단계 인증 켜고 로그인)이 `POST /operator/operators` | 401 `UNAUTHENTICATED` / 403 `ACCESS_DENIED` / 403 `ACCESS_DENIED`. 계정 추가 없음 |
+| OPS-36 | A | `op1` 활성 | `op1`의 이메일로 가입 | 409 `EMAIL_DUPLICATED` (이용자 가입과 같은 응답) |
+| OPS-37 | I | `op1`의 id | `UserService.withdraw(op1Id, 올바른 값)` / `TwoFactorService.disable(op1Id, 올바른 값)`을 서비스에서 직접 호출 | 둘 다 403 `OPERATOR_NOT_ALLOWED`. 계정·2단계 인증 그대로, 로그인 실패 횟수 0 |
+
+### 운영자 추가
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-40 | A | op1 확인 세션 | 올바른 요청(이메일 `New@Ex.com `, 이름 ` 새 운영자 `) | 201 `{id, email: "new@ex.com", name: "새 운영자", role: "OPERATOR", status: "PENDING"}`. 메일 1통(커밋 후): 받는 사람 `new@ex.com`, 본문에 `/operator-setup?token=` 링크와 "24시간 동안 한 번만 쓸 수 있습니다". 운영 기록 1행: `OPERATOR_ADDED`, 운영자 `op1`, 대상 `USER`/새 id, 사유 그대로, 시각 = 지금 |
+| OPS-41 | A | OPS-40의 메일, 그 이메일로 틀린 비밀번호 로그인 5회(잠김) | `POST /auth/operator-setup {token, newPassword(8자)}` → 새 비밀번호로 로그인 | 204. 계정 `ACTIVE`, `emailVerifiedAt = 지금`, 잠금 풀림. 로그인 200 `{twoFactorSetupRequired: true, user.role: "OPERATOR"}` |
+| OPS-42 | A | OPS-41 완료 | 같은 토큰 재사용 / 없는 토큰 / `token` 없음 / `token` 공백 | 400 `INVALID_TOKEN` / 400 `INVALID_TOKEN` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
+| OPS-43 | A | OPS-40의 메일 | 24시간 − 1초 뒤 설정 / (다른 추가 건) 정확히 24시간 뒤 설정 | 204 / 400 `INVALID_TOKEN` |
+| OPS-44 | A | OPS-40의 메일 | `newPassword` 7자 → 65자 → 64자 순서로 | 400 `INVALID_INPUT` → 400 `INVALID_INPUT` → 204 (400일 때 토큰은 소비되지 않음) |
+| OPS-45 | A | OPS-40 후 23시간(인증 대기 운영자 A, 첫 토큰 T1) | 같은 이메일, 이름 `다른 이름`으로 다시 추가 → 다시 2시간 뒤 T2로 설정 | 201, 새 id B, `name: "다른 이름"`. A는 치워짐(`deleted_at`). 새 메일 1통(토큰 T2). T1으로 설정 → 400 `INVALID_TOKEN`. 2시간 뒤(A 기준으로는 25시간) T2로 설정 → 204, B가 `ACTIVE`. 운영 기록 `OPERATOR_ADDED` 2행(대상 A, B) |
+| OPS-46 | A | OPS-40 후 24시간 경과 | 같은 이메일로 다시 추가 | 201, 새 id. 옛 인증 대기 계정은 치워짐(`deleted_at`). 옛 토큰은 400 `INVALID_TOKEN` |
+| OPS-47 | A | op1 확인 세션 | `reauth` 없음 / `reauth: {code: ""}` / 틀린 코드 / 틀린 코드 5회 연속 | 앞의 셋은 400 `REAUTH_FAILED`, 계정·운영 기록·메일 없음, 틀린 코드만 로그인 실패 횟수에 포함. 5회 연속이면 5회째 423 `ACCOUNT_LOCKED` |
+| OPS-48 | A | 대상 이메일이 bob(활성 이용자) / 다른 운영자 / 인증 대기 24시간 이내 이용자 | 추가 | 셋 다 409 `OPERATOR_EMAIL_IN_USE`. bob의 역할 그대로, 계정·운영 기록·메일 없음 |
+| OPS-49 | A | op1 확인 세션 | `email` 없음·형식 오류·255자 / `name` 공백·51자 / `reason` 없음·공백·501자 | 모두 400 `INVALID_INPUT`. `reason` 500자·`name` 50자·`email` 254자는 201 |
+| OPS-50 | A | OPS-40 직후(인증 대기 운영자) | 그 이메일로 `POST /auth/email-verification/resend` / 설정 토큰으로 `POST /auth/email-verification` / bob의 비밀번호 재설정 토큰으로 `POST /auth/operator-setup` | 202, 메일 없음 / 400 `INVALID_TOKEN`, 설정 토큰은 그 뒤에도 쓸 수 있음(204) / 400 `INVALID_TOKEN`, 재설정 토큰은 그 뒤에도 쓸 수 있음 |
+| OPS-51 | I | 운영 기록 INSERT가 실패하도록 장애 주입 | `OperatorService.add(op1Id, 올바른 요청)` | 예외. 계정 행 없음, 메일 없음, 설정 토큰이 발급되지 않음(Redis에 키 없음) |
+| OPS-52 | I | bob(이용자)의 id | `OperatorService.add(bobId, …)` 직접 호출 (보안 필터를 거치지 않는 경우) | 403 `ACCESS_DENIED` (`OperatorGuard`가 DB 역할로 거부). 계정 추가 없음 |
+| OPS-53 | I | `op0`(2단계 인증 꺼짐)의 id | `OperatorService.add(op0Id, …)` 직접 호출 | 403 `OPERATOR_TWO_FACTOR_REQUIRED` |
+
+### 운영 기록
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-60 | I | `operation_log` 행 1개 | 일반 트랜잭션에서 UPDATE / DELETE / TRUNCATE, `app.purge = 'on'` 트랜잭션에서 UPDATE / DELETE | 앞의 넷은 DB 오류로 거부, 행 그대로. `app.purge` 트랜잭션의 DELETE만 성공 (`AppendOnlyTriggerTest`에 추가) |
+| OPS-61 | I | – | `reason`이 공백뿐인 행을 SQL로 INSERT | DB CHECK 위반 |
+| OPS-62 | I | 트랜잭션 밖 | `OperationRecorder.record(…)` 호출 | `IllegalTransactionStateException`, 행 없음 |
+| OPS-63 | I | `occurred_at`이 "지금 − 365일" 정각인 행 A, "지금 − 365일 + 1초"인 행 B | 영구 삭제 작업 실행 | A는 삭제, B는 남음 |
+| OPS-64 | I | 그룹 G 대상(`GROUP`) 행, 스페이스 S2 대상(`SPACE`) 행(`OperationRecorder`로 직접 기록). G 삭제, 다른 그룹의 S2 삭제, 30일 경과 | 영구 삭제 작업 실행 | G와 S2는 영구 삭제되고 운영 기록 두 행은 남음(대상 번호 그대로) |
+| OPS-65 | I | 운영 기록이 있는 운영자 `op1` | 같은 날 영구 삭제 작업 실행 | 운영 기록·운영자 계정 그대로 (FK와 정리 작업이 충돌하지 않음) |
