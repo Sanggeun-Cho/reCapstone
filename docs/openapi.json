@@ -702,7 +702,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?sU)\\s*\\S(?:.{0,48}\\S)?\\s*",
+            "pattern" : "(?U)\\s*[^\\s\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\x00-\\x1F\\x7F])?\\s*",
             "type" : "string"
           }
         },
@@ -2009,7 +2009,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?sU)\\s*\\S(?:.{0,48}\\S)?\\s*",
+            "pattern" : "(?U)\\s*[^\\s\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\x00-\\x1F\\x7F])?\\s*",
             "type" : "string"
           }
         },

@@ -13,11 +13,14 @@ import java.time.Instant;
 public final class GroupDto {
 
     /**
-     * 앞뒤 공백을 뺀 길이가 1~50자인 이름. 서비스는 {@code strip()}으로 유니코드 공백(전각 공백 등)까지 지우므로
-     * 패턴도 {@code (?U)}로 유니코드 공백을 공백으로 본다. 그래야 검증을 통과한 이름이 공백을 지운 뒤 비거나 길이 판정이 어긋나지 않는다.
+     * 앞뒤 공백을 뺀 길이가 1~50자이고 제어 문자(U+0000~U+001F, U+007F)가 없는 이름 (정책 2.1 제1항, 3.1). 서비스는
+     * {@code strip()}으로 유니코드 공백(전각 공백 등)까지 지우므로 패턴도 {@code (?U)}로 유니코드 공백을 공백으로 본다. 그래야 검증을
+     * 통과한 이름이 공백을 지운 뒤 비거나 길이 판정이 어긋나지 않는다. 앞뒤의 탭·줄바꿈은 공백이라 지우고 받는다.
+     * 제어 문자를 막는 것은 이름 순 커서({@code CursorToken})와 규칙을 맞추기 위해서다 (DESIGN_REVIEW 6.16).
      */
-    public static final String NAME_PATTERN = "(?sU)\\s*\\S(?:.{0,48}\\S)?\\s*";
-    public static final String NAME_MESSAGE = "앞뒤 공백을 뺀 1~50자여야 합니다.";
+    public static final String NAME_PATTERN =
+            "(?U)\\s*[^\\s\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\x00-\\x1F\\x7F])?\\s*";
+    public static final String NAME_MESSAGE = "앞뒤 공백을 뺀 1~50자이고 줄바꿈·탭 같은 제어 문자가 없어야 합니다.";
 
     /** 증빙 보관 기간이 끝나 이름을 지운 탈퇴자의 이름 자리에 남기는 값 (정책 7.9, 영구 삭제 작업). */
     public static final String WITHDRAWN_USER_NAME = "탈퇴한 사용자";
@@ -35,7 +38,6 @@ public final class GroupDto {
         }
     }
 
-    /** 내 그룹 목록의 한 줄. {@code owner}는 내가 OWNER인지. */
     /** 내 그룹 정렬 (DESIGN_REVIEW 6.16) */
     @Schema(description = "RECENT: 최근 만든 순(기본) · NAME: 이름 순(영문 대소문자 무시, 같으면 만든 순)")
     public enum MyGroupSort implements CursorToken.Sort {
@@ -53,6 +55,7 @@ public final class GroupDto {
         }
     }
 
+    /** 내 그룹 목록의 한 줄. {@code owner}는 내가 OWNER인지. */
     public record SummaryRes(long id, String name, boolean owner) {
     }
 
