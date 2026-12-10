@@ -920,7 +920,7 @@
 | NTF-13a | I | alice가 carol을 초대한 뒤 dave에게 OWNER 양도 | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① dave(그때의 OWNER): `INVITATION_ACCEPTED` 1건 ② dave: `INVITATION_DECLINED` 1건. 둘 다 alice: 없음 |
 | NTF-14 | A | dave는 G 멤버(담당·인계 없음) | alice가 dave를 멤버 제거 / dave가 스스로 이탈(다른 픽스처) | 제거: dave `MEMBER_REMOVED` 1건, 문구에 G 이름, `target=null`. alice: 없음. 이탈: alice(그때의 OWNER) `MEMBER_LEFT` 1건, 문구에 dave 이름과 G 이름, `target={GROUP, G}`. dave와 다른 멤버: 없음 |
 | NTF-14a | I | NTF-14 제거 뒤 | ① alice가 G 이름 변경 뒤 dave 조회 ② alice가 G 삭제 뒤 dave 조회 | ① 새 G 이름(그룹 이름만, 다른 사람 이름 없음) ② 일반 문구 |
-| NTF-14b | I | carol은 G 멤버(담당·인계 없음) | carol이 탈퇴(그룹 이탈 경로) | alice: `MEMBER_LEFT` 0건(탈퇴는 이탈 알림 대상 아님) |
+| NTF-14b | I | carol은 G 멤버(담당·인계 없음) | carol이 탈퇴(그룹 이탈 경로) | alice: `MEMBER_LEFT` 1건, 문구에 "carol (탈퇴)님이"와 G 이름, `target={GROUP, G}` |
 | NTF-15 | A | alice가 S(담당자 bob) 삭제 요청 | ① bob 승인 ② (다른 픽스처) bob 거절 | ① alice: `SPACE_DELETION_APPROVED` 1건, 문구에 G 이름만 있고 S 이름은 응답 어디에도 없음, `target=null`. bob: 없음 ② alice: `SPACE_DELETION_REJECTED` 1건, 문구에 "bob님이"와 S 이름, `target={SPACE}`. bob: 없음 |
 | NTF-15a | I | bob이 S 삭제 요청 → alice 승인 | – | bob: `SPACE_DELETION_APPROVED` 1건(S 이름 없음, 스페이스가 삭제되었어도 일반 문구로 바뀌지 않음). bob은 그 뒤 S 담당이 아니지만 G 멤버라 G 이름은 보인다 |
 | NTF-15b | I | NTF-15a 뒤 | ① bob이 G에서 이탈 뒤 조회 ② (다른 픽스처) alice가 G 삭제 뒤 조회 ③ S의 보관 기간이 끝나 영구 삭제 작업 실행 | ①② 일반 문구, `target=null` ③ 그 알림 행 삭제(`space_id`로 정리) |
