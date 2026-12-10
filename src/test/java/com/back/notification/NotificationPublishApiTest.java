@@ -30,6 +30,10 @@ class NotificationPublishApiTest extends NotificationTestSupport {
     private static final String STARTED = "HANDOVER_STARTED";
     private static final String EXPIRING = "HANDOVER_EXPIRING";
     private static final String DELETION_EXPIRED = "SPACE_DELETION_EXPIRED";
+    private static final String MEMBER_LEFT = "MEMBER_LEFT";
+    private static final String GROUP_DELETED = "GROUP_DELETED";
+    private static final String INVITATION_CANCELLED = "INVITATION_CANCELLED";
+    private static final String DELETION_WITHDRAWN = "SPACE_DELETION_WITHDRAWN";
 
     // --- 초대·담당자 ---
 
@@ -49,13 +53,15 @@ class NotificationPublishApiTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-01a: 가입하지 않은 이메일 / 인증 대기 계정의 이메일로 초대하면 알림 0건, 초대는 201")
+    @DisplayName("NTF-01a: 가입하지 않은 이메일 / 인증 대기 계정의 이메일 / 운영자 계정 이메일로 초대하면 알림 0건, 초대는 201")
     void invitedWithoutActiveAccount() throws Exception {
         userRepository.saveAndFlush(User.pending(User.normalizeEmail("pending@example.com"),
                 passwordEncoder.encode(PASSWORD), "대기", null));
+        createOperator("op@example.com");
 
         invite(ALICE, g, "nobody@example.com");
         invite(ALICE, g, "pending@example.com");
+        invite(ALICE, g, "op@example.com");
 
         assertThat(allNotificationRows()).isZero();
     }
@@ -259,7 +265,7 @@ class NotificationPublishApiTest extends NotificationTestSupport {
         Map<String, Object> toAlice = only(ALICE, "SPACE_DELETION_REQUESTED");
         assertThat(message(toAlice)).contains("밥님이");
         assertTarget(toAlice, "SPACE", s);
-        assertThat(notificationRows(bob)).isOne();
+        assertThat(notificationRows(bob, "SPACE_DELETION_REQUESTED")).as("요청한 사람은 자기 요청 알림을 받지 않는다").isOne();
     }
 
     @Test
@@ -797,11 +803,22 @@ class NotificationPublishApiTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-14: 스스로 이탈하면 누구에게도 알림 0건")
+    @DisplayName("NTF-14: 스스로 이탈하면 그때의 OWNER alice에게 MEMBER_LEFT 1건(dave 이름과 G 이름, 이동 대상 G), 다른 사람은 없음")
     void leavingIsNotNotified() throws Exception {
         leaveOk(DAVE, g);
 
-        assertThat(allNotificationRows()).isZero();
+        Map<String, Object> n = only(ALICE, MEMBER_LEFT);
+        assertThat(message(n)).contains("데이브님이").contains("'G' 그룹");
+        assertTarget(n, "GROUP", g);
+        assertThat(allNotificationRows()).isOne();
+    }
+
+    @Test
+    @DisplayName("NTF-14b: 멤버 carol이 탈퇴해 그룹을 떠나면 MEMBER_LEFT 0건")
+    void withdrawalIsNotLeaving() throws Exception {
+        withdraw(CAROL).andExpect(status().is2xxSuccessful());
+
+        assertThat(notificationRows(alice, MEMBER_LEFT)).isZero();
     }
 
     @Test
@@ -901,6 +918,127 @@ class NotificationPublishApiTest extends NotificationTestSupport {
 
         assertThat(notificationRows(bob, "SPACE_DELETION_APPROVED")).isZero();
         assertThat(count("SELECT count(*) FROM space WHERE id = ?", s)).isZero();
+    }
+
+    // --- 그룹 삭제·초대 취소·삭제 요청 철회 ---
+
+    @Test
+    @DisplayName("NTF-17: G를 삭제하면 bob·carol·dave에게 GROUP_DELETED(G 이름, 대상 없음). alice 없음, 대기 중 초대의 erin과 무효가 된 삭제 요청에는 알림 없음")
+    void groupDeleted() throws Exception {
+        long erin = createUser(ERIN, "에린", null);
+        invite(ALICE, g, ERIN);
+        requestDeletionOk(ALICE, s);
+        clearNotifications();
+
+        deleteGroupOk(g, "G");
+
+        for (String email : List.of(BOB, CAROL, DAVE)) {
+            Map<String, Object> n = only(email, GROUP_DELETED);
+            assertThat(message(n)).contains("'G' 그룹");
+            assertNoTarget(n);
+        }
+        assertThat(notificationRows(alice)).isZero();
+        assertThat(notificationRows(erin)).isZero();
+        assertThat(allNotificationRows()).as("멤버 세 사람의 그룹 삭제 알림뿐").isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("NTF-17a ①: 그룹 삭제 알림은 G가 삭제되어도 G 이름을 보여 주고, bob의 다른 G 알림은 일반 문구")
+    void groupDeletedShowsGroupName() throws Exception {
+        insertNotification(bob, "OWNER_TRANSFERRED", alice, g, null, null, null, "GROUP", clock.instant());
+
+        deleteGroupOk(g, "G");
+
+        assertThat(message(only(BOB, GROUP_DELETED))).contains("'G' 그룹");
+        assertMasked(only(BOB, "OWNER_TRANSFERRED"));
+    }
+
+    @Test
+    @DisplayName("NTF-17a ②: G의 보관 기간이 끝나 영구 삭제되면 그룹 삭제 알림 행도 삭제된다")
+    void groupDeletedPurgedWithGroup() throws Exception {
+        deleteGroupOk(g, "G");
+        assertThat(notificationRows(bob, GROUP_DELETED)).as("전제: 그룹 삭제 알림이 있다").isOne();
+
+        clock.advance(RETENTION);
+        purgeService.purgeExpired();
+
+        assertThat(count("SELECT count(*) FROM notification WHERE type = ?", GROUP_DELETED)).isZero();
+    }
+
+    @Test
+    @DisplayName("NTF-18: erin 초대를 alice가 취소하면 erin에게 INVITATION_CANCELLED(G 이름, 대상 없음). alice 없음")
+    void invitationCancelled() throws Exception {
+        createUser(ERIN, "에린", null);
+        long invitation = invite(ALICE, g, ERIN);
+
+        cancelInvitation(g, invitation);
+
+        Map<String, Object> n = only(ERIN, INVITATION_CANCELLED);
+        assertThat(message(n)).contains("'G' 그룹");
+        assertNoTarget(n);
+        assertMasked(only(ERIN, INVITED));
+        assertThat(notificationRows(alice)).isZero();
+    }
+
+    @Test
+    @DisplayName("NTF-18a: 가입하지 않은 이메일 / 인증 대기 계정의 초대 취소, 다시 초대로 무효가 된 초대는 INVITATION_CANCELLED 0건")
+    void invitationCancelledWithoutNotification() throws Exception {
+        userRepository.saveAndFlush(User.pending(User.normalizeEmail("pending@example.com"),
+                passwordEncoder.encode(PASSWORD), "대기", null));
+        cancelInvitation(g, invite(ALICE, g, "nobody@example.com"));
+        cancelInvitation(g, invite(ALICE, g, "pending@example.com"));
+        assertThat(allNotificationRows()).isZero();
+
+        createUser(ERIN, "에린", null);
+        invite(ALICE, g, ERIN);
+        invite(ALICE, g, ERIN);
+
+        assertThat(types(ERIN)).containsExactly(INVITED, INVITED);
+    }
+
+    @Test
+    @DisplayName("NTF-18b: 초대 취소 알림은 바뀐 G 이름을 보여 주고, G가 삭제되면 일반 문구")
+    void invitationCancelledFollowsGroup() throws Exception {
+        createUser(ERIN, "에린", null);
+        cancelInvitation(g, invite(ALICE, g, ERIN));
+
+        renameGroup(g, "NewG");
+        assertThat(message(only(ERIN, INVITATION_CANCELLED))).contains("'NewG' 그룹");
+
+        deleteGroupOk(g, "NewG");
+        assertMasked(only(ERIN, INVITATION_CANCELLED));
+    }
+
+    @Test
+    @DisplayName("NTF-19: 삭제 요청을 철회하면 상대에게 SPACE_DELETION_WITHDRAWN(요청한 사람 이름과 S 이름, 이동 대상 S). 철회한 사람은 없음")
+    void deletionWithdrawn() throws Exception {
+        requestDeletionOk(ALICE, s);
+        withdrawDeletion(ALICE, s);
+
+        Map<String, Object> toBob = only(BOB, DELETION_WITHDRAWN);
+        assertThat(message(toBob)).contains("앨리스님이").contains("'S' 스페이스");
+        assertTarget(toBob, "SPACE", s);
+        assertThat(notificationRows(alice)).isZero();
+
+        requestDeletionOk(BOB, s);
+        withdrawDeletion(BOB, s);
+
+        Map<String, Object> toAlice = only(ALICE, DELETION_WITHDRAWN);
+        assertThat(message(toAlice)).contains("밥님이");
+        assertThat(notificationRows(bob, DELETION_WITHDRAWN)).as("①의 1건만").isOne();
+    }
+
+    private void cancelInvitation(long groupId, long invitationId) throws Exception {
+        delete("/api/v1/groups/" + groupId + "/invitations/" + invitationId, ALICE).andExpect(status().isNoContent());
+    }
+
+    private void withdrawDeletion(String email, long spaceId) throws Exception {
+        delete("/api/v1/spaces/" + spaceId + "/deletion-request", email).andExpect(status().isNoContent());
+    }
+
+    private void createOperator(String email) {
+        long id = createUser(email, "운영", null);
+        jdbcTemplate.update("UPDATE users SET role = 'OPERATOR' WHERE id = ?", id);
     }
 
     private void approvedRequestOfBob() throws Exception {

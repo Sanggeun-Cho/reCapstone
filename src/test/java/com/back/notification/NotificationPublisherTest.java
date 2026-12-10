@@ -37,7 +37,7 @@ class NotificationPublisherTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-61: 탈퇴한 이용자 / 인증 대기 이용자를 받는 사람으로 발행하면 행 0건(예외 아님)")
+    @DisplayName("NTF-61: 탈퇴한 이용자 / 인증 대기 이용자 / 운영자를 받는 사람으로 발행하면 행 0건(예외 아님)")
     void inactiveRecipients() throws Exception {
         withdraw(MALLORY).andExpect(status().is2xxSuccessful());
         long pending = userRepository.saveAndFlush(User.pending(User.normalizeEmail("pending@example.com"),
@@ -45,6 +45,9 @@ class NotificationPublisherTest extends NotificationTestSupport {
 
         publishInTransaction(assignedTo(mallory, alice));
         publishInTransaction(assignedTo(pending, alice));
+        long operator = createUser("op@example.com", "운영", null);
+        jdbcTemplate.update("UPDATE users SET role = 'OPERATOR' WHERE id = ?", operator);
+        publishInTransaction(assignedTo(operator, alice));
 
         assertThat(allNotificationRows()).isZero();
     }

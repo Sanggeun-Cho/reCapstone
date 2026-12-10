@@ -216,7 +216,7 @@ class NotificationApiTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-24 ②: G가 삭제되면 G·S 관련 알림 모두 일반 문구와 대상 없음")
+    @DisplayName("NTF-24 ②: G가 삭제되면 G·S 관련 알림 모두 일반 문구와 대상 없음. 이때 생긴 그룹 삭제 알림만 G 이름(대상 없음)")
     void maskedAfterGroupDeletion() throws Exception {
         endedHandoverForCarol();
         insertFor(bob, "ASSIGNED");
@@ -225,7 +225,12 @@ class NotificationApiTest extends NotificationTestSupport {
         deleteGroupOk(g, "G");
 
         for (String email : List.of(BOB, CAROL, DAVE)) {
-            assertThat(notifications(email)).isNotEmpty().allSatisfy(NotificationTestSupport::assertMasked);
+            List<Map<String, Object>> all = notifications(email);
+            assertThat(all).filteredOn(n -> !"GROUP_DELETED".equals(n.get("type")))
+                    .isNotEmpty().allSatisfy(NotificationTestSupport::assertMasked);
+            Map<String, Object> deleted = only(email, "GROUP_DELETED");
+            assertThat(message(deleted)).contains("'G' 그룹");
+            assertNoTarget(deleted);
         }
     }
 
