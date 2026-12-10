@@ -35,7 +35,7 @@
 | **S4 인수인계서** | 문서 작성·수정, 모듈 스키마, 파일 첨부 | ✅ D-5 문서 단위·모듈(10종)·고정, ✅ D-4 첨부·제외·누락 파일, ✅ "인계 후 연락처" 모듈 없음, ✅ PDF·시스템 폴더 없음 | 정책 확정 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) | DOC-*, MOD-*, VAL-*, ATT-*, EXC-*, CHK-*, CL-*, IMP-*, DEL-*, FRZ-*, SNAP-*, TXT-*, EVT-*, CONC-*, AUTHZ 인수인계서 행 |
 | **S5 인계 절차** | 시작, 잠금, 서명, 거부, 완료, 스냅샷 | ✅ D-3(6.2, 6.12), ✅ 서명 시 본인 재확인(S1), ✅ 스냅샷·PDF 제외(S4), ✅ 인수자 수락 없음, ✅ 관리자 = 서명 차례의 OWNER, ✅ 기한 14일, ✅ 인계 기록 조회 | 정책 확정 (#18) | HO-*, EXP-*, HIS-*, AUTHZ 인계 기록 행 |
 | **S6 챗봇** | 임베딩 파이프라인, 질문·답변, 기록, 스페이스 격리 | ✅ D-7 지식 범위·대화 기록·동기화(아웃박스), ✅ LLM: 로컬 Ollama + OpenAI 호환, ✅ 질문 권한(담당자), ✅ 대화 기록 리셋·90일 보관 | 정책 확정 (#22) | CHAT-*, CTX-*, SRC-*, KNW-*, JOB-*, RCN-*, HIST-*, RST-*, PRG-*, PRM-*, LLM-*, AUTHZ 챗봇 행 |
-| **S7 목록·알림** | 대시보드, 내 서명 차례, 알림 | D-12 페이징(S0에서 결정), 알림 수단 | 논의 대기 | SPC-04~07, 신규 |
+| **S7 목록·알림** | S7-a 목록(대시보드·프로필 내 스페이스, 내 서명 차례), S7-b 알림 | ✅ D-12 페이징(S0), ✅ 목록 대상·페이징(6.14), 알림 수단(S7-b) | S7-a 정책 확정 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 논의 | SPC-04~07, TURN-*, 알림(S7-b) |
 | **S8 운영자** | 개발자가 아닌 운영자 기능 (예: 삭제한 그룹·스페이스 복구. OWNER가 탈퇴한 보관 그룹은 복구를 막는다, 정책 2.6 제5항), 보관 중인 챗봇 대화 기록 열람(부정 이용 확인) | D-8 나머지: 운영자 범위와 권한 | 논의 대기 | 신규 |
 
 ## 3. 범위에서 제외
@@ -53,5 +53,5 @@
 | 인수인계서 PDF | S4 결정 (정책 9.5) | 베타에서 뺐다. 필요해지면 고정 문서·인계 스냅샷으로 서버에서 만든다 |
 
 ## 4. 현재 위치
-- 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). **S8 운영자**는 범위만 확정([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), S7 목록·알림은 보류
-- 구현: S4 인수인계서 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)), S5 인계 절차 ([#18](https://github.com/Sanggeun-Cho/reCapstone/issues/18)) 완료 → **S6 챗봇** ([#22](https://github.com/Sanggeun-Cho/reCapstone/issues/22))
+- 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). **S8 운영자**는 범위만 확정([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), S7-a 이슈 발행([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 알림 논의
+- 구현: S6 챗봇 ([#22](https://github.com/Sanggeun-Cho/reCapstone/issues/22)) 완료 → **S7-a 목록** ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36))

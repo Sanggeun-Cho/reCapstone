@@ -183,10 +183,16 @@
 | SPC-01 | A | – | alice가 스페이스 생성 `{name}` | 201. 담당자 없음. `spaceCode` 없음 (⚠️ as-is: 서버가 UUID `spaceCode` 발급) |
 | SPC-02 | I | 진행 중 인계 있음 | 스페이스 이름 변경, 삭제 요청 | 409 `HANDOVER_IN_PROGRESS` (S5) (⚠️ as-is 400) |
 | SPC-03 | I | – | 스페이스 삭제 완료 | 스페이스 행에만 `deleted_at`. 하위 자료는 스페이스 상태로 판정 (SDEL, PURGE) |
-| SPC-04 | A | bob | 대시보드 내 스페이스 (page) | 본인이 참여한 스페이스(담당자이거나 진행 중 인계의 인수자), 페이지당 7개, `{callPage,totalPage,listCount,list}` (S7) |
-| SPC-05 | U | listCount=0 | 페이지 응답 | totalPage=1, callPage=1 (S7) |
-| SPC-06 | U | callPage > totalPage | 페이지 응답 | callPage=totalPage로 보정 (S7) |
-| SPC-07 | A | bob | 프로필 내 스페이스 (cursor) | 본인이 참여한 스페이스 (S7) |
+| SPC-04 | A | bob이 S·S2 담당자, bob→carol 인계가 S에서 진행 중(`ASSIGNOR_TURN`) | bob / carol이 대시보드 내 스페이스 조회(`page` 생략) | 200, `page=1`. bob: S2, S 순서(id 내림차순), 둘 다 `myRole=ASSIGNEE`, S의 `ongoingHandover`={id, `ASSIGNOR_TURN`, 시작+14일}, S2는 null. carol: S 하나, `myRole=RECEIVER`, `assignee`=bob, `group`={G id, 이름}. 응답은 `{content, page=1, size=7, totalElements, totalPages=1}` |
+| SPC-04a | I | 위와 같음. 그 밖에 bob이 담당자인 S3이 있는 그룹 G2를 alice가 삭제함(보관 중), bob이 담당자인 스페이스 S4가 삭제 완료됨 | alice / dave / mallory / bob이 대시보드 조회 | alice·dave·mallory: 빈 목록(OWNER라는 이유만으로는 들어가지 않음, 정책 4.3 제6항). bob: S3·S4 없음(정책 4.3 제4항) |
+| SPC-04b | I | S의 bob→carol 인계 | ① 기한 1초 전 ② 기한 정각(정리 작업 전) ③ 거부로 취소 ④ 완료 ⑤ alice가 dave로 긴급 재지정 ⑥ alice가 대상 없이(공석) 긴급 재지정 — 각각 뒤 bob·carol·dave가 대시보드 조회 | ① carol: S(`RECEIVER`), bob: S의 `ongoingHandover` 있음 ② ③ carol: S 없음, bob: S 있고 `ongoingHandover`=null ④ carol: S가 `myRole=ASSIGNEE`, bob: S 없음 ⑤ bob·carol: S 없음, dave: S(`ASSIGNEE`, `ongoingHandover`=null) ⑥ bob·carol·dave 모두 S 없음 |
+| SPC-04c | A | bob이 담당자인 스페이스 8개 | bob이 `page=1`, `page=2` 조회 | 7개(id 내림차순) / 1개. 둘 다 `totalElements=8`, `totalPages=2`, `size=7`. `size=100`을 붙여도 7개(크기 고정) |
+| SPC-05 | A | dave(관계된 스페이스 없음) | 대시보드 조회 | 200, `content=[]`, `totalElements=0`, `totalPages=0`, `page=1` (⚠️ as-is: totalPage=1) |
+| SPC-06 | A | bob 스페이스 8개(2페이지) | `page=3` | 200, `content=[]`, `page=3`, `totalPages=2` (범위 밖 페이지를 보정하지 않음, ⚠️ as-is: callPage=totalPage로 보정) |
+| SPC-07 | A | bob이 S·S2·S3 담당자, bob→carol 인계가 S에서 진행 중 | bob이 프로필 내 스페이스 `size=2` → 받은 `nextCursor`로 다시 조회. carol이 `size` 생략으로 조회 | bob: 첫 응답 S3, S2와 `nextCursor`=S2 id, 두 번째 응답 S와 `nextCursor=null`(S의 `ongoingHandover` 있음). carol: S 하나(`myRole=RECEIVER`), `nextCursor=null`. 항목 형식은 SPC-04와 같다 |
+| SPC-07a | A | – | anon이 내 스페이스 두 목록 조회 / 대시보드 `page=0`·`page=-1`·`page=abc` / 프로필 `size=0`·`size=101`·`size=abc`·`cursor=abc` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
+| SPC-07b | A | bob이 담당자인 스페이스 3개 | 프로필 `size=1` / `size=100` | 1개와 `nextCursor` / 3개와 `nextCursor=null` (경계값 허용) |
+| SPC-07c | I | bob의 내 스페이스 1개 / 30개(DB에 직접 넣어도 됨, 그중 진행 중 인계 있는 것 포함) | 대시보드(`page=1`)와 프로필(`size=50`) 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 1개일 때와 30개일 때 같음. 응답 건수는 대시보드 1 → 7, 프로필 1 → 30 (NFR-04) |
 | SPC-08 | A | alice | 그룹 관리 화면의 스페이스 목록 (G, page) | G의 삭제되지 않은 모든 스페이스. 스페이스명, 담당자명(미배정이면 null), 진행 중 인계 id(LIST-01에서 확인), 대기 중 삭제 요청 여부 |
 | SPC-09 | A | dave (G 멤버) | G의 스페이스 목록 / S 상세 조회 | 403 / 404 (스페이스의 존재를 드러내지 않음) |
 | SPC-10 | I | S2 담당자 없음 | alice가 S2의 첫 담당자로 carol 지정 | S2.assignee=carol. `AssignmentChange(INITIAL)` 기록, 인계 프로세스 없음 |
@@ -366,7 +372,22 @@
 |---|---|---|---|---|
 | LIST-01 | I | S 진행 중, S2 없음, S3 만료됨(정리 전) | alice가 그룹 스페이스 목록 조회 | S만 `ongoingHandoverId` 있음, S2·S3은 null |
 | LIST-02 | I | 진행 중 인계가 있는 스페이스 1개 / 30개 | 목록 조회의 SQL 실행 수 | 같음. 기존 NFR-04 테스트 통과 |
-| LIST-03 | I | 진행 중 | carol이 스페이스 S 상세 조회 (내 스페이스 목록 API는 S7) | 200 (정책 4.3 제1항) |
+| LIST-03 | I | 진행 중 | carol이 스페이스 S 상세 조회 | 200 (정책 4.3 제1항). 내 스페이스 목록에서도 carol에게 S가 보인다(SPC-04) |
+
+### 4.8 내 서명 차례 (TURN)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| TURN-01 | A | bob→carol 인계 시작(`ASSIGNOR_TURN`) | bob / carol / alice / dave / mallory가 내 서명 차례 조회(`size` 생략) | bob: 1건 `{handoverId, status=ASSIGNOR_TURN, space={S id, 이름}, group={G id, 이름}, assignor=bob, receiver=carol, startedAt, expiresAt=시작+14일}`, `nextCursor=null`. 나머지: 빈 목록 |
+| TURN-02 | I | TURN-01 뒤 bob 서명 | bob / carol / alice 조회 | carol만 1건(`RECEIVER_TURN`), bob·alice 빈 목록 |
+| TURN-03 | I | carol까지 서명 | alice / bob / carol 조회 | alice만 1건(`ADMIN_TURN`) |
+| TURN-04 | I | `ADMIN_TURN`에서 alice가 dave에게 OWNER 양도 | alice / dave 조회 | alice 빈 목록, dave 1건(정책 5.3 제6항: 그때의 OWNER) |
+| TURN-05 | I | alice가 스페이스 S5의 담당자이자 OWNER. alice→carol 인계 시작 | alice 조회 → alice 서명 → alice·carol 조회 → carol 서명 → alice 조회 | `ASSIGNOR_TURN` 1건 → alice 빈 목록, carol `RECEIVER_TURN` 1건 → alice `ADMIN_TURN` 1건 (같은 인계가 한 번에 한 번만 나온다) |
+| TURN-05a | I | bob→alice(OWNER가 인수자) 인계에서 bob 서명 | alice 조회 → alice 서명 → alice 조회 | `RECEIVER_TURN` 1건 → `ADMIN_TURN` 1건 (정책 5.3 제3항: 겸해도 단계마다 따로) |
+| TURN-06 | I | bob→carol 인계, carol 차례(`RECEIVER_TURN`) | ① 기한 1초 전 ② 기한 정각(정리 작업 전) ③ carol이 거부 ④ alice가 dave로 긴급 재지정 ⑤ 서명을 마쳐 완료 — 각각 뒤 carol(⑤는 alice) 조회 | ① 1건 ②~⑤ 빈 목록 |
+| TURN-07 | A | alice에게 단계가 다른 차례 세 개: ① S의 bob→carol이 `ADMIN_TURN` ② S2의 bob→alice가 `RECEIVER_TURN` ③ S5의 alice→dave가 `ASSIGNOR_TURN`. ①②③ 순서로 시작 | alice가 `size=2` → `nextCursor`로 다시 조회 | 첫 응답 ①, ②(인계 id 오름차순, 중복 없음)와 `nextCursor`=② id. 두 번째 응답 ③과 `nextCursor=null` |
+| TURN-08 | A | carol이 G의 S(bob→carol)와 G2의 T(erin→carol) 두 인계의 인수자, 둘 다 `RECEIVER_TURN` | carol 조회 | 2건. 각 항목의 `group`이 G / G2 (여러 그룹을 함께 보여 준다) |
+| TURN-09 | A | – | anon 조회 / `size=0`·`size=101`·`size=abc`·`cursor=abc` / 차례 3건에서 `size=1`·`size=100` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 1건과 `nextCursor`, 3건과 `nextCursor=null` |
+| TURN-10 | I | alice 차례인 인계 1건 / 30건(DB에 직접 넣어도 됨, 세 단계 섞음) | `size=50` 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 같음. 응답 건수 1 → 30 (NFR-04) |
 
 ### 상태 전이 단위
 | ID | 레벨 | 행위 | 기대 결과 |
