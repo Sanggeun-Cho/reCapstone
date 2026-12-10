@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 인계 기록 조회 (정책 5.6). 그 스페이스를 볼 수 있는 사람(OWNER, 담당자, 진행 중인 인계의 인수자)이 본다.
  * 이전 담당자와 취소된 인계의 인수자는 스페이스를 볼 수 없으므로 404다. 권한 검사를 조회보다 먼저 한다.
+ * 내 서명 차례는 요청한 본인 것만 읽으므로 스페이스 권한 검사 없이 SQL 조건(당사자·지금 OWNER)으로 범위를 정한다.
  */
 @Service
 @RequiredArgsConstructor

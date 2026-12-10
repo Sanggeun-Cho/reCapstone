@@ -3,7 +3,7 @@ package com.back.handover.application;
 import com.back.common.api.PageDto;
 import com.back.handover.api.HandoverDto;
 
-/** 인계 기록 조회 (정책 5.6). 그 스페이스를 볼 수 있는 사람이 본다. */
+/** 인계 기록 조회 (정책 5.6, 그 스페이스를 볼 수 있는 사람)와 내 서명 차례 조회 (정책 5.3 제8항, 로그인한 본인 것만). */
 public interface HandoverQueryService {
 
     int MAX_PAGE_SIZE = 100;
