@@ -872,7 +872,7 @@
 | NTF-24c | I | dave가 S2 담당자로 `ASSIGNED`를 받은 뒤 긴급 재지정으로 해제되고 G에서 이탈. 그 뒤 alice가 S2·G 이름 변경 | dave 조회 | dave의 G 관련 알림 모두 일반 문구, `target=null`. 새 이름·옛 이름 모두 응답에 없음(정책 4.3 제3항, 7.7 제2항) |
 | NTF-24d | I | carol이 G 초대로 `INVITED`를 받음 | ① 초대 대기 중 조회 ② carol이 거절 / alice가 취소 / 7일 지남 뒤 조회 ③ (다른 픽스처) carol이 수락 뒤 조회 | ① G 이름, `target={INVITATION}` ② 일반 문구, `target=null` ③ G 멤버이므로 G 이름과 `target={INVITATION}` 그대로 |
 | NTF-25 | I | bob이 삭제 요청해 alice가 `SPACE_DELETION_REQUESTED`를 받음, 그 뒤 bob이 인계로 담당에서 벗어나 G에서 탈퇴 | alice 조회 | 문구가 "bob (탈퇴)님이 …" |
-| NTF-25a | I | alice가 `HANDOVER_STARTED`(bob → carol)와 `HANDOVER_COMPLETED`(carol 담당)를 받음, 그 뒤 bob이 탈퇴 | alice 조회 | 시작 알림 문구가 "bob (탈퇴) → carol" |
+| NTF-25a | I | bob → carol 인계가 완료되어 alice가 `HANDOVER_STARTED`(bob → carol)를 받음(완료 알림은 인계자·인수자만 받는다, NTF-08), 그 뒤 bob이 탈퇴 | alice 조회 | 시작 알림 문구가 "bob (탈퇴) → carol" |
 | NTF-26 | I | carol 알림 1건 / 30건(DB에 직접 넣어도 됨, 종류 섞음, 삭제된 대상 포함) | `size=50` 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 같음. 응답 건수 1 → 30 (NFR-04). 안 읽은 수는 SQL 1회 |
 | NTF-27 | A | (#38 머지 뒤) 2단계 인증을 마친 운영자 세션 | 알림 네 경로와 `PUT /users/me/notification-settings` 호출 | 403 `OPERATOR_NOT_ALLOWED` |
 
