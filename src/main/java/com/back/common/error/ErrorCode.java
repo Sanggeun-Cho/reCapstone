@@ -91,7 +91,10 @@ public enum ErrorCode {
     CHAT_MODEL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "챗봇이 지금 응답할 수 없습니다. 잠시 뒤 다시 질문해 주세요."),
     CHAT_MODEL_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "답변을 만드는 데 시간이 너무 오래 걸렸습니다. 질문을 짧게 나눠 다시 해 주세요."),
     /** 다시 시도할 시각을 알면 "약 N초 뒤"로 바꿔 쓴다 ({@code Retry-After}, 정책 6.5) */
-    CHAT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "질문이 많아 잠시 기다려야 합니다. 잠시 뒤 다시 질문해 주세요.");
+    CHAT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "질문이 많아 잠시 기다려야 합니다. 잠시 뒤 다시 질문해 주세요."),
+
+    // 알림 (정책 제11장)
+    NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다. 알림 목록을 새로 고친 뒤 다시 시도해 주세요.");
 
     /**
      * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.

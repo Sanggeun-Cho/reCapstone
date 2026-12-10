@@ -71,6 +71,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public void changeNotificationSettings(long userId, UserDto.NotificationSettingsReq req) {
+        getUser(userId).changeNotificationMail(req.mailEnabled());
+    }
+
+    @Override
+    @Transactional
     public void changePassword(long userId, UserDto.ChangePasswordReq req, String currentSessionId) {
         loginAttempts.assertNotLocked(userId);
         User user = getUser(userId);

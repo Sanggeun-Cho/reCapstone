@@ -57,6 +57,16 @@ public class UserController {
         return userService.updateMe(user.userId(), req);
     }
 
+    @Operation(summary = "알림 메일 설정",
+            description = "호출: 로그인한 이용자 · 서명 차례·인계 만료 임박 메일을 켜고 끈다(기본 켜짐). 끄면 서비스 화면의 알림만 받는다 · "
+                    + "인증·비밀번호 재설정·초대 메일은 이 설정과 관계없다 · 정책 11.3 제2항")
+    @PutMapping("/me/notification-settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeNotificationSettings(@AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody UserDto.NotificationSettingsReq req) {
+        userService.changeNotificationSettings(user.userId(), req);
+    }
+
     @Operation(summary = "비밀번호 변경", description = "호출: 로그인한 이용자 · 현재 비밀번호 확인 필요. 현재 기기를 뺀 세션을 종료한다 · 정책 7.6")
     @ApiErrors({ErrorCode.CURRENT_PASSWORD_MISMATCH, ErrorCode.ACCOUNT_LOCKED})
     @PutMapping("/me/password")

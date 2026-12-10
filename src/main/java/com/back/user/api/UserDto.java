@@ -35,12 +35,17 @@ public final class UserDto {
     }
 
     public record DetailRes(
-            long id, String email, String name, String workPhone, boolean twoFactorEnabled, Instant createdAt) {
+            long id, String email, String name, String workPhone, boolean twoFactorEnabled,
+            boolean notificationMailEnabled, Instant createdAt) {
 
         public static DetailRes from(User user) {
             return new DetailRes(user.getId(), user.getEmail(), user.getName(), user.getWorkPhone(),
-                    user.isTwoFactorEnabled(), user.getCreatedAt());
+                    user.isTwoFactorEnabled(), user.isNotificationMailEnabled(), user.getCreatedAt());
         }
+    }
+
+    /** 알림 메일을 켜고 끈다. 끄면 서비스 화면의 알림만 받는다 (정책 11.3 제2항) */
+    public record NotificationSettingsReq(@NotNull Boolean mailEnabled) {
     }
 
     /** 이름과 업무용 전화번호를 통째로 바꾼다. {@code workPhone}이 null이면 지운다. 이메일은 바꿀 수 없다. */

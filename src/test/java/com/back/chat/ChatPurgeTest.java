@@ -10,6 +10,7 @@ import com.back.file.application.StorageDeletionService;
 import com.back.group.GroupProperties;
 import com.back.group.api.GroupDto;
 import com.back.group.application.PurgeServiceImpl;
+import com.back.notification.application.NotificationPurge;
 import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceDeletionService;
 import com.back.support.ChatTestSupport;
@@ -45,6 +46,9 @@ class ChatPurgeTest extends ChatTestSupport {
 
     @Autowired
     ChatQueryMapper chatQueryMapper;
+
+    @Autowired
+    NotificationPurge notificationPurge;
 
     @Test
     @DisplayName("PRG-01: 삭제 후 30일 지난 스페이스의 청크·할 일·기록(리셋된 것 포함)은 0행, 다른 스페이스 행은 그대로")
@@ -107,7 +111,7 @@ class ChatPurgeTest extends ChatTestSupport {
             }
         };
         PurgeServiceImpl purge = new PurgeServiceImpl(em, groupProperties, clock, storageDeletionService,
-                withoutChunks);
+                withoutChunks, notificationPurge);
 
         assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> purge.purgeExpired()))
                 .rootCause().hasMessageContaining("knowledge_chunk");

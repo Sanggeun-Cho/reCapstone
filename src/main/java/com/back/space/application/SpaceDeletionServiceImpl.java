@@ -12,11 +12,14 @@ import com.back.space.application.SpaceAccessPolicy.Target;
 import com.back.space.domain.Space;
 import com.back.space.domain.SpaceDeletionRequest;
 import com.back.space.domain.SpaceDeletionRequestRepository;
+import com.back.space.event.SpaceEvents;
 import com.back.user.domain.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +34,7 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
     private final HandoverStatus handoverStatus;
     private final ReauthService reauthService;
     private final GroupProperties properties;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Override
@@ -42,7 +46,7 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
             throw new BusinessException(ErrorCode.HANDOVER_IN_PROGRESS);
         }
         Instant now = clock.instant();
-        if (findPending(spaceId, now).isPresent()) {
+        if (findPending(target, now).isPresent()) {
             throw new BusinessException(ErrorCode.DELETION_REQUEST_EXISTS);
         }
         reauthService.verify(userId, req.reauth());
@@ -56,6 +60,9 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
         }
         SpaceDeletionRequest request = requestRepository.save(
                 SpaceDeletionRequest.pending(spaceId, userId, now.plus(properties.deletionRequestTtl())));
+        // 혼자가 아니면 상대가 있다: 요청자가 OWNER면 담당자, 담당자면 OWNER
+        eventPublisher.publishEvent(new SpaceEvents.DeletionRequested(spaceId, space.getGroupId(), userId,
+                counterpart(userId, target)));
         return new SpaceDto.DeletionResultRes(false, toRes(request));
     }
 
@@ -73,28 +80,32 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
     public void approve(long userId, long spaceId, SpaceDto.DeletionReq req) {
         Target target = accessPolicy.checkAndLock(userId, spaceId, Action.DELETE_REQUEST);
         Instant now = clock.instant();
-        SpaceDeletionRequest request = requirePendingOfCounterpart(userId, spaceId, now);
+        SpaceDeletionRequest request = requirePendingOfCounterpart(userId, target, now);
         reauthService.verify(userId, req.reauth());
         request.approve(userId, now);
         target.space().delete(now);
+        eventPublisher.publishEvent(new SpaceEvents.DeletionApproved(spaceId, target.space().getGroupId(),
+                request.getRequesterId(), userId));
     }
 
     @Override
     @Transactional
     public void reject(long userId, long spaceId, SpaceDto.RejectReq req) {
-        accessPolicy.checkAndLock(userId, spaceId, Action.DELETE_REQUEST);
+        Target target = accessPolicy.checkAndLock(userId, spaceId, Action.DELETE_REQUEST);
         Instant now = clock.instant();
-        SpaceDeletionRequest request = requirePendingOfCounterpart(userId, spaceId, now);
+        SpaceDeletionRequest request = requirePendingOfCounterpart(userId, target, now);
         String reason = req == null || req.reason() == null || req.reason().isBlank() ? null : req.reason().strip();
         request.reject(userId, reason, now);
+        eventPublisher.publishEvent(new SpaceEvents.DeletionRejected(spaceId, target.space().getGroupId(),
+                request.getRequesterId(), userId));
     }
 
     @Override
     @Transactional
     public void withdraw(long userId, long spaceId) {
-        accessPolicy.checkAndLock(userId, spaceId, Action.DELETE_REQUEST);
+        Target target = accessPolicy.checkAndLock(userId, spaceId, Action.DELETE_REQUEST);
         Instant now = clock.instant();
-        SpaceDeletionRequest request = findPending(spaceId, now)
+        SpaceDeletionRequest request = findPending(target, now)
                 .orElseThrow(() -> new BusinessException(ErrorCode.DELETION_REQUEST_NOT_PENDING));
         if (!request.isRequestedBy(userId)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
@@ -103,8 +114,8 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
     }
 
     /** 승인·거절은 요청한 사람의 상대방만 한다. */
-    private SpaceDeletionRequest requirePendingOfCounterpart(long userId, long spaceId, Instant now) {
-        SpaceDeletionRequest request = findPending(spaceId, now)
+    private SpaceDeletionRequest requirePendingOfCounterpart(long userId, Target target, Instant now) {
+        SpaceDeletionRequest request = findPending(target, now)
                 .orElseThrow(() -> new BusinessException(ErrorCode.DELETION_REQUEST_NOT_PENDING));
         if (request.isRequestedBy(userId)) {
             throw new BusinessException(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
@@ -114,18 +125,29 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
 
     /**
      * 기한 안의 대기 요청. 기한이 지난 대기 요청은 만료 처리해 새 요청이 들어올 수 있게 한다 (부분 유니크).
-     * 만료 처리는 쓰기 트랜잭션에서만 반영된다.
+     * 만료 처리와 그 알림은 쓰기 트랜잭션에서만 반영된다. 승인·거절·철회는 이어서 실패하므로 커밋되는 것은 요청 경로뿐이다.
      */
-    private Optional<SpaceDeletionRequest> findPending(long spaceId, Instant now) {
+    private Optional<SpaceDeletionRequest> findPending(Target target, Instant now) {
+        long spaceId = target.space().getId();
         return requestRepository.findBySpaceIdAndStatus(spaceId, SpaceDeletionRequest.Status.PENDING)
                 .filter(request -> {
                     if (request.isPending(now)) {
                         return true;
                     }
-                    request.expire();
-                    requestRepository.flush();
+                    if (request.expire(now)) {
+                        requestRepository.flush();
+                        eventPublisher.publishEvent(new SpaceEvents.DeletionExpired(spaceId,
+                                target.space().getGroupId(), request.getRequesterId(),
+                                counterpart(request.getRequesterId(), target)));
+                    }
                     return false;
                 });
+    }
+
+    /** 삭제에 동의할 상대: 요청자가 OWNER면 담당자(없으면 null), 담당자면 OWNER (정책 3.4) */
+    static @Nullable Long counterpart(long requesterId, Target target) {
+        long ownerId = target.group().getOwnerId();
+        return requesterId == ownerId ? target.space().getAssigneeId() : Long.valueOf(ownerId);
     }
 
     private SpaceDto.DeletionRequestRes toRes(SpaceDeletionRequest request) {

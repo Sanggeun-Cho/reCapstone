@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,8 @@ import org.springframework.stereotype.Component;
  * 탈퇴자가 멤버나 담당자로 다시 나오지 않는다 (정책 2.6 제4항).
  * 단, 보관 중인 그룹의 OWNER인 경우는 OWNER 복합 FK 때문에 그 그룹의 멤버 행을 그대로 둔다.
  * 그 그룹은 복구하지 않으므로(정책 2.6 제5항) 남은 행은 영구 삭제 때 함께 지워진다.
+ * <p>
+ * 알림 정리(NotificationWithdrawalListener)보다 먼저 돈다. 이탈 중 생긴 탈퇴자의 취소 알림까지 지우기 위해서다.
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +32,7 @@ public class GroupWithdrawalListener {
     private final Clock clock;
 
     @EventListener
+    @Order(0)
     public void on(UserEvents.Withdrawn event) {
         long userId = event.userId();
         Instant now = clock.instant();

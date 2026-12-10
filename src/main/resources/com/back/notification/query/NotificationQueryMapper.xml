@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.back.notification.query.NotificationQueryMapper">
+
+    <!--
+        가림 (정책 4.3 제5항, 이슈 #39 "볼 수 없게 된 대상"):
+        ① 대상 그룹이 삭제됨 ② 대상 스페이스가 삭제됨(SPACE_DELETION_APPROVED는 스페이스 삭제가 내용이라 제외)
+        ③ 받는 사람이 지금 그 그룹의 멤버가 아님. 예외: MEMBER_REMOVED(그룹이 살아 있는 동안), INVITED(초대가 대기 중인 동안)
+    -->
+    <select id="findPage" resultType="com.back.notification.query.NotificationQueryMapper$Row">
+        SELECT n.id, n.type, n.target_type, n.group_id, n.space_id, n.handover_id, n.invitation_id,
+               n.read_at IS NOT NULL AS read, n.created_at,
+               CASE
+                   WHEN n.group_id IS NOT NULL AND g.deleted_at IS NOT NULL THEN TRUE
+                   WHEN n.space_id IS NOT NULL AND s.deleted_at IS NOT NULL
+                       AND n.type &lt;&gt; 'SPACE_DELETION_APPROVED' THEN TRUE
+                   WHEN n.type = 'MEMBER_REMOVED' THEN FALSE
+                   WHEN n.type = 'INVITED' AND i.status = 'PENDING' AND i.expires_at &gt; #{now} THEN FALSE
+                   WHEN n.group_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM group_member m
+                                                               WHERE m.group_id = n.group_id
+                                                                 AND m.user_id = n.recipient_id) THEN TRUE
+                   ELSE FALSE
+               END AS masked,
+               g.name AS group_name, s.name AS space_name,
+               a.name AS actor_name, a.deleted_at IS NOT NULL AS actor_withdrawn,
+               ha.name AS assignor_name, ha.deleted_at IS NOT NULL AS assignor_withdrawn,
+               hr.name AS receiver_name, hr.deleted_at IS NOT NULL AS receiver_withdrawn,
+               h.expires_at, h.cancel_reason,
+               i.email AS invitation_email
+        FROM notification n
+                 LEFT JOIN groups g ON g.id = n.group_id
+                 LEFT JOIN space s ON s.id = n.space_id
+                 LEFT JOIN users a ON a.id = n.actor_id
+                 LEFT JOIN handover h ON h.id = n.handover_id
+                 LEFT JOIN users ha ON ha.id = h.assignor_id
+                 LEFT JOIN users hr ON hr.id = h.receiver_id
+                 LEFT JOIN invitation i ON i.id = n.invitation_id
+        WHERE n.recipient_id = #{recipientId}
+        <if test="cursor != null">
+            AND n.id &lt; #{cursor}
+        </if>
+        ORDER BY n.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT count(*) FROM notification WHERE recipient_id = #{recipientId} AND read_at IS NULL
+    </select>
+</mapper>

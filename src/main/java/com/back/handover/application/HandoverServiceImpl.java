@@ -16,6 +16,7 @@ import com.back.handover.domain.FrozenReason;
 import com.back.handover.domain.Handover;
 import com.back.handover.domain.HandoverDocumentRepository;
 import com.back.handover.domain.HandoverRepository;
+import com.back.handover.event.HandoverEvents;
 import com.back.space.application.SpaceAccessPolicy;
 import com.back.space.application.SpaceAccessPolicy.Action;
 import com.back.space.application.SpaceAccessPolicy.Target;
@@ -28,7 +29,9 @@ import com.back.user.domain.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +63,7 @@ public class HandoverServiceImpl implements HandoverService {
     private final HandoverProperties properties;
     private final Clock clock;
     private final ChatHistoryResetter chatHistoryResetter;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 검사 순서: 권한 → 인수자 → 진행 중 인계 → 휴지통 → 시작 전 확인 (이슈 #18 확정 3) */
     @Override
@@ -92,7 +96,10 @@ public class HandoverServiceImpl implements HandoverService {
                 now, properties.expiry()));
         // 스페이스가 잠기므로 대기 중인 삭제 요청은 무효가 된다 (정책 3.4 제6항)
         deletionRequestRepository.invalidatePendingOfSpace(spaceId, now);
-        return details.of(handover, target.group().getOwnerId());
+        long ownerId = target.group().getOwnerId();
+        eventPublisher.publishEvent(new HandoverEvents.Started(handover.getId(), spaceId, groupId, userId, receiverId,
+                ownerId));
+        return details.of(handover, ownerId);
     }
 
     /** 검사 순서: 권한 → 끝남 → 기한 → 차례 → 본인 재확인 (이슈 #18 확정 8) */
@@ -109,6 +116,12 @@ public class HandoverServiceImpl implements HandoverService {
         handover.sign(userId, ownerId, now);
         if (handover.isCompleted()) {
             complete(handover, target.space(), userId, now);
+            eventPublisher.publishEvent(new HandoverEvents.Completed(handoverId, handover.getSpaceId(),
+                    handover.getGroupId(), handover.getAssignorId(), handover.getReceiverId(), userId));
+        } else {
+            // 다음 서명자에게 차례를 알린다. 관리자 차례면 지금의 OWNER다 (정책 5.3 제6항)
+            eventPublisher.publishEvent(new HandoverEvents.TurnArrived(handoverId, handover.getSpaceId(),
+                    handover.getGroupId(), handover.currentSignerId(ownerId, now), userId));
         }
         return details.of(handover, ownerId);
     }
@@ -121,6 +134,7 @@ public class HandoverServiceImpl implements HandoverService {
         Handover handover = lockHandover(handoverId);
         long ownerId = target.group().getOwnerId();
         handover.reject(userId, ownerId, req.reason().strip(), clock.instant());
+        eventPublisher.publishEvent(HandoverEvents.Cancelled.of(handover, ownerId, userId, Set.of()));
         return details.of(handover, ownerId);
     }
 

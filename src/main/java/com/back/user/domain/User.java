@@ -51,6 +51,10 @@ public class User extends BaseEntity {
 
     private Long totpLastStep;
 
+    /** 서명 차례·만료 임박 알림 메일을 받는다. 기본 켜짐 (정책 11.3 제2항) */
+    @Column(nullable = false)
+    private boolean notificationMailEnabled = true;
+
     private User(String email, String passwordHash, String name, String workPhone) {
         this.email = email;
         this.passwordHash = passwordHash;
@@ -100,6 +104,10 @@ public class User extends BaseEntity {
 
     public void changePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public void changeNotificationMail(boolean enabled) {
+        this.notificationMailEnabled = enabled;
     }
 
     public boolean isTwoFactorEnabled() {
