@@ -19,6 +19,12 @@ public final class HandoverDto {
     }
 
     /** 인계 시작. 인수자는 같은 그룹 멤버의 이메일로 지정한다 (정책 5.1 제2항). */
+    /** 내 서명 차례 정렬 (DESIGN_REVIEW 6.16). 기한은 시작 + 14일 고정이라 둘 다 인계 id 순이고 숫자 커서를 쓴다 */
+    @Schema(description = "DEADLINE: 기한이 가까운 순(기본) · RECENT: 최근 시작 순")
+    public enum SignatureTurnSort {
+        DEADLINE, RECENT
+    }
+
     public record StartReq(@NotBlank @Email @Size(max = 254) String receiverEmail) {
     }
 

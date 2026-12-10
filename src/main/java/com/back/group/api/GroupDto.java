@@ -1,8 +1,10 @@
 package com.back.group.api;
 
 import com.back.auth.api.AuthDto;
+import com.back.common.api.CursorToken;
 import com.back.group.domain.Group;
 import com.back.group.domain.GroupMemberHistory;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -34,6 +36,23 @@ public final class GroupDto {
     }
 
     /** 내 그룹 목록의 한 줄. {@code owner}는 내가 OWNER인지. */
+    /** 내 그룹 정렬 (DESIGN_REVIEW 6.16) */
+    @Schema(description = "RECENT: 최근 만든 순(기본) · NAME: 이름 순(영문 대소문자 무시, 같으면 만든 순)")
+    public enum MyGroupSort implements CursorToken.Sort {
+        RECENT(CursorToken.Key.ID), NAME(CursorToken.Key.NAME);
+
+        private final CursorToken.Key cursorKey;
+
+        MyGroupSort(CursorToken.Key cursorKey) {
+            this.cursorKey = cursorKey;
+        }
+
+        @Override
+        public CursorToken.Key cursorKey() {
+            return cursorKey;
+        }
+    }
+
     public record SummaryRes(long id, String name, boolean owner) {
     }
 
