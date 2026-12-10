@@ -35,7 +35,7 @@
 | **S4 인수인계서** | 문서 작성·수정, 모듈 스키마, 파일 첨부 | ✅ D-5 문서 단위·모듈(10종)·고정, ✅ D-4 첨부·제외·누락 파일, ✅ "인계 후 연락처" 모듈 없음, ✅ PDF·시스템 폴더 없음 | 정책 확정 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) | DOC-*, MOD-*, VAL-*, ATT-*, EXC-*, CHK-*, CL-*, IMP-*, DEL-*, FRZ-*, SNAP-*, TXT-*, EVT-*, CONC-*, AUTHZ 인수인계서 행 |
 | **S5 인계 절차** | 시작, 잠금, 서명, 거부, 완료, 스냅샷 | ✅ D-3(6.2, 6.12), ✅ 서명 시 본인 재확인(S1), ✅ 스냅샷·PDF 제외(S4), ✅ 인수자 수락 없음, ✅ 관리자 = 서명 차례의 OWNER, ✅ 기한 14일, ✅ 인계 기록 조회 | 정책 확정 (#18) | HO-*, EXP-*, HIS-*, AUTHZ 인계 기록 행 |
 | **S6 챗봇** | 임베딩 파이프라인, 질문·답변, 기록, 스페이스 격리 | ✅ D-7 지식 범위·대화 기록·동기화(아웃박스), ✅ LLM: 로컬 Ollama + OpenAI 호환, ✅ 질문 권한(담당자), ✅ 대화 기록 리셋·90일 보관 | 정책 확정 (#22) | CHAT-*, CTX-*, SRC-*, KNW-*, JOB-*, RCN-*, HIST-*, RST-*, PRG-*, PRM-*, LLM-*, AUTHZ 챗봇 행 |
-| **S7 목록·알림** | S7-a 목록(대시보드·프로필 내 스페이스, 내 서명 차례), S7-b 알림 | ✅ D-12 페이징(S0), ✅ 목록 대상·페이징(6.14), 알림 수단(S7-b) | S7-a 정책 확정 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 논의 | SPC-04~07, TURN-*, 알림(S7-b) |
+| **S7 목록·알림** | S7-a 목록(대시보드·프로필 내 스페이스, 내 서명 차례), S7-b 알림 | ✅ D-12 페이징(S0), ✅ 목록 대상·페이징(6.14), ✅ 알림 수단·대상·메일(6.17) | S7-a 완료 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 정책 확정 ([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39)) | SPC-04~07, TURN-*, NTF-* |
 | **S8 운영자** | 개발자가 아닌 운영자 기능 (예: 삭제한 그룹·스페이스 복구. OWNER가 탈퇴한 보관 그룹은 복구를 막는다, 정책 2.6 제5항), 보관 중인 챗봇 대화 기록 열람(부정 이용 확인) | D-8 나머지: 운영자 범위와 권한 | 논의 대기 | 신규 |
 
 ## 3. 범위에서 제외
@@ -47,11 +47,11 @@
 ## 3-1. 남은 과제
 | 과제 | 관련 | 메모 |
 |---|---|---|
-| 메일 발송 비동기화와 SMTP 타임아웃 | S1 인증 메일, S2 초대 메일(`InvitationMailSender`) | 지금은 커밋 후 요청 스레드에서 바로 보내고 타임아웃이 없다. S1 수정 때 초대 메일 리스너도 함께 바꾼다 |
+| 메일 발송 비동기화와 SMTP 타임아웃 | S1 인증 메일, S2 초대 메일(`InvitationMailSender`) | 지금은 커밋 후 요청 스레드에서 바로 보내고 타임아웃이 없다. S1 수정 때 초대 메일 리스너도 함께 바꾼다. 알림 메일(S7-b)은 아웃박스로 보낸다. 인증·초대 메일은 그대로다 |
 | 초대 메일 발송 횟수 제한 | S2 초대 (정책 2.4) | 같은 이메일·같은 그룹에 반복 초대로 메일을 보낼 수 있다. 제한 기준은 정하지 않았다 |
 | 저장소 정리 작업의 규모 대응 | S3 파일 (`StorageCleanupServiceImpl`, `StorageDeletionServiceImpl`) | 고아 객체 정리는 저장소 객체마다 DB를 두 번 조회하고, 삭제 대기열 재시도에는 횟수 상한과 알림이 없다. 객체가 많아지면 일괄 조회와 상한·알림을 붙인다 |
 | 인수인계서 PDF | S4 결정 (정책 9.5) | 베타에서 뺐다. 필요해지면 고정 문서·인계 스냅샷으로 서버에서 만든다 |
 
 ## 4. 현재 위치
-- 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). **S8 운영자**는 범위만 확정([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), S7-a 이슈 발행([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 알림 논의
-- 구현: S6 챗봇 ([#22](https://github.com/Sanggeun-Cho/reCapstone/issues/22)) 완료 → **S7-a 목록** ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36))
+- 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). S7-a 이슈 발행([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), **S8-a 운영자 계정** 이슈 발행([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), **S7-b 알림** 이슈 발행([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39)), S8-b 운영자 조회·변경·정지 논의
+- 구현: S7-a 목록 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)) 완료, S8-a 운영자 계정 ([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25), PR #38) 완료 예정 → **S7-b 알림** ([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39))
