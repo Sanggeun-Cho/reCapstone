@@ -140,6 +140,7 @@
 |---|---|---|---|---|
 | GRP-01 | I | alice 로그인 | 그룹 생성 `{name}` | 201. owner=alice, created_by=alice, alice는 G 멤버, `group_member_history`에 JOINED 1건. 스페이스 없음 (⚠️ as-is: 그룹과 스페이스 1개 이상을 한 번에 생성) |
 | GRP-02 | A | – | 이름이 공백이거나 길이 초과 | 400 |
+| GRP-02c | A | – | 그룹 생성·이름 변경에서 이름 중간에 탭(U+0009), 줄바꿈(U+000A), U+0000, U+001F, U+007F가 있음 / 앞뒤에만 탭·줄바꿈이 있음 | 400 `INVALID_INPUT` (정책 2.1 제1항, DESIGN_REVIEW 6.16) / 201·200, 앞뒤 공백을 지운 이름 (기존 규칙) |
 | GRP-04 | – | (삭제) | – | 그룹을 단독으로 만들므로 "스페이스 생성 중 일부 실패" 롤백 케이스가 없어짐 |
 | GRP-05 | I | G에 스페이스 2개, 대기 중인 초대 1건 | alice가 그룹 이름 입력과 본인 재확인 후 삭제 | 204. 그룹 행에만 `deleted_at`. 이후 G와 그 스페이스는 모든 사용자에게 404이고 목록에서 사라짐. 대기 중인 초대는 수락할 수 없음 |
 | GRP-05a | A | – | 그룹 이름 불일치 / 재확인 없음·틀림 | 400 `GROUP_NAME_MISMATCH` / 400 `REAUTH_FAILED`. 삭제되지 않음 |
@@ -181,6 +182,7 @@
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | SPC-01 | A | – | alice가 스페이스 생성 `{name}` | 201. 담당자 없음. `spaceCode` 없음 (⚠️ as-is: 서버가 UUID `spaceCode` 발급) |
+| SPC-01e | A | – | 스페이스 생성·이름 변경에서 이름 중간에 탭, 줄바꿈, U+0000, U+001F, U+007F가 있음 | 400 `INVALID_INPUT` (정책 3.1). 이름은 바뀌지 않음 |
 | SPC-02 | I | 진행 중 인계 있음 | 스페이스 이름 변경, 삭제 요청 | 409 `HANDOVER_IN_PROGRESS` (S5) (⚠️ as-is 400) |
 | SPC-03 | I | – | 스페이스 삭제 완료 | 스페이스 행에만 `deleted_at`. 하위 자료는 스페이스 상태로 판정 (SDEL, PURGE) |
 | SPC-04 | A | bob이 S·S2 담당자, bob→carol 인계가 S에서 진행 중(`ASSIGNOR_TURN`) | bob / carol이 대시보드 내 스페이스 조회(`page` 생략) | 200, `page=1`. bob: S2, S 순서(id 내림차순), 둘 다 `myRole=ASSIGNEE`, S의 `ongoingHandover`={id, `ASSIGNOR_TURN`, 시작+14일}, S2는 null. carol: S 하나, `myRole=RECEIVER`, `assignee`=bob, `group`={G id, 이름}. 응답은 `{content, page=1, size=7, totalElements, totalPages=1}` |
