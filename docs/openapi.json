@@ -450,7 +450,7 @@
       "FileFailedRes" : {
         "properties" : {
           "code" : {
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "NOTIFICATION_NOT_FOUND" ],
             "type" : "string"
           },
           "name" : {
@@ -1653,6 +1653,54 @@
           }
         }
       },
+      "NotificationRes" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "message" : {
+            "example" : "'회계 담당' 스페이스 인계에서 서명할 차례입니다. 2026-12-24 14:00까지 서명하거나 거부해 주세요.",
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "target" : {
+            "$ref" : "#/components/schemas/NotificationTargetRes"
+          },
+          "type" : {
+            "description" : "알림 종류 (정책 11.1)",
+            "enum" : [ "INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "MEMBER_REMOVED", "ASSIGNED", "UNASSIGNED", "OWNER_TRANSFERRED", "SPACE_DELETION_REQUESTED", "SPACE_DELETION_APPROVED", "SPACE_DELETION_REJECTED", "SPACE_DELETION_EXPIRED", "HANDOVER_STARTED", "SIGNATURE_TURN", "HANDOVER_COMPLETED", "HANDOVER_CANCELLED", "HANDOVER_EXPIRING" ],
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationTargetRes" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "type" : {
+            "description" : "GROUP: 그룹 화면, SPACE: 스페이스, HANDOVER: 인계 상세, INVITATION: 받은 초대 목록",
+            "enum" : [ "GROUP", "SPACE", "HANDOVER", "INVITATION" ],
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationUnreadCountRes" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
       "PageCursorResChatMessageRes" : {
         "properties" : {
           "items" : {
@@ -1686,6 +1734,20 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/HandoverSignatureTurnRes"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "PageCursorResNotificationRes" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationRes"
             },
             "type" : "array"
           },
@@ -1792,7 +1854,7 @@
         "properties" : {
           "code" : {
             "description" : "도메인 오류 코드. 화면은 이 값으로 분기한다",
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "NOTIFICATION_NOT_FOUND" ],
             "type" : "string"
           },
           "detail" : {
@@ -2183,6 +2245,9 @@
           "name" : {
             "type" : "string"
           },
+          "notificationMailEnabled" : {
+            "type" : "boolean"
+          },
           "twoFactorEnabled" : {
             "type" : "boolean"
           },
@@ -2201,6 +2266,14 @@
             "type" : "string"
           }
         }
+      },
+      "UserNotificationSettingsReq" : {
+        "properties" : {
+          "mailEnabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mailEnabled" ]
       },
       "UserSignupReq" : {
         "properties" : {
@@ -3473,7 +3546,7 @@
       },
       "get" : {
         "description" : "호출: 로그인한 이용자(본인 세션만) · 정책 7.4",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -7163,6 +7236,505 @@
         },
         "summary" : "초대 거절",
         "tags" : [ "초대" ]
+      }
+    },
+    "/api/v1/notifications" : {
+      "get" : {
+        "description" : "호출: 로그인한 이용자 · 본인 알림만, 최신부터(id 내림차순) 커서 · 문구는 읽을 때의 이름으로 만들고, 볼 수 없게 된 그룹·스페이스의 알림은 일반 문구와 target=null · 정책 11.2, 4.3 제5항",
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageCursorResNotificationRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "알림 목록",
+        "tags" : [ "알림" ]
+      }
+    },
+    "/api/v1/notifications/read-all" : {
+      "post" : {
+        "description" : "호출: 로그인한 이용자 · 본인의 안 읽은 알림을 모두 읽음으로 · 정책 11.2 제2항",
+        "operationId" : "readAll",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "모두 읽음",
+        "tags" : [ "알림" ]
+      }
+    },
+    "/api/v1/notifications/unread-count" : {
+      "get" : {
+        "description" : "호출: 로그인한 이용자 · 정책 11.2",
+        "operationId" : "unreadCount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationUnreadCountRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "이 작업을 할 권한이 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "안 읽은 알림 수",
+        "tags" : [ "알림" ]
+      }
+    },
+    "/api/v1/notifications/{id}/read" : {
+      "post" : {
+        "description" : "호출: 받는 사람 본인 · 이미 읽었으면 읽은 시각을 바꾸지 않고 그대로 204 · 남의 알림은 404 · 정책 11.2 제2항",
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOTIFICATION_NOT_FOUND" : {
+                    "summary" : "알림을 찾을 수 없습니다. 알림 목록을 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "NOTIFICATION_NOT_FOUND",
+                      "detail" : "알림을 찾을 수 없습니다. 알림 목록을 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: NOTIFICATION_NOT_FOUND, NOT_FOUND"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "알림 읽음",
+        "tags" : [ "알림" ]
       }
     },
     "/api/v1/spaces/{spaceId}" : {
@@ -14641,6 +15213,127 @@
         "tags" : [ "초대" ]
       }
     },
+    "/api/v1/users/me/notification-settings" : {
+      "put" : {
+        "description" : "호출: 로그인한 이용자 · 서명 차례·인계 만료 임박 메일을 켜고 끈다(기본 켜짐). 끄면 서비스 화면의 알림만 받는다 · 인증·비밀번호 재설정·초대 메일은 이 설정과 관계없다 · 정책 11.3 제2항",
+        "operationId" : "changeNotificationSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserNotificationSettingsReq"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "CSRF_INVALID" : {
+                    "summary" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "CSRF_INVALID",
+                      "detail" : "보안 토큰이 없거나 만료되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: ACCESS_DENIED, CSRF_INVALID"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "알림 메일 설정",
+        "tags" : [ "회원" ]
+      }
+    },
     "/api/v1/users/me/password" : {
       "put" : {
         "description" : "호출: 로그인한 이용자 · 현재 비밀번호 확인 필요. 현재 기기를 뺀 세션을 종료한다 · 정책 7.6",
@@ -15237,7 +15930,7 @@
     "description" : "로그인, 이메일 인증, 2단계 인증, 세션과 기기, 본인 재확인, 비밀번호 재설정 (정책 7.2~7.6)",
     "name" : "인증"
   }, {
-    "description" : "가입, 내 정보, 비밀번호 변경, 탈퇴 (정책 7.1, 7.6~7.8)",
+    "description" : "가입, 내 정보, 비밀번호 변경, 알림 메일 설정, 탈퇴 (정책 7.1, 7.6~7.8, 11.3)",
     "name" : "회원"
   }, {
     "description" : "그룹 생성·조회·이름 변경·삭제, OWNER 양도, 멤버와 멤버 이력 (정책 2.1~2.3, 2.5)",
@@ -15266,5 +15959,8 @@
   }, {
     "description" : "담당자의 챗봇 질문, 대화 기록, 자료 반영 상태 (정책 제6장)",
     "name" : "챗봇"
+  }, {
+    "description" : "알림 목록, 안 읽은 수, 읽음 표시 (정책 제11장). 알림 메일 설정은 회원 API에 있다",
+    "name" : "알림"
   } ]
 }
