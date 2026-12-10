@@ -85,7 +85,8 @@ class GroupApiTest extends GroupTestSupport {
         String first = get("/api/v1/groups?size=2", ALICE)
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andReturn().getResponse().getContentAsString();
-        Number cursor = JsonPath.read(first, "$.nextCursor");
+        // 커서는 불투명 문자열이다 (DESIGN_REVIEW 6.16, 이슈 #40)
+        String cursor = JsonPath.read(first, "$.nextCursor");
         assertThat(cursor).isNotNull();
 
         String second = get("/api/v1/groups?size=2&cursor=" + cursor, ALICE)
