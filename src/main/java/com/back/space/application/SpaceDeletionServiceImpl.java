@@ -111,6 +111,8 @@ public class SpaceDeletionServiceImpl implements SpaceDeletionService {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         request.withdraw(now);
+        eventPublisher.publishEvent(new SpaceEvents.DeletionWithdrawn(spaceId, target.space().getGroupId(), userId,
+                counterpart(userId, target)));
     }
 
     /** 승인·거절은 요청한 사람의 상대방만 한다. */

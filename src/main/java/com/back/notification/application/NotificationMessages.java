@@ -56,7 +56,15 @@ public class NotificationMessages {
             // 거절한 사람은 멤버가 아니므로 이름 대신 OWNER가 입력했던 이메일을 쓴다 (정책 7.7)
             case INVITATION_DECLINED -> "%s이 '%s' 그룹 초대를 거절했습니다. 필요하면 다시 초대할 수 있습니다."
                     .formatted(f.invitationEmail(), f.groupName());
+            // 받는 사람은 멤버가 아니므로 그룹 이름만 쓴다 (정책 11.2 제4항)
+            case INVITATION_CANCELLED -> "'%s' 그룹 초대가 취소되었습니다. 필요하면 그룹 관리자에게 다시 초대를 요청해 주세요."
+                    .formatted(f.groupName());
             case MEMBER_REMOVED -> "'%s' 그룹에서 제외되었습니다. 그룹의 스페이스와 자료는 더 이상 볼 수 없습니다. 궁금한 점은 그룹 관리자에게 문의해 주세요."
+                    .formatted(f.groupName());
+            case MEMBER_LEFT -> "%s님이 '%s' 그룹에서 나갔습니다. 필요하면 다시 초대할 수 있습니다."
+                    .formatted(f.actorName(), f.groupName());
+            // 그룹이 삭제된 것이 알림의 내용이므로 그룹 삭제로 가리지 않는다 (정책 11.2 제4항)
+            case GROUP_DELETED -> "'%s' 그룹이 삭제되었습니다. 그룹의 스페이스와 자료는 더 이상 볼 수 없습니다."
                     .formatted(f.groupName());
             case OWNER_TRANSFERRED -> "'%s' 그룹의 관리자(OWNER)가 되었습니다. 그룹 화면에서 멤버와 스페이스를 확인해 주세요."
                     .formatted(f.groupName());
@@ -66,6 +74,8 @@ public class NotificationMessages {
             case SPACE_DELETION_APPROVED -> "'%s' 그룹에서 삭제를 요청한 스페이스가 승인되어 삭제되었습니다. 복구가 필요하면 30일 안에 그룹 관리자가 운영자에게 요청할 수 있습니다."
                     .formatted(f.groupName());
             case SPACE_DELETION_REJECTED -> "%s님이 '%s' 스페이스 삭제 요청을 거절했습니다. 스페이스는 그대로 남아 있습니다."
+                    .formatted(f.actorName(), f.spaceName());
+            case SPACE_DELETION_WITHDRAWN -> "%s님이 '%s' 스페이스 삭제 요청을 철회했습니다. 스페이스는 그대로 남아 있습니다."
                     .formatted(f.actorName(), f.spaceName());
             case SPACE_DELETION_EXPIRED -> "'%s' 스페이스 삭제 요청이 7일 동안 승인되지 않아 만료되었습니다. 필요하면 다시 요청해 주세요."
                     .formatted(f.spaceName());

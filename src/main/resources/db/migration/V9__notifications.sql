@@ -23,9 +23,11 @@ CREATE TABLE notification
     created_at    TIMESTAMPTZ NOT NULL,
     -- S8-b가 종류를 늘릴 때 새 V 파일로 이 제약을 바꾼다
     CONSTRAINT ck_notification_type CHECK (type IN (
-        'INVITED', 'INVITATION_ACCEPTED', 'INVITATION_DECLINED', 'MEMBER_REMOVED',
+        'INVITED', 'INVITATION_ACCEPTED', 'INVITATION_DECLINED', 'INVITATION_CANCELLED',
+        'MEMBER_REMOVED', 'MEMBER_LEFT', 'GROUP_DELETED',
         'ASSIGNED', 'UNASSIGNED', 'OWNER_TRANSFERRED',
         'SPACE_DELETION_REQUESTED', 'SPACE_DELETION_APPROVED', 'SPACE_DELETION_REJECTED', 'SPACE_DELETION_EXPIRED',
+        'SPACE_DELETION_WITHDRAWN',
         'HANDOVER_STARTED', 'SIGNATURE_TURN', 'HANDOVER_COMPLETED', 'HANDOVER_CANCELLED', 'HANDOVER_EXPIRING')),
     -- 대상 id의 계층: 인계는 스페이스·그룹, 스페이스와 초대는 그룹을 함께 가진다.
     -- 영구 삭제가 그룹·스페이스 id만으로 알림을 모두 찾고, 읽을 때 그룹 삭제를 놓치지 않게 한다

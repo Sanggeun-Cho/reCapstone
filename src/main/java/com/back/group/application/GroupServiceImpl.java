@@ -66,8 +66,10 @@ public class GroupServiceImpl implements GroupService {
 
         Instant now = clock.instant();
         group.delete(now);
+        // 대기 중 초대의 취소와 삭제 요청의 무효는 따로 알리지 않는다. 멤버는 그룹 삭제 알림을 받는다 (정책 11.1)
         invitationRepository.cancelPendingOfGroup(groupId, now);
         deletionRequestRepository.invalidatePendingOfGroup(groupId, now);
+        eventPublisher.publishEvent(new GroupEvents.GroupDeleted(groupId, userId, memberRepository.findUserIds(groupId)));
     }
 
     @Override
@@ -104,5 +106,6 @@ public class GroupServiceImpl implements GroupService {
     public void leave(long userId, long groupId) {
         Group group = accessPolicy.checkAndLock(userId, groupId, Action.VIEW);
         membership.depart(group, userId, GroupMemberHistory.Type.LEFT, userId, clock.instant());
+        eventPublisher.publishEvent(new GroupEvents.MemberLeft(groupId, userId, group.getOwnerId()));
     }
 }

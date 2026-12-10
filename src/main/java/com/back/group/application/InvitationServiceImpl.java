@@ -75,6 +75,8 @@ public class InvitationServiceImpl implements InvitationService {
         Instant now = clock.instant();
         requirePending(invitation, now);
         invitation.cancel(now);
+        eventPublisher.publishEvent(new GroupEvents.InvitationCancelled(invitationId, groupId,
+                userRepository.findByEmail(invitation.getEmail()).map(User::getId).orElse(null), userId));
     }
 
     @Override

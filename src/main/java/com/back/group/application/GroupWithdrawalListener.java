@@ -4,10 +4,12 @@ import com.back.group.domain.Group;
 import com.back.group.domain.GroupMemberHistory;
 import com.back.group.domain.GroupMemberRepository;
 import com.back.group.domain.GroupRepository;
+import com.back.group.event.GroupEvents;
 import com.back.user.application.UserEvents;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -29,6 +31,7 @@ public class GroupWithdrawalListener {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
     private final GroupMembership membership;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @EventListener
@@ -39,6 +42,8 @@ public class GroupWithdrawalListener {
         for (long groupId : memberRepository.findActiveGroupIds(userId)) {
             Group group = groupRepository.findForUpdate(groupId).orElseThrow();
             membership.depart(group, userId, GroupMemberHistory.Type.LEFT, userId, now);
+            // 탈퇴로 떠나도 OWNER에게 알린다. 이름은 읽을 때 "(탈퇴)"가 붙는다 (정책 11.1, 7.8 제3항)
+            eventPublisher.publishEvent(new GroupEvents.MemberLeft(groupId, userId, group.getOwnerId()));
         }
         for (long groupId : memberRepository.lockArchivedGroupIdsAsNonOwner(userId)) {
             membership.departArchived(groupId, userId, now);

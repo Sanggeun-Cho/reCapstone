@@ -41,6 +41,16 @@ public class NotificationEventListener {
     }
 
     @EventListener
+    public void on(GroupEvents.InvitationCancelled event) {
+        if (event.inviteeId() != null) {
+            // 취소된 초대는 응답할 수 없고 그룹 멤버도 아니므로 이동 대상이 없다
+            publish(NotificationType.INVITATION_CANCELLED, event.actorId(),
+                    Scope.invitation(event.groupId(), event.invitationId()),
+                    recipients().add(event.inviteeId(), null).map);
+        }
+    }
+
+    @EventListener
     public void on(GroupEvents.InvitationAccepted event) {
         Scope scope = Scope.invitation(event.groupId(), event.invitationId());
         publish(NotificationType.INVITATION_ACCEPTED, event.inviteeId(), scope, Map.of(event.ownerId(), GROUP));
@@ -57,6 +67,20 @@ public class NotificationEventListener {
         // 제거된 사람은 멤버가 아니므로 이동 대상이 없다
         publish(NotificationType.MEMBER_REMOVED, event.actorId(), Scope.group(event.groupId()),
                 recipients().add(event.removedUserId(), null).map);
+    }
+
+    @EventListener
+    public void on(GroupEvents.MemberLeft event) {
+        publish(NotificationType.MEMBER_LEFT, event.leftUserId(), Scope.group(event.groupId()),
+                Map.of(event.ownerId(), GROUP));
+    }
+
+    @EventListener
+    public void on(GroupEvents.GroupDeleted event) {
+        // 삭제된 그룹으로는 이동할 수 없다. group_id는 영구 삭제 때 함께 지우려고 둔다
+        Recipients to = recipients();
+        event.memberIds().forEach(memberId -> to.add(memberId, null));
+        publish(NotificationType.GROUP_DELETED, event.actorId(), Scope.group(event.groupId()), to.map);
     }
 
     @EventListener
@@ -96,6 +120,14 @@ public class NotificationEventListener {
     public void on(SpaceEvents.DeletionRejected event) {
         publish(NotificationType.SPACE_DELETION_REJECTED, event.rejecterId(),
                 Scope.space(event.groupId(), event.spaceId()), Map.of(event.requesterId(), SPACE));
+    }
+
+    @EventListener
+    public void on(SpaceEvents.DeletionWithdrawn event) {
+        if (event.counterpartId() != null) {
+            publish(NotificationType.SPACE_DELETION_WITHDRAWN, event.requesterId(),
+                    Scope.space(event.groupId(), event.spaceId()), Map.of(event.counterpartId(), SPACE));
+        }
     }
 
     @EventListener

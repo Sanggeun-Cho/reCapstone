@@ -30,6 +30,10 @@ public final class SpaceEvents {
     public record DeletionRejected(long spaceId, long groupId, long requesterId, long rejecterId) {
     }
 
+    /** 요청한 사람이 대기 중인 요청을 철회했다 */
+    public record DeletionWithdrawn(long spaceId, long groupId, long requesterId, @Nullable Long counterpartId) {
+    }
+
     /** 7일 동안 승인되지 않아 만료되었다. 행위자가 없다. {@code counterpartId}는 담당자가 비었으면 null */
     public record DeletionExpired(long spaceId, long groupId, long requesterId, @Nullable Long counterpartId) {
     }
