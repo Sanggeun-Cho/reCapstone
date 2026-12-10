@@ -797,8 +797,8 @@
 | OPS-17 | A | `op1` 로그인 1단계만 마친 세션(부분 인증) | `POST /operator/operators` | 401 `UNAUTHENTICATED` |
 | OPS-18 | A | op1 확인 세션의 쿠키 | 그 쿠키로 `op0` 로그인 → 같은 쿠키(새 ID)로 `PUT /users/me` | 로그인 200 `twoFactorSetupRequired: true`. `PUT /users/me` → 403 `OPERATOR_TWO_FACTOR_REQUIRED` (확인 표시가 넘어가지 않음) |
 | OPS-19 | A | op1 확인 세션의 쿠키 | 그 쿠키로 `op1` 로그인 1단계 → `POST /operator/operators` | 1단계 `{mfaRequired: true}`. 운영자 API → 401 `UNAUTHENTICATED` (이전 인증이 남지 않음) |
-| OPS-20 | A | op1 확인 세션 | CSRF 헤더 없이 `POST /operator/operators` | 403 `CSRF_INVALID` (운영자 코드가 아님) |
-| OPS-21 | I | op1 확인 세션 | 로그인 30일 뒤 `GET /users/me` | 401 `UNAUTHENTICATED` (절대 수명이 먼저) |
+| OPS-20 | A | op1 확인 세션, op0 세션(등록 전) | CSRF 헤더 없이 op1의 `POST /operator/operators` / op1의 `POST /groups` / op0의 `POST /operator/operators` | 셋 다 403 `CSRF_INVALID` (운영자 필터보다 CSRF 검사가 먼저, 운영자 코드가 아님) |
+| OPS-21 | I | op1 확인 세션 2개 | 로그인 30일 뒤 `GET /users/me` / `GET /groups/{G}` | 둘 다 401 `UNAUTHENTICATED` (운영자 필터보다 절대 수명이 먼저) |
 | OPS-22 | A | OPS-10의 세션 | 로그아웃 | 204. 같은 쿠키로 `GET /users/me` → 401 `UNAUTHENTICATED` |
 | OPS-23 | A | bob(이용자, 2단계 인증 꺼짐) | 로그인 → `POST /groups` | 로그인 `{mfaRequired: false, twoFactorSetupRequired: false, user.role: "USER"}`, 그룹 생성 201 (이용자는 바뀌지 않음) |
 | OPS-24 | A | `op0` | 틀린 비밀번호로 5회 로그인 | 1~4회 401 `INVALID_CREDENTIALS`, 5회째 423 `ACCOUNT_LOCKED`(해제 시각 포함) (이용자와 같은 잠금 규칙) |
@@ -811,10 +811,10 @@
 | OPS-31 | A | alice가 `op1`의 이메일로 G 초대 | alice의 초대 요청 / `op1`의 `GET /users/me/invitations` / `POST /invitations/{id}/accept` / `POST /invitations/{id}/decline` | 201 / 403 `OPERATOR_NOT_ALLOWED` ×3. G 멤버 행에 `op1` 없음, 초대는 대기 상태 그대로 |
 | OPS-32 | A | op1 확인 세션 | `GET /groups/{G}`, `GET /spaces/{S}`, `GET /spaces/{S}/items`, `POST /spaces/{S}/chat/messages`, `GET /spaces/{S}/handovers` | 모두 403 `OPERATOR_NOT_ALLOWED` (그룹 멤버 여부 판정 전에 막힘) |
 | OPS-33 | A | op1 확인 세션 | `POST /users/me/withdrawal`(올바른 재확인 값) / `POST /users/me/2fa/disable`(올바른 비밀번호와 코드) | 둘 다 403 `OPERATOR_NOT_ALLOWED`. 계정·2단계 인증 그대로, 세션 유지 |
-| OPS-34 | A | op1 확인 세션과 다른 세션 2개 | `GET /users/me` / `PUT /users/me` / `PUT /users/me/password` / `GET /auth/sessions` / `DELETE /auth/sessions/{다른 세션}` / `DELETE /auth/sessions` / `POST /users/me/2fa/recovery-codes` | 200(`role: "OPERATOR"`) / 200 / 204 / 200 / 204 / 204 / 200 |
+| OPS-34 | A | op1 확인 세션과 다른 세션 2개 | `GET /users/me` / `PUT /users/me` / `GET /auth/sessions` / `DELETE /auth/sessions/{다른 세션}` / `DELETE /auth/sessions` / `POST /users/me/2fa/recovery-codes` / `PUT /users/me/password` (비밀번호 변경은 다른 세션을 끊으므로 마지막) | 200(`role: "OPERATOR"`) / 200 / 200(다른 세션 2개) / 204 / 204 / 200(복구 코드 10개) / 204 |
 | OPS-35 | A | – | anon / bob / bob(2단계 인증 켜고 로그인)이 `POST /operator/operators` | 401 `UNAUTHENTICATED` / 403 `ACCESS_DENIED` / 403 `ACCESS_DENIED`. 계정 추가 없음 |
-| OPS-36 | A | `op1` 활성 | `op1`의 이메일로 가입 | 409 `EMAIL_DUPLICATED` (이용자 가입과 같은 응답) |
-| OPS-37 | I | `op1`의 id | `UserService.withdraw(op1Id, 올바른 값)` / `TwoFactorService.disable(op1Id, 올바른 값)`을 서비스에서 직접 호출 | 둘 다 403 `OPERATOR_NOT_ALLOWED`. 계정·2단계 인증 그대로, 로그인 실패 횟수 0 |
+| OPS-36 | A | `op1` 활성, bob 활성 | `op1`의 이메일로 가입, bob의 이메일로 가입 | 409 `EMAIL_DUPLICATED`. `detail`이 bob 이메일로 가입한 응답과 같음 (운영자 계정임이 드러나지 않음) |
+| OPS-37 | I | `op1`의 id | `UserService.withdraw`·`TwoFactorService.disable`을 서비스에서 직접 호출: 먼저 틀린 재확인 값, 다음 올바른 값 | 네 번 모두 `OPERATOR_NOT_ALLOWED`(틀린 값이어도 `REAUTH_FAILED`가 아님, 재확인보다 먼저 거부). 계정·2단계 인증 그대로, 로그인 실패 횟수 0 |
 
 ### 운영자 추가
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
@@ -838,8 +838,8 @@
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | OPS-60 | I | `operation_log` 행 1개 | 일반 트랜잭션에서 UPDATE / DELETE / TRUNCATE, `app.purge = 'on'` 트랜잭션에서 UPDATE / DELETE | 앞의 넷은 DB 오류로 거부, 행 그대로. `app.purge` 트랜잭션의 DELETE만 성공 (`AppendOnlyTriggerTest`에 추가) |
-| OPS-61 | I | – | `reason`이 공백뿐인 행을 SQL로 INSERT | DB CHECK 위반 |
+| OPS-61 | I | – | `reason`이 공백뿐인 행 / 탭·줄바꿈뿐인 행을 SQL로 INSERT | 둘 다 DB CHECK 위반, 행 없음 |
 | OPS-62 | I | 트랜잭션 밖 | `OperationRecorder.record(…)` 호출 | `IllegalTransactionStateException`, 행 없음 |
 | OPS-63 | I | `occurred_at`이 "지금 − 365일" 정각인 행 A, "지금 − 365일 + 1초"인 행 B | 영구 삭제 작업 실행 | A는 삭제, B는 남음 |
-| OPS-64 | I | 그룹 G 대상(`GROUP`) 행, 스페이스 S2 대상(`SPACE`) 행(`OperationRecorder`로 직접 기록). G 삭제, 다른 그룹의 S2 삭제, 30일 경과 | 영구 삭제 작업 실행 | G와 S2는 영구 삭제되고 운영 기록 두 행은 남음(대상 번호 그대로) |
+| OPS-64 | I | 새 그룹 G2 대상(`GROUP`) 행, G의 스페이스 S 대상(`SPACE`) 행(`OperationRecorder`로 직접 기록). G2 삭제, S는 삭제 요청·승인으로 따로 삭제, 30일 경과 | 영구 삭제 작업 실행 | G2와 S는 영구 삭제되고 운영 기록 두 행은 남음(대상 번호 그대로). 그룹 삭제 경로와 스페이스 단독 삭제 경로를 모두 지남 |
 | OPS-65 | I | 운영 기록이 있는 운영자 `op1` | 같은 날 영구 삭제 작업 실행 | 운영 기록·운영자 계정 그대로 (FK와 정리 작업이 충돌하지 않음) |
