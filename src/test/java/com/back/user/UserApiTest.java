@@ -40,6 +40,7 @@ class UserApiTest extends AuthApiTest {
                 .andExpect(jsonPath("$.email").value(BOB))
                 .andExpect(jsonPath("$.name").exists())
                 .andExpect(jsonPath("$.twoFactorEnabled").value(false))
+                .andExpect(jsonPath("$.notificationMailEnabled").value(true))
                 .andExpect(jsonPath("$.createdAt").exists())
                 .andReturn().getResponse().getContentAsString();
 
