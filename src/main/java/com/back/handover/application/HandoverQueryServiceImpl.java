@@ -3,10 +3,12 @@ package com.back.handover.application;
 import com.back.common.api.PageDto;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.group.api.GroupDto;
 import com.back.handover.api.HandoverDto;
 import com.back.handover.domain.Handover;
 import com.back.handover.domain.HandoverRepository;
 import com.back.handover.query.HandoverQueryMapper;
+import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceAccessPolicy;
 import com.back.space.application.SpaceAccessPolicy.Action;
 import com.back.space.application.SpaceAccessPolicy.Target;
@@ -43,6 +45,20 @@ public class HandoverQueryServiceImpl implements HandoverQueryService {
                         row.startedAt(), row.expiresAt(), row.endedAt(), row.cancelReason()))
                 .toList();
         return PageDto.PageRes.of(content, page, size, total);
+    }
+
+    @Override
+    public PageDto.CursorRes<HandoverDto.SignatureTurnRes> signatureTurns(long userId, Long cursor, int size) {
+        List<HandoverDto.SignatureTurnRes> fetched = mapper.findSignatureTurns(userId, cursor, size + 1,
+                        clock.instant()).stream()
+                .map(row -> new HandoverDto.SignatureTurnRes(row.id(), row.status(),
+                        new SpaceDto.Ref(row.spaceId(), row.spaceName()),
+                        new GroupDto.Res(row.groupId(), row.groupName()),
+                        new HandoverDto.UserRes(row.assignorId(), row.assignorName(), row.assignorWithdrawn()),
+                        new HandoverDto.UserRes(row.receiverId(), row.receiverName(), row.receiverWithdrawn()),
+                        row.startedAt(), row.expiresAt()))
+                .toList();
+        return PageDto.CursorRes.of(fetched, size, HandoverDto.SignatureTurnRes::handoverId);
     }
 
     @Override

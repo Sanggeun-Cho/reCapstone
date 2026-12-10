@@ -12,4 +12,7 @@ public interface HandoverQueryService {
     PageDto.PageRes<HandoverDto.SummaryRes> list(long userId, long spaceId, int page, int size);
 
     HandoverDto.DetailRes detail(long userId, long handoverId);
+
+    /** 내 서명 차례. 먼저 시작한 인계(기한이 먼저 오는 인계)부터, {@code cursor}보다 큰 인계 id부터. 본인 것만 읽는다. */
+    PageDto.CursorRes<HandoverDto.SignatureTurnRes> signatureTurns(long userId, Long cursor, int size);
 }

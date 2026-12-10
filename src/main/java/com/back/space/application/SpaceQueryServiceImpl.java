@@ -7,6 +7,7 @@ import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceAccessPolicy.Action;
 import com.back.space.query.SpaceQueryMapper;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,36 @@ public class SpaceQueryServiceImpl implements SpaceQueryService {
                         row.deletionPending()))
                 .toList();
         return PageDto.PageRes.of(content, page, size, total);
+    }
+
+    @Override
+    public PageDto.PageRes<SpaceDto.MySpaceRes> myDashboardSpaces(long userId, int page) {
+        int size = DASHBOARD_PAGE_SIZE;
+        Instant now = clock.instant();
+        long total = mapper.countMySpaces(userId, now);
+        long offset = (long) (page - 1) * size;
+        List<SpaceDto.MySpaceRes> content = mapper.findMySpaces(userId, null, offset, size, now).stream()
+                .map(SpaceQueryServiceImpl::mySpace)
+                .toList();
+        return PageDto.PageRes.of(content, page, size, total);
+    }
+
+    @Override
+    public PageDto.CursorRes<SpaceDto.MySpaceRes> mySpaces(long userId, Long cursor, int size) {
+        List<SpaceDto.MySpaceRes> fetched = mapper.findMySpaces(userId, cursor, null, size + 1, clock.instant())
+                .stream()
+                .map(SpaceQueryServiceImpl::mySpace)
+                .toList();
+        return PageDto.CursorRes.of(fetched, size, SpaceDto.MySpaceRes::id);
+    }
+
+    private static SpaceDto.MySpaceRes mySpace(SpaceQueryMapper.MySpaceRow row) {
+        return new SpaceDto.MySpaceRes(row.id(), row.name(), new GroupDto.Res(row.groupId(), row.groupName()),
+                row.assigneeId() == null ? null : new GroupDto.UserRef(row.assigneeId(), row.assigneeName()),
+                row.assignee() ? SpaceDto.MyRole.ASSIGNEE : SpaceDto.MyRole.RECEIVER,
+                row.handoverId() == null ? null
+                        : new SpaceDto.OngoingHandoverRes(row.handoverId(), row.handoverStatus(),
+                                row.handoverExpiresAt()));
     }
 
     @Override

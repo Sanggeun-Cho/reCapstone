@@ -47,6 +47,17 @@ public class HandoverController {
         return handoverService.start(user.userId(), spaceId, req);
     }
 
+    /** 내 서명 차례. 무한 스크롤과 "더 보기"를 모두 커서로 한다 (DESIGN_REVIEW 6.14). */
+    @Operation(summary = "내 서명 차례",
+            description = "호출: 로그인한 이용자(본인 차례인 진행 중 인계. 관리자 차례는 지금의 OWNER) · 커서 페이징, "
+                    + "먼저 시작한 인계부터 · 정책 5.3")
+    @GetMapping("/api/v1/users/me/signature-turns")
+    public PageDto.CursorRes<HandoverDto.SignatureTurnRes> signatureTurns(@AuthenticationPrincipal AuthUser user,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(HandoverQueryService.MAX_PAGE_SIZE) int size) {
+        return queryService.signatureTurns(user.userId(), cursor, size);
+    }
+
     @Operation(summary = "인계 기록 목록", description = "호출: OWNER, 담당자, 인수자 · 최신 시작 순, 스냅샷 제외 · 정책 5.6")
     @GetMapping("/api/v1/spaces/{spaceId}/handovers")
     public PageDto.PageRes<HandoverDto.SummaryRes> list(@AuthenticationPrincipal AuthUser user,
