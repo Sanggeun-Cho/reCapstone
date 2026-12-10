@@ -34,4 +34,61 @@
         ORDER BY h.started_at DESC, h.id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
+
+    <!-- 기한 전(정책 5.5)이고 삭제되지 않은 인계. 분기마다 넣어 (status, expires_at) 색인을 두 열 모두 쓴다 -->
+    <sql id="beforeExpiry">
+        h.expires_at &gt; #{now} AND h.deleted_at IS NULL
+    </sql>
+
+    <!--
+        차례마다 색인을 타는 조건으로 후보를 추린다: 인계자(ix_handover_assignor), 인수자(ix_handover_ongoing_receiver),
+        관리자(내 멤버십 ix_group_member_user → 내가 OWNER인 그룹의 관리자 차례). 한 인계의 단계는 하나라 겹치지 않는다.
+        기한 전(정책 5.5)이고 삭제되지 않은 그룹·스페이스만 (정책 4.3 제4항). 열 순서는 SignatureTurnRow 생성자 순서와 같다
+    -->
+    <select id="findSignatureTurns" resultType="com.back.handover.query.HandoverQueryMapper$SignatureTurnRow">
+        SELECT h.id,
+               h.status,
+               s.id                      AS space_id,
+               s.name                    AS space_name,
+               g.id                      AS group_id,
+               g.name                    AS group_name,
+               h.assignor_id,
+               a.name                    AS assignor_name,
+               a.deleted_at IS NOT NULL  AS assignor_withdrawn,
+               h.receiver_id,
+               r.name                    AS receiver_name,
+               r.deleted_at IS NOT NULL  AS receiver_withdrawn,
+               h.started_at,
+               h.expires_at
+        FROM (SELECT h.id
+              FROM handover h
+              WHERE h.status = 'ASSIGNOR_TURN'
+                AND h.assignor_id = #{userId}
+                AND <include refid="beforeExpiry"/>
+              UNION ALL
+              SELECT h.id
+              FROM handover h
+              WHERE h.status = 'RECEIVER_TURN'
+                AND h.ongoing_receiver_id = #{userId}
+                AND <include refid="beforeExpiry"/>
+              UNION ALL
+              SELECT h.id
+              FROM group_member m
+                       JOIN groups og ON og.id = m.group_id AND og.owner_id = #{userId} AND og.deleted_at IS NULL
+                       JOIN handover h ON h.group_id = og.id AND h.status = 'ADMIN_TURN'
+                  AND <include refid="beforeExpiry"/>
+              WHERE m.user_id = #{userId}) turn
+                 JOIN handover h ON h.id = turn.id
+                 JOIN space s ON s.id = h.space_id AND s.deleted_at IS NULL
+                 JOIN groups g ON g.id = h.group_id AND g.deleted_at IS NULL
+                 JOIN users a ON a.id = h.assignor_id
+                 JOIN users r ON r.id = h.receiver_id
+        <where>
+            <if test="cursor != null">
+                h.id &gt; #{cursor}
+            </if>
+        </where>
+        ORDER BY h.id
+        LIMIT #{limit}
+    </select>
 </mapper>

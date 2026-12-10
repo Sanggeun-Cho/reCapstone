@@ -2,7 +2,9 @@ package com.back.space.api;
 
 import com.back.auth.api.AuthDto;
 import com.back.group.api.GroupDto;
+import com.back.handover.domain.Handover;
 import com.back.space.domain.AssignmentChange;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -29,6 +31,27 @@ public final class SpaceDto {
     /** OWNER가 보는 그룹의 스페이스 목록 한 줄. */
     public record SummaryRes(long id, String name, GroupDto.UserRef assignee, Long ongoingHandoverId,
             boolean deletionPending) {
+    }
+
+    /** 다른 응답 안에서 가리키는 스페이스. */
+    public record Ref(long id, String name) {
+    }
+
+    /** 내 스페이스에서 나의 역할. 인수자는 본인을 지정할 수 없어 둘이 겹치지 않는다 (정책 5.1 제2항). */
+    public enum MyRole {
+        ASSIGNEE, RECEIVER
+    }
+
+    /** 진행 중인 인계(서명 단계이고 기한 전). */
+    public record OngoingHandoverRes(long id, Handover.Status status, Instant expiresAt) {
+    }
+
+    /**
+     * 내 스페이스 한 줄: 본인이 담당자이거나 진행 중 인계의 인수자인 스페이스 (정책 4.3 제1항·제6항).
+     * 담당자가 없는 스페이스는 이 목록에 나오지 않는다.
+     */
+    public record MySpaceRes(long id, String name, GroupDto.Res group, GroupDto.UserRef assignee, MyRole myRole,
+            @Schema(description = "진행 중인 인계가 있을 때만") OngoingHandoverRes ongoingHandover) {
     }
 
     /** 첫 지정·공석 충원. */

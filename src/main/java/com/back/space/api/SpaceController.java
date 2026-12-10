@@ -57,6 +57,27 @@ public class SpaceController {
         return spaceQueryService.groupSpaces(user.userId(), groupId, page, size);
     }
 
+    /** 대시보드 내 스페이스. 표 형태 화면이라 페이지 번호를 쓰고, 크기는 고정이다. */
+    @Operation(summary = "대시보드 내 스페이스",
+            description = "호출: 로그인한 이용자(본인이 담당자이거나 진행 중 인계의 인수자인 스페이스) · 페이지 번호 페이징, 페이지당 "
+                    + SpaceQueryService.DASHBOARD_PAGE_SIZE + "개, 최근에 만든 스페이스부터 · 정책 4.3")
+    @GetMapping("/users/me/dashboard/spaces")
+    public PageDto.PageRes<SpaceDto.MySpaceRes> myDashboardSpaces(@AuthenticationPrincipal AuthUser user,
+            @RequestParam(defaultValue = "1") @Min(1) int page) {
+        return spaceQueryService.myDashboardSpaces(user.userId(), page);
+    }
+
+    /** 프로필 내 스페이스. 대시보드와 같은 대상을 커서로 이어서 읽는다. */
+    @Operation(summary = "프로필 내 스페이스",
+            description = "호출: 로그인한 이용자(본인이 담당자이거나 진행 중 인계의 인수자인 스페이스) · 커서 페이징, "
+                    + "최근에 만든 스페이스부터 · 정책 4.3")
+    @GetMapping("/users/me/spaces")
+    public PageDto.CursorRes<SpaceDto.MySpaceRes> mySpaces(@AuthenticationPrincipal AuthUser user,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(SpaceQueryService.MAX_PAGE_SIZE) int size) {
+        return spaceQueryService.mySpaces(user.userId(), cursor, size);
+    }
+
     @Operation(summary = "스페이스 상세", description = "호출: OWNER, 담당자, 인수자 · 볼 수 없으면 404 · 정책 4.2, 4.3")
     @GetMapping("/spaces/{spaceId}")
     public SpaceDto.DetailRes detail(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId) {
