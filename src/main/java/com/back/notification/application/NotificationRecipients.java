@@ -2,6 +2,7 @@ package com.back.notification.application;
 
 import com.back.user.domain.User;
 import com.back.user.domain.UserRepository;
+import com.back.user.domain.UserRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,7 @@ public class NotificationRecipients {
     }
 
     private static boolean active(User user) {
-        return user.isActive() && !user.isDeleted() && !user.isOperator();
+        // 이용자 역할만 받는다(허용 목록). 역할이 늘어도 새 역할이 저절로 알림을 받지 않게 한다
+        return user.isActive() && !user.isDeleted() && user.getRole() == UserRole.USER;
     }
 }
