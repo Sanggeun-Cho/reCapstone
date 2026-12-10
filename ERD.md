@@ -16,6 +16,7 @@ erDiagram
         varchar name
         varchar work_phone "선택"
         varchar status "PENDING | ACTIVE"
+        varchar role "USER | OPERATOR (V8). 운영자는 운영 전용 계정"
         timestamptz email_verified_at
         varchar totp_secret "AES-GCM 암호문. 등록 시작 시 채움"
         timestamptz totp_enabled_at "확인을 마치면 기록 (= 2단계 인증 켜짐)"
@@ -311,6 +312,27 @@ erDiagram
 - 업무 트랜잭션이 커밋 직전에 할 일 행을 `PENDING`으로 쓰고, 처리기가 커밋 뒤 트랜잭션 밖에서 추출·임베딩한 다음 짧은 트랜잭션에서 조각을 바꾼다 (정책 6.2).
 - 검색은 `WHERE space_id`와 참고 범위(살아 있는 파일, 작성 중 문서와 마지막 고정 문서)로 먼저 거른 뒤 거리순으로 정렬한다. 다른 스페이스의 조각은 색인과 관계없이 SQL 조건으로 빠진다.
 - 영구 삭제 작업은 스페이스를 지울 때 파일·문서 행보다 먼저 세 테이블을 지운다. 리셋된 대화 기록은 90일 뒤 같은 작업이 지운다 (정책 6.3).
+
+## S8-a 운영자 (`V8__operators.sql`)
+
+```mermaid
+erDiagram
+    users ||--o{ operation_log : "운영자"
+
+    operation_log {
+        bigint id PK
+        bigint operator_id FK "작업한 운영자"
+        varchar action "OPERATOR_BOOTSTRAPPED | OPERATOR_ADDED (S8-b가 늘린다)"
+        varchar target_type "USER | GROUP | SPACE | HANDOVER"
+        bigint target_id "FK 없음. 대상을 영구 삭제해도 남는다"
+        varchar reason "공백만 있을 수 없음 (CHECK)"
+        timestamptz occurred_at
+    }
+```
+
+- `users.role`은 `USER`(기본)와 `OPERATOR`다. 운영자 계정은 마이그레이션에 넣지 않고 첫 실행 때 환경변수로 만든다 (정책 10.1).
+- `operation_log`는 추가 전용이라 감사 필드와 `deleted_at`이 없다. S2의 트리거 함수 `reject_append_only_modification()`이 UPDATE를 언제나 거부하고, DELETE·TRUNCATE는 영구 삭제 트랜잭션(`app.purge = 'on'`)에서만 허용한다.
+- 대상(`target_type`, `target_id`)에는 FK를 걸지 않는다. 그룹·스페이스를 영구 삭제해도 운영 기록은 남고, 기록한 때부터 1년이 지나면 영구 삭제 작업이 지운다 (정책 10.4).
 
 ## S7-b 알림 (`V9__notifications.sql`)
 

@@ -91,6 +91,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void withdraw(long userId, String password, String code) {
+        // 운영자 계정은 탈퇴할 수 없다 (정책 10.1 제5항). 재확인보다 먼저 거부해 실패 횟수를 늘리지 않는다
+        if (getUser(userId).isOperator()) {
+            throw new BusinessException(ErrorCode.OPERATOR_NOT_ALLOWED);
+        }
         reauthService.verify(userId, password, code);
         withdrawalGuards.forEach(guard -> guard.check(userId));
         getUser(userId).withdraw(clock.instant());

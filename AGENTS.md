@@ -80,7 +80,7 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
   - 인증: 서버 세션 (Spring Session + Redis). JWT는 쓰지 않는다
   - 메일: 로컬 Mailpit(compose), 테스트 GreenMail
   - 데이터 접근: JPA(쓰기와 단건 조회) + MyBatis(목록·화면 조회 전용)
-- 패키지는 기능별로 나눈다: `auth`, `user`, `group`, `space`, `file`, `handover`, `chat`, `notification`, `common`
+- 패키지는 기능별로 나눈다: `auth`, `user`, `group`, `space`, `file`, `handover`, `chat`, `operator`, `notification`, `common`
   - 기능 패키지 안의 `domain`(엔티티·도메인 규칙)은 `api`·`application`을 참조하지 않는다.
   - `handover` 패키지는 인계와 인수인계서를 함께 둔다. 계층(`api`, `application`, `domain`, `query`)은 한 벌이고, 클래스 이름으로 구분한다: 인계는 `Handover…`, 인수인계서는 `HandoverDocument…`, 인수인계서의 부분은 `유비쿼터스.md` 이름(`Module…`, `…Attachment`, `…Exclusion`)을 쓴다.
 - 서비스는 구현체가 하나여도 인터페이스와 구현 클래스로 나눈다. 구현 클래스는 `XxxImpl`로 이름 짓고 인터페이스 `Xxx`와 같은 패키지에 둔다.
@@ -98,7 +98,7 @@ AI 에이전트가 이 저장소에서 작업할 때 따르는 안내다. 대화
 - 엔티티
   - 모든 엔티티는 `deleted_at`(soft delete)과 감사 필드를 가진다. 예외는 다음 여섯 가지다.
     - `group_member`: 현재 멤버만 두고 행을 실제로 지우며, 기록은 `group_member_history`에 남긴다.
-    - 추가 전용 이력 테이블(`group_member_history`, `assignment_change`): 감사 필드와 `deleted_at`을 두지 않는다. 행을 바꿀 수 없으므로 수정자·수정 시각·삭제 시각이 생길 수 없고, 누가 언제 남겼는지는 이력 자체의 `actor_id`·`occurred_at`이 담는다. 지우는 것은 영구 삭제 작업뿐이다 (`DESIGN_REVIEW.md` 6.5 구현 메모).
+    - 추가 전용 이력 테이블(`group_member_history`, `assignment_change`, `operation_log`): 감사 필드와 `deleted_at`을 두지 않는다. 행을 바꿀 수 없으므로 수정자·수정 시각·삭제 시각이 생길 수 없고, 누가 언제 남겼는지는 이력 자체의 `actor_id`·`occurred_at`이 담는다(운영 기록은 `operator_id`·`occurred_at`). 지우는 것은 영구 삭제 작업뿐이다 (`DESIGN_REVIEW.md` 6.5 구현 메모).
     - 작업 대기열(`storage_deletion`): 처리가 끝난 행을 실제로 지운다. 감사 필드와 `deleted_at`을 두지 않고 `created_at`, 시도 횟수, 마지막 오류만 둔다.
     - 인수인계서 연결 테이블(`handover_document_attachment`, `handover_document_exclusion`): 문서를 저장할 때 본문과 같게 맞추며 행을 실제로 지운다. 감사 필드와 `deleted_at`을 두지 않는다. 변경 시각은 문서 행의 감사 필드가 담고, 제외 표시의 표시자와 시각은 `marked_by`·`marked_at`이 담는다.
     - 챗봇 파생 데이터(`knowledge_chunk`, `embedding_job`): 원본 자료에서 다시 만들 수 있는 데이터다. 행을 실제로 지우며 감사 필드와 `deleted_at`을 두지 않는다. 만든 시각과 바꾼 시각만 둔다.

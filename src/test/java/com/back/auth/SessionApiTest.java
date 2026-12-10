@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 
 class SessionApiTest extends AuthApiTest {
 
@@ -148,6 +150,41 @@ class SessionApiTest extends AuthApiTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
         assertThat(sessionRepository.findById(sessionId(deviceA))).isNull();
+    }
+
+    @Test
+    @DisplayName("로그인한 쿠키로 2단계 인증 사용자가 다시 로그인하면, 코드 대기 세션은 이전 사용자의 세션 목록과 일괄 종료에서 빠진다")
+    void mfaReloginLeavesPreviousUser() throws Exception {
+        enableTwoFactor(loginCookie(CAROL));
+
+        MvcResult pending = login(CAROL, PASSWORD, CHROME_WINDOWS, deviceA)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mfaRequired").value(true))
+                .andReturn();
+
+        mockMvc.perform(get("/api/v1/auth/sessions").cookie(deviceB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].device").value("Safari / iOS"));
+        assertThat(sessionRepository.findById(sessionId(sessionCookie(pending))).<Object>getAttribute(
+                FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME)).isNull();
+    }
+
+    @Test
+    @DisplayName("로그인한 쿠키로 다시 로그인해 코드를 기다리는 동안, 이전 로그인의 30일 절대 수명이 지나도 코드 확인은 성공한다")
+    void mfaReloginDoesNotInheritAbsoluteTimeout() throws Exception {
+        TwoFactor carol = enableTwoFactor(loginCookie(CAROL));
+        clock.advance(Duration.ofDays(30).minusMinutes(2));
+
+        Cookie pending = sessionCookie(login(CAROL, PASSWORD, CHROME_WINDOWS, deviceA)
+                .andExpect(jsonPath("$.mfaRequired").value(true)).andReturn());
+        clock.advance(Duration.ofMinutes(2));
+
+        mockMvc.perform(post("/api/v1/auth/login/mfa").with(csrf()).cookie(pending)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("code", nextCode(carol.secret()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value(CAROL));
     }
 
     private String publicIdOf(String device) throws Exception {

@@ -76,8 +76,9 @@ public class UserController {
         userService.changePassword(user.userId(), req, sessionLogin.currentSessionId(request));
     }
 
-    @Operation(summary = "탈퇴", description = "호출: 로그인한 이용자 · 본인 재확인 필요 · OWNER인 그룹이나 담당 중인 스페이스가 있으면 탈퇴할 수 없다 · 정책 7.5, 7.8")
-    @ApiErrors({ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED, ErrorCode.WITHDRAWAL_BLOCKED})
+    @Operation(summary = "탈퇴", description = "호출: 로그인한 이용자(운영자는 탈퇴할 수 없다) · 본인 재확인 필요 · OWNER인 그룹이나 담당 중인 스페이스가 있으면 탈퇴할 수 없다 · 정책 7.5, 7.8, 10.1")
+    @ApiErrors({ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED, ErrorCode.WITHDRAWAL_BLOCKED,
+            ErrorCode.OPERATOR_NOT_ALLOWED})
     @PostMapping("/me/withdrawal")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(@AuthenticationPrincipal AuthUser user, @RequestBody AuthDto.ReauthReq req,

@@ -49,6 +49,18 @@ public class AuthMailSender {
                         요청한 적이 없다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.
                         """.formatted(link("/reset-password", reset.token())));
             }
+            case AuthMail.OperatorSetup setup -> {
+                message.setSubject("[인계점] 운영자 계정 비밀번호 설정");
+                message.setText("""
+                        인계점 운영자 계정이 추가되었습니다. 아래 링크를 열어 비밀번호를 정하세요.
+                        링크는 24시간 동안 한 번만 쓸 수 있습니다.
+                        비밀번호를 정한 뒤 처음 로그인하면 2단계 인증을 등록해야 합니다.
+
+                        %s
+
+                        추가를 요청받은 적이 없다면 이 메일을 무시하세요.
+                        """.formatted(link("/operator-setup", setup.token())));
+            }
         }
         try {
             mailSender.send(message);
