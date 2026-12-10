@@ -83,7 +83,7 @@ class SpaceListHandoverTest extends HandoverTestSupport {
     }
 
     @Test
-    @DisplayName("LIST-03: 진행 중이면 carol(인수자)은 S를 볼 수 있다 (정책 4.3 제1항). 내 스페이스 목록 API는 S7이라 상세 조회로 확인한다")
+    @DisplayName("LIST-03: 진행 중이면 carol(인수자)은 S 상세를 볼 수 있다 (정책 4.3 제1항). 내 스페이스 목록은 SPC-04에서 확인한다")
     void receiverSeesSpace() throws Exception {
         startByBob();
 

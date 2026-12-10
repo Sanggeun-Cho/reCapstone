@@ -1,8 +1,10 @@
 package com.back.handover.api;
 
 import com.back.auth.api.AuthDto;
+import com.back.group.api.GroupDto;
 import com.back.handover.domain.DocumentSnapshot;
 import com.back.handover.domain.Handover;
+import com.back.space.api.SpaceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -42,6 +44,13 @@ public final class HandoverDto {
     /** 인계 기록 목록의 한 줄. 스냅샷은 넣지 않는다. */
     public record SummaryRes(long id, Handover.Status status, UserRes assignor, UserRes receiver, Instant startedAt,
             Instant expiresAt, Instant endedAt, Handover.CancelReason cancelReason) {
+    }
+
+    /**
+     * 내 서명 차례 한 줄: 지금 내가 서명할 차례인 진행 중 인계 (정책 5.3 제8항). {@code status}는 지금 단계다.
+     */
+    public record SignatureTurnRes(long handoverId, Handover.Status status, SpaceDto.Ref space, GroupDto.Res group,
+            UserRes assignor, UserRes receiver, Instant startedAt, Instant expiresAt) {
     }
 
     /**

@@ -34,6 +34,63 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
+    <!-- 진행 중 = 서명 단계이고 기한 전 (정책 5.5) -->
+    <sql id="ongoing">
+        h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN')
+        AND h.expires_at &gt; #{now}
+        AND h.deleted_at IS NULL
+    </sql>
+
+    <!--
+        내 스페이스 후보: 담당자(ix_space_assignee) + 진행 중 인계의 인수자(ix_handover_ongoing_receiver).
+        두 테이블 열의 OR는 색인을 타기 어려워 UNION으로 먼저 추린다. 삭제된 그룹·스페이스는 뒤에서 거른다 (정책 4.3 제4항)
+    -->
+    <sql id="mySpaceFrom">
+        FROM (SELECT s.id
+              FROM space s
+              WHERE s.assignee_id = #{userId}
+                AND s.deleted_at IS NULL
+              UNION
+              SELECT h.space_id
+              FROM handover h
+              WHERE h.ongoing_receiver_id = #{userId}
+                AND <include refid="ongoing"/>) mine
+                 JOIN space s ON s.id = mine.id AND s.deleted_at IS NULL
+                 JOIN groups g ON g.id = s.group_id AND g.deleted_at IS NULL
+    </sql>
+
+    <select id="countMySpaces" resultType="long">
+        SELECT count(*)
+        <include refid="mySpaceFrom"/>
+    </select>
+
+    <!-- 열 순서는 MySpaceRow 생성자 순서와 같다 -->
+    <select id="findMySpaces" resultType="com.back.space.query.SpaceQueryMapper$MySpaceRow">
+        SELECT s.id,
+               s.name,
+               g.id                                         AS group_id,
+               g.name                                       AS group_name,
+               s.assignee_id,
+               u.name                                       AS assignee_name,
+               coalesce(s.assignee_id = #{userId}, FALSE)   AS assignee,
+               h.id                                         AS handover_id,
+               h.status                                     AS handover_status,
+               h.expires_at                                 AS handover_expires_at
+        <include refid="mySpaceFrom"/>
+                 LEFT JOIN users u ON u.id = s.assignee_id
+                 LEFT JOIN handover h ON h.space_id = s.id AND <include refid="ongoing"/>
+        <where>
+            <if test="cursor != null">
+                s.id &lt; #{cursor}
+            </if>
+        </where>
+        ORDER BY s.id DESC
+        LIMIT #{limit}
+        <if test="offset != null">
+            OFFSET #{offset}
+        </if>
+    </select>
+
     <select id="findAssignmentChanges" resultType="com.back.space.query.SpaceQueryMapper$AssignmentChangeRow">
         SELECT c.id,
                c.type,
