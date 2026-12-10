@@ -33,7 +33,7 @@ public class OperatorSetupServiceImpl implements OperatorSetupService {
         User operator = tokenStore.consume(Purpose.OPERATOR_SETUP, token)
                 .flatMap(userRepository::findById)
                 .filter(user -> user.isOperator() && !user.isActive())
-                .filter(user -> !user.isPendingExpired(now, properties.pendingTtl(user)))
+                .filter(user -> !user.isPendingExpired(now, properties.emailVerificationTtl()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
         operator.changePasswordHash(passwordEncoder.encode(newPassword));
         operator.verifyEmail(now);

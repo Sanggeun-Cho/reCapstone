@@ -71,7 +71,7 @@ public class OperatorBootstrapServiceImpl implements OperatorBootstrapService {
 
         Instant now = clock.instant();
         userRepository.findByEmail(email).ifPresent(existing -> {
-            if (existing.isActive() || !existing.isPendingExpired(now, authProperties.pendingTtl(existing))) {
+            if (existing.isActive() || !existing.isPendingExpired(now, authProperties.emailVerificationTtl())) {
                 throw fail(EMAIL_KEY + "은(는) 이미 쓰는 이메일입니다. 다른 계정이 쓰지 않는 이메일로 바꿔 주세요.");
             }
             existing.discardExpiredPending(now);

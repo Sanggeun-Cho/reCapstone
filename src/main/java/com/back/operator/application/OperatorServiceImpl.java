@@ -50,7 +50,7 @@ public class OperatorServiceImpl implements OperatorService {
 
         // 롤백되지 않는 일(Redis 토큰, 메일)은 운영 기록까지 성공한 뒤에 한다. 메일은 커밋 뒤에 보낸다
         String token = tokenStore.issue(OneTimeTokenStore.Purpose.OPERATOR_SETUP, operator.getId(),
-                authProperties.operatorSetupTtl());
+                authProperties.emailVerificationTtl());
         eventPublisher.publishEvent(new AuthMail.OperatorSetup(operator.getEmail(), token));
         return OperatorDto.AddRes.from(operator);
     }
@@ -64,7 +64,7 @@ public class OperatorServiceImpl implements OperatorService {
             if (existing.isActive()) {
                 throw new BusinessException(ErrorCode.OPERATOR_EMAIL_IN_USE);
             }
-            if (existing.isPendingExpired(now, authProperties.pendingTtl(existing))) {
+            if (existing.isPendingExpired(now, authProperties.emailVerificationTtl())) {
                 existing.discardExpiredPending(now);
             } else if (existing.isOperator()) {
                 existing.discardPendingOperator(now);
