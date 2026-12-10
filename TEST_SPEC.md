@@ -776,10 +776,10 @@
 |---|---|---|---|---|
 | OPS-01 | I | 운영자 없음. 이메일 `Op@Example.com `, 비밀번호 8자, 이름 설정 없음 | bootstrap | 운영자 1명: 이메일 `op@example.com`, 이름 `운영자`, `role=OPERATOR`, `status=ACTIVE`, `emailVerifiedAt == createdAt == 지금`, 2단계 인증 꺼짐, 비밀번호 해시가 BCrypt이고 평문과 일치. 운영 기록 1행: `action=OPERATOR_BOOTSTRAPPED`, `operator_id = target_id = 새 id`, `target_type=USER`, `reason="첫 실행 시 서버 설정으로 생성"`, `occurred_at = 지금` |
 | OPS-02 | I | 운영자 `op1`이 이미 있음 | 다른 이메일·비밀번호로 bootstrap / `op1`과 같은 이메일·다른 비밀번호로 bootstrap | 둘 다 아무것도 바뀌지 않음: 운영자 수 1, `op1`의 비밀번호 해시 그대로, 운영 기록 추가 없음 |
-| OPS-03 | I | 운영자 없음 | 둘 다 빈 값 / 이메일만 / 비밀번호만으로 bootstrap | 셋 다 예외 없이 끝나고 운영자 0명, 운영 기록 0행. 경고 로그는 하나만 있을 때만 1줄이고, 로그에 이메일·비밀번호 값이 없음 |
-| OPS-04 | I | 운영자 없음 | 비밀번호 7자 / 65자 / 이메일 형식 오류 / 이메일 255자 / 이름 51자 | 각각 `IllegalStateException`. 예외 메시지에 비밀번호 값이 없음. 운영자 0명 |
+| OPS-03 | I | 운영자 없음 | 둘 다 빈 값 / 이메일만 / 비밀번호만으로 bootstrap | 셋 다 예외 없이 끝나고 운영자 0명, 운영 기록 0행. 경고 로그는 하나만 있을 때만 1줄이고, 그 줄에 빠진 키 이름(`OPERATOR_BOOTSTRAP_PASSWORD` / `OPERATOR_BOOTSTRAP_EMAIL`)이 있음. 로그에 이메일·비밀번호 값이 없음 |
+| OPS-04 | I | 운영자 없음 | 비밀번호 7자 / 65자 / 이메일 형식 오류 / 이메일 255자 / 이름 51자 | 각각 `IllegalStateException`. 예외 메시지에 어긴 키 이름(비밀번호 둘은 `OPERATOR_BOOTSTRAP_PASSWORD`, 이메일 둘은 `OPERATOR_BOOTSTRAP_EMAIL`, 이름은 `OPERATOR_BOOTSTRAP_NAME`)과 규칙(`형식` 또는 `길이`)이 있고, 비밀번호 값이 없음. 운영자 0명 |
 | OPS-05 | I | 운영자 없음 | 비밀번호 64자 / 공백 8자 / 이름 공백뿐 | 셋 다 성공(경계값, 가입과 같은 비밀번호 규칙). 이름 공백뿐이면 `운영자` |
-| OPS-06 | I | bob(이용자, 활성)과 같은 이메일 / 인증 대기 24시간 이내 계정과 같은 이메일 | bootstrap | 둘 다 `IllegalStateException`. bob의 `role=USER` 그대로, 운영자 0명 |
+| OPS-06 | I | bob(이용자, 활성)과 같은 이메일 / 인증 대기 24시간 이내 계정과 같은 이메일 | bootstrap | 둘 다 `IllegalStateException`. 메시지에 `OPERATOR_BOOTSTRAP_EMAIL`과 `이미 쓰는 이메일`이 있고 비밀번호 값이 없음. bob의 `role=USER` 그대로, 운영자 0명 |
 | OPS-07 | I | 인증 대기 24시간이 지난 계정과 같은 이메일 | bootstrap | 성공. 옛 계정은 치워지고(`deleted_at`) 새 운영자 1명 |
 | OPS-08 | I | 운영자 없음 | 두 스레드가 같은 설정으로 동시에 bootstrap | 두 스레드 모두 예외 없이 끝남. 운영자 1명, 운영 기록 1행 |
 | OPS-09 | I | 빈 DB | Flyway 마이그레이션 적용 (`MigrationTest`) | `users`, `operation_log`에 행 없음 |
