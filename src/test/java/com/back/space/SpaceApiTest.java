@@ -47,6 +47,20 @@ class SpaceApiTest extends GroupTestSupport {
                 .andExpect(status().isBadRequest());
     }
 
+    /** 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F */
+    @ParameterizedTest
+    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb"})
+    @DisplayName("SPC-01e: 스페이스 이름 중간에 제어 문자가 있으면 만들기·이름 변경 모두 400, 이름은 그대로")
+    void controlCharacterName(String jsonEscaped) throws Exception {
+        post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/spaces/" + s, ALICE, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        get("/api/v1/spaces/" + s, ALICE).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("S"));
+    }
+
     @Test
     @DisplayName("SPC-01d: 삭제한 그룹에는 스페이스를 만들 수 없다 (404)")
     void createInDeletedGroup() throws Exception {

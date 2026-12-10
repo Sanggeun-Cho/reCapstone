@@ -57,6 +57,31 @@ class GroupApiTest extends GroupTestSupport {
                 .andExpect(jsonPath("$.name").value(name.strip()));
     }
 
+    /** 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F */
+    @ParameterizedTest
+    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb"})
+    @DisplayName("GRP-02c: 그룹 이름 중간에 제어 문자가 있으면 만들기·이름 변경 모두 400, 이름은 그대로")
+    void controlCharacterName(String jsonEscaped) throws Exception {
+        post("/api/v1/groups", CAROL, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        get("/api/v1/groups/" + g, ALICE).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("G"));
+    }
+
+    @Test
+    @DisplayName("GRP-02c: 앞뒤에만 탭·줄바꿈이 있는 이름은 지금처럼 지우고 저장한다")
+    void surroundingControlWhitespaceIsStripped() throws Exception {
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\t앞뒤\\n\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("앞뒤"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"\\n새 이름\\t\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("새 이름"));
+    }
+
     @Test
     @DisplayName("GRP-07: 내 그룹 목록에는 내가 멤버인 그룹만 나오고, OWNER인지 표시한다")
     void myGroups() throws Exception {
