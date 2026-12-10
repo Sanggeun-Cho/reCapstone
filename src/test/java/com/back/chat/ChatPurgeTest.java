@@ -10,6 +10,7 @@ import com.back.file.application.StorageDeletionService;
 import com.back.group.GroupProperties;
 import com.back.group.api.GroupDto;
 import com.back.group.application.PurgeServiceImpl;
+import com.back.operator.application.OperationLogPurge;
 import com.back.space.api.SpaceDto;
 import com.back.space.application.SpaceDeletionService;
 import com.back.support.ChatTestSupport;
@@ -42,6 +43,9 @@ class ChatPurgeTest extends ChatTestSupport {
 
     @Autowired
     StorageDeletionService storageDeletionService;
+
+    @Autowired
+    OperationLogPurge operationLogPurge;
 
     @Autowired
     ChatQueryMapper chatQueryMapper;
@@ -107,7 +111,7 @@ class ChatPurgeTest extends ChatTestSupport {
             }
         };
         PurgeServiceImpl purge = new PurgeServiceImpl(em, groupProperties, clock, storageDeletionService,
-                withoutChunks);
+                withoutChunks, operationLogPurge);
 
         assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> purge.purgeExpired()))
                 .rootCause().hasMessageContaining("knowledge_chunk");

@@ -14,4 +14,8 @@ public sealed interface AuthMail {
 
     record PasswordReset(String to, String token) implements AuthMail {
     }
+
+    /** 추가된 운영자의 비밀번호 설정 링크 (정책 10.3 제2항) */
+    record OperatorSetup(String to, String token) implements AuthMail {
+    }
 }

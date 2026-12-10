@@ -25,7 +25,9 @@ public class OneTimeTokenStore {
 
     public enum Purpose {
         EMAIL_VERIFICATION("email-verification"),
-        PASSWORD_RESET("password-reset");
+        PASSWORD_RESET("password-reset"),
+        /** 운영자 비밀번호 설정 (정책 10.3 제2항) */
+        OPERATOR_SETUP("operator-setup");
 
         private final String key;
 

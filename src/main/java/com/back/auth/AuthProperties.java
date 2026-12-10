@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param frontendUrl       메일 링크가 가리키는 프론트엔드 주소
  * @param mailFrom          발신 주소
  * @param totpEncryptionKey TOTP 비밀키 암호화 키 (Base64로 인코딩한 32바이트)
+ * @param emailVerificationTtl 가입 인증 링크와 인증 대기 계정의 기한. 운영자 비밀번호 설정 링크도 같은 기한을 쓴다 (정책 7.1, 10.3 제2항)
  */
 @ConfigurationProperties("app.auth")
 public record AuthProperties(
@@ -30,4 +31,5 @@ public record AuthProperties(
         maxLoginFailures = maxLoginFailures <= 0 ? 5 : maxLoginFailures;
         lockDuration = lockDuration == null ? Duration.ofMinutes(15) : lockDuration;
     }
+
 }

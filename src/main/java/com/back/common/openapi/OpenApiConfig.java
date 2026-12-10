@@ -57,6 +57,8 @@ public class OpenApiConfig {
             **시각**: 응답의 시각은 모두 ISO-8601 UTC 문자열이다 (예: `2026-12-01T05:30:00Z`).
 
             **오류**: 오류는 RFC 9457 `ProblemDetail`로 응답한다. 화면은 `code`로 분기하고, `detail`은 사용자에게 보여 줄 문구다.
+
+            **운영자 계정**: 운영자 세션은 허용된 기능(로그인·로그아웃, 세션 관리, 내 정보, 비밀번호 변경, 2단계 인증 등록과             복구 코드 다시 받기, `/api/v1/operator/**`)만 쓴다. 2단계 인증을 등록하기 전에는 어느 엔드포인트든             403 `OPERATOR_TWO_FACTOR_REQUIRED`, 허용되지 않은 기능은 403 `OPERATOR_NOT_ALLOWED`로 응답한다 (정책 10.1, 10.2).
             """;
 
     @Bean

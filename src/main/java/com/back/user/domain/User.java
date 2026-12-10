@@ -43,6 +43,10 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private UserStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UserRole role;
+
     private Instant emailVerifiedAt;
 
     private String totpSecret;
@@ -57,6 +61,7 @@ public class User extends BaseEntity {
         this.name = name;
         this.workPhone = workPhone;
         this.status = UserStatus.PENDING;
+        this.role = UserRole.USER;
     }
 
     /**
@@ -64,6 +69,33 @@ public class User extends BaseEntity {
      */
     public static User pending(String email, String passwordHash, String name, String workPhone) {
         return new User(email, passwordHash, name, workPhone);
+    }
+
+    /**
+     * 인증 대기 상태의 운영자 계정을 만든다 (정책 10.3). 비밀번호는 설정 링크로 정할 때까지 쓸 수 없는 값을 넣는다.
+     */
+    public static User pendingOperator(String email, String unusablePasswordHash, String name) {
+        User user = new User(email, unusablePasswordHash, name, null);
+        user.role = UserRole.OPERATOR;
+        return user;
+    }
+
+    /**
+     * 첫 실행 때 서버 설정으로 만드는 운영자 계정 (정책 10.1 제2항). 이메일 인증을 마친 활성 상태다.
+     */
+    public static User bootstrapOperator(String email, String passwordHash, String name, Instant at) {
+        User user = pendingOperator(email, passwordHash, name);
+        user.verifyEmail(at);
+        return user;
+    }
+
+    public boolean isOperator() {
+        return role == UserRole.OPERATOR;
+    }
+
+    /** 이 계정으로 운영자 기능을 쓰려면 2단계 인증을 먼저 등록해야 하는지 (정책 10.2 제2항) */
+    public boolean needsTwoFactorSetup() {
+        return isOperator() && !isTwoFactorEnabled();
     }
 
     public static String normalizeEmail(String email) {
@@ -90,6 +122,13 @@ public class User extends BaseEntity {
      * 기한이 지난 인증 대기 계정을 치워 같은 이메일로 다시 가입할 수 있게 한다.
      */
     public void discardExpiredPending(Instant at) {
+        softDelete(at);
+    }
+
+    /**
+     * 비밀번호를 정하기 전의 운영자 계정을 같은 이메일로 다시 추가할 때 이전 계정을 치운다 (정책 10.3 제3항).
+     */
+    public void discardPendingOperator(Instant at) {
         softDelete(at);
     }
 

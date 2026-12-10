@@ -66,8 +66,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Override
     @Transactional
     public void disable(long userId, String password, String code) {
-        loginAttempts.assertNotLocked(userId);
         User user = getUser(userId);
+        // 운영자는 2단계 인증을 끌 수 없다 (정책 10.2 제1항). 재확인보다 먼저 거부해 실패 횟수를 늘리지 않는다
+        if (user.isOperator()) {
+            throw new BusinessException(ErrorCode.OPERATOR_NOT_ALLOWED);
+        }
+        loginAttempts.assertNotLocked(userId);
         if (!user.isTwoFactorEnabled()) {
             throw new BusinessException(ErrorCode.TWO_FACTOR_NOT_ENABLED);
         }
