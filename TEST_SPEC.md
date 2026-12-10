@@ -191,8 +191,8 @@
 | SPC-06 | A | bob 스페이스 8개(2페이지) | `page=3` | 200, `content=[]`, `page=3`, `totalPages=2` (범위 밖 페이지를 보정하지 않음, ⚠️ as-is: callPage=totalPage로 보정) |
 | SPC-07 | A | bob이 S·S2·S3 담당자, bob→carol 인계가 S에서 진행 중 | bob이 프로필 내 스페이스 `size=2` → 받은 `nextCursor`로 다시 조회. carol이 `size` 생략으로 조회 | bob: 첫 응답 S3, S2와 `nextCursor`=S2 id, 두 번째 응답 S와 `nextCursor=null`(S의 `ongoingHandover` 있음). carol: S 하나(`myRole=RECEIVER`), `nextCursor=null`. 항목 형식은 SPC-04와 같다 |
 | SPC-07a | A | – | anon이 내 스페이스 두 목록 조회 / 대시보드 `page=0`·`page=-1`·`page=abc` / 프로필 `size=0`·`size=101`·`size=abc`·`cursor=abc` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
-| SPC-07b | A | bob이 담당자인 스페이스 3개 | 프로필 `size=1` / `size=100` | 1개와 `nextCursor` / 3개와 `nextCursor=null` (경계값 허용) |
-| SPC-07c | I | bob의 내 스페이스 1개 / 30개(DB에 직접 넣어도 됨, 그중 진행 중 인계 있는 것 포함) | 대시보드(`page=1`)와 프로필(`size=50`) 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 1개일 때와 30개일 때 같음. 응답 건수는 대시보드 1 → 7, 프로필 1 → 30 (NFR-04) |
+| SPC-07b | A | bob이 담당자인 스페이스 3개 | 프로필 `size=1` / `size=100` / `cursor=0` | 1개와 `nextCursor` / 3개와 `nextCursor=null` (경계값 허용) / 빈 목록(커서는 범위를 검사하지 않는다, 400 아님) |
+| SPC-07c | I | bob의 내 스페이스 2개(담당 + 진행 중 인계 1, 인수자 1) / 30개(DB에 직접 넣어도 됨. 그룹 4개, 담당자·인수자 역할, 진행 중 인계 유무를 섞는다) | 대시보드(`page=1`)와 프로필(`size=50`) 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 2개일 때와 30개일 때 같음. 응답 건수는 대시보드 2 → 7, 프로필 2 → 30 (NFR-04). 그룹·사람을 섞는 것은 같은 대상의 반복 조회가 1차 캐시에 가려지지 않게 하려는 것이다 |
 | SPC-08 | A | alice | 그룹 관리 화면의 스페이스 목록 (G, page) | G의 삭제되지 않은 모든 스페이스. 스페이스명, 담당자명(미배정이면 null), 진행 중 인계 id(LIST-01에서 확인), 대기 중 삭제 요청 여부 |
 | SPC-09 | A | dave (G 멤버) | G의 스페이스 목록 / S 상세 조회 | 403 / 404 (스페이스의 존재를 드러내지 않음) |
 | SPC-10 | I | S2 담당자 없음 | alice가 S2의 첫 담당자로 carol 지정 | S2.assignee=carol. `AssignmentChange(INITIAL)` 기록, 인계 프로세스 없음 |
@@ -386,8 +386,8 @@
 | TURN-06 | I | bob→carol 인계, carol 차례(`RECEIVER_TURN`) | ① 기한 1초 전 ② 기한 정각(정리 작업 전) ③ carol이 거부 ④ alice가 dave로 긴급 재지정 ⑤ 서명을 마쳐 완료 — 각각 뒤 carol(⑤는 alice) 조회 | ① 1건 ②~⑤ 빈 목록 |
 | TURN-07 | A | alice에게 단계가 다른 차례 세 개: ① S의 bob→carol이 `ADMIN_TURN` ② S2의 bob→alice가 `RECEIVER_TURN` ③ S5의 alice→dave가 `ASSIGNOR_TURN`. ①②③ 순서로 시작 | alice가 `size=2` → `nextCursor`로 다시 조회 | 첫 응답 ①, ②(인계 id 오름차순, 중복 없음)와 `nextCursor`=② id. 두 번째 응답 ③과 `nextCursor=null` |
 | TURN-08 | A | carol이 G의 S(bob→carol)와 G2의 T(erin→carol) 두 인계의 인수자, 둘 다 `RECEIVER_TURN` | carol 조회 | 2건. 각 항목의 `group`이 G / G2 (여러 그룹을 함께 보여 준다) |
-| TURN-09 | A | – | anon 조회 / `size=0`·`size=101`·`size=abc`·`cursor=abc` / 차례 3건에서 `size=1`·`size=100` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 1건과 `nextCursor`, 3건과 `nextCursor=null` |
-| TURN-10 | I | alice 차례인 인계 1건 / 30건(DB에 직접 넣어도 됨, 세 단계 섞음) | `size=50` 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 같음. 응답 건수 1 → 30 (NFR-04) |
+| TURN-09 | A | – | anon 조회 / `size=0`·`size=101`·`size=abc`·`cursor=abc` / 차례 3건에서 `size=1`·`size=100`·`cursor=0` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 1건과 `nextCursor`, 3건과 `nextCursor=null`, 3건(커서는 범위를 검사하지 않는다, 400 아님) |
+| TURN-10 | I | alice 차례인 인계 3건(단계마다 1건) / 30건(DB에 직접 넣어도 됨. 그룹 4개, 세 단계, 상대를 섞는다) | `size=50` 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 같음. 응답 건수 3 → 30 (NFR-04) |
 
 ### 상태 전이 단위
 | ID | 레벨 | 행위 | 기대 결과 |
