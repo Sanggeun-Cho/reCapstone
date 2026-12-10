@@ -889,7 +889,7 @@
 | NTF-04b | I | NTF-04a 전제에서 dave의 알림 메일 꺼짐 | 양도 | dave: 알림 2건, 메일 할 일 0건 |
 | NTF-04d | I | G에 `ADMIN_TURN` 인계 두 건(S, S2) 중 S2는 기한 지남(정리 전) | alice가 dave에게 양도 | dave: `SIGNATURE_TURN`은 S 인계 1건만(만료된 S2는 없음), 메일 할 일 1건 |
 | NTF-04c | I | NTF-04a 전제, 양도 요청의 본인 재확인 실패 | 양도 시도 | 401·400 등 기존 오류. dave: 알림 0건, 메일 할 일 0건(롤백) |
-| NTF-05 | A | S의 담당자 bob | ① alice가 삭제 요청 ② (①을 철회한 뒤) bob이 삭제 요청 | ① bob: `SPACE_DELETION_REQUESTED` 1건, 문구에 "alice님이", `target={SPACE, S}` ② alice: 1건, 문구에 "bob님이". 요청한 사람: 없음 |
+| NTF-05 | A | S의 담당자 bob | ① alice가 삭제 요청 ② (①을 철회한 뒤) bob이 삭제 요청 | ① bob: `SPACE_DELETION_REQUESTED` 1건, 문구에 "alice님이", `target={SPACE, S}` ② alice: 1건, 문구에 "bob님이". 요청한 사람: 없음(① 철회로 bob이 받은 `SPACE_DELETION_WITHDRAWN` 1건은 NTF-19) |
 | NTF-05a | I | 담당자 없는 S5 / alice가 담당자인 S6 | alice가 삭제 요청(바로 삭제됨) | 알림 0건 |
 | NTF-06 | A | S의 담당자 bob | bob이 carol을 인수자로 인계 시작 | carol·alice: `HANDOVER_STARTED` 1건씩, `target={HANDOVER}`, 문구에 "bob → carol". bob: 없음. 메일 할 일 0건(인계자 차례지만 행위자) |
 | NTF-06a | I | S에서 alice가 담당자 | alice가 carol에게 인계 시작 | carol: `HANDOVER_STARTED` 1건. alice: 없음 |
@@ -918,8 +918,9 @@
 | NTF-12 | I | S의 담당자 bob | bob이 파일 업로드, 폴더 생성, 휴지통 이동·복구, 인수인계서 저장, 챗봇 질문 | 누구에게도 알림 0건 (담당자 혼자 관리하는 행위) |
 | NTF-13 | A | carol을 G에 초대함(대기 중) | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① alice: `INVITATION_ACCEPTED` 1건, 문구에 carol 이름, `target={GROUP}`. carol: 없음 ② alice: `INVITATION_DECLINED` 1건, 문구에 초대한 이메일(이름 아님), `target={GROUP}`. carol: 없음 |
 | NTF-13a | I | alice가 carol을 초대한 뒤 dave에게 OWNER 양도 | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① dave(그때의 OWNER): `INVITATION_ACCEPTED` 1건 ② dave: `INVITATION_DECLINED` 1건. 둘 다 alice: 없음 |
-| NTF-14 | A | dave는 G 멤버(담당·인계 없음) | alice가 dave를 멤버 제거 / dave가 스스로 이탈(다른 픽스처) | 제거: dave `MEMBER_REMOVED` 1건, 문구에 G 이름, `target=null`. alice: 없음. 이탈: 누구에게도 알림 0건 |
+| NTF-14 | A | dave는 G 멤버(담당·인계 없음) | alice가 dave를 멤버 제거 / dave가 스스로 이탈(다른 픽스처) | 제거: dave `MEMBER_REMOVED` 1건, 문구에 G 이름, `target=null`. alice: 없음. 이탈: alice(그때의 OWNER) `MEMBER_LEFT` 1건, 문구에 dave 이름과 G 이름, `target={GROUP, G}`. dave와 다른 멤버: 없음 |
 | NTF-14a | I | NTF-14 제거 뒤 | ① alice가 G 이름 변경 뒤 dave 조회 ② alice가 G 삭제 뒤 dave 조회 | ① 새 G 이름(그룹 이름만, 다른 사람 이름 없음) ② 일반 문구 |
+| NTF-14b | I | carol은 G 멤버(담당·인계 없음) | carol이 탈퇴(그룹 이탈 경로) | alice: `MEMBER_LEFT` 0건(탈퇴는 이탈 알림 대상 아님) |
 | NTF-15 | A | alice가 S(담당자 bob) 삭제 요청 | ① bob 승인 ② (다른 픽스처) bob 거절 | ① alice: `SPACE_DELETION_APPROVED` 1건, 문구에 G 이름만 있고 S 이름은 응답 어디에도 없음, `target=null`. bob: 없음 ② alice: `SPACE_DELETION_REJECTED` 1건, 문구에 "bob님이"와 S 이름, `target={SPACE}`. bob: 없음 |
 | NTF-15a | I | bob이 S 삭제 요청 → alice 승인 | – | bob: `SPACE_DELETION_APPROVED` 1건(S 이름 없음, 스페이스가 삭제되었어도 일반 문구로 바뀌지 않음). bob은 그 뒤 S 담당이 아니지만 G 멤버라 G 이름은 보인다 |
 | NTF-15b | I | NTF-15a 뒤 | ① bob이 G에서 이탈 뒤 조회 ② (다른 픽스처) alice가 G 삭제 뒤 조회 ③ S의 보관 기간이 끝나 영구 삭제 작업 실행 | ①② 일반 문구, `target=null` ③ 그 알림 행 삭제(`space_id`로 정리) |
@@ -930,6 +931,12 @@
 | NTF-16b | I | 요청 기한이 지났고 작업 전 | alice가 `GET` 대기 중 요청 조회(읽기 경로) | 404 `NOT_FOUND`(기존 SDEL-17 동작), 알림 0건, DB의 요청은 `PENDING` 그대로(쓰기 없음) |
 | NTF-16d | I | 기한이 지난 요청 두 건 중 첫 건 처리에서 예외가 나게 함 | 만료 작업 | 둘째 건은 만료·알림. 첫 건은 `PENDING`으로 남아 다음 실행에서 다시 시도 |
 | NTF-16c | I | 대기 중 요청이 OWNER 양도·인계 시작·긴급 재지정으로 무효가 됨(정책 3.4 제6항) | 만료 작업 | 무효(`INVALIDATED`) 요청은 만료 알림 0건 |
+| NTF-17 | A | G 멤버 alice(OWNER)·bob·carol·dave, erin을 G에 초대(대기 중), S 삭제 요청 대기 중 | alice가 G 삭제 | bob·carol·dave: `GROUP_DELETED` 1건씩, 문구에 G 이름, `target=null`. alice: 없음. erin: `INVITATION_CANCELLED` 0건. 무효가 된 삭제 요청의 알림 0건 |
+| NTF-17a | I | NTF-17 뒤 | ① bob 조회 ② G 보관 기간이 끝나 영구 삭제 작업 실행 | ① `GROUP_DELETED`는 G 이름 그대로(그룹 삭제로 가리지 않음), 다른 G 알림은 일반 문구 ② `GROUP_DELETED` 행 삭제(`group_id`로 정리) |
+| NTF-18 | A | erin(G 밖 활성)을 G에 초대 | alice가 초대 취소 | erin: `INVITATION_CANCELLED` 1건, 문구에 G 이름, `target=null`(이 초대의 `INVITED`는 일반 문구, NTF-24d). alice: 없음 |
+| NTF-18a | I | – | alice가 ① 가입하지 않은 이메일 ② 인증 대기 계정의 이메일 초대를 취소 / ③ erin을 다시 초대(이전 초대 무효) | ①② 알림 0건 ③ `INVITATION_CANCELLED` 0건(새 `INVITED`만) |
+| NTF-18b | I | NTF-18 뒤 | ① alice가 G 이름 변경 뒤 erin 조회 ② alice가 G 삭제 뒤 erin 조회 | ① 새 G 이름 ② 일반 문구, `target=null` |
+| NTF-19 | A | S의 담당자 bob | ① alice가 삭제 요청 후 철회 ② bob이 삭제 요청 후 철회 | ① bob: `SPACE_DELETION_WITHDRAWN` 1건, 문구에 "alice님이"와 S 이름, `target={SPACE, S}`. alice: 없음 ② alice: 1건, 문구에 "bob님이". bob: 없음(①의 1건만) |
 
 ### 11.2 목록과 읽음 (`NotificationApiTest`, A, I)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
@@ -943,7 +950,7 @@
 | NTF-22 | A | bob의 알림 n | carol이 n 읽음 / 없는 id 읽음 / 90일 정리로 지워진 id 읽음 | 404 `NOTIFICATION_NOT_FOUND` (셋 모두). bob의 n은 여전히 안 읽음 |
 | NTF-23 | A | – | anon이 알림 네 경로 호출 / `size=0`·`size=101`·`size=abc`·`cursor=abc` / `POST /notifications/abc/read` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
 | NTF-23a | A | 알림 3건 | `size=1` / `size=100` | 1건과 `nextCursor` / 3건과 `nextCursor=null` |
-| NTF-24 | I | S 관련 알림(bob `ASSIGNED`, carol `HANDOVER_STARTED`)과 G 관련 알림(dave `OWNER_TRANSFERRED`) | ① alice·bob이 S 삭제(양쪽 동의) ② (다른 픽스처) alice가 G 삭제 | ① bob·carol의 S 알림: `message`=일반 문구, `target=null`. S 이름이 응답 어디에도 없음. dave의 G 알림은 그대로 ② G·S 관련 알림 모두 일반 문구와 `target=null` |
+| NTF-24 | I | S 관련 알림(bob `ASSIGNED`, carol `HANDOVER_STARTED`)과 G 관련 알림(dave `OWNER_TRANSFERRED`) | ① alice·bob이 S 삭제(양쪽 동의) ② (다른 픽스처) alice가 G 삭제 | ① bob·carol의 S 알림: `message`=일반 문구, `target=null`. S 이름이 응답 어디에도 없음. dave의 G 알림은 그대로 ② G·S 관련 알림 모두 일반 문구와 `target=null`. 다만 이때 생긴 `GROUP_DELETED`는 G 이름을 보여 주고 `target=null`(NTF-17) |
 | NTF-24a | I | bob `ASSIGNED`(S) | alice가 S 이름을 "새 이름"으로 변경 | bob의 알림 문구에 "새 이름" |
 | NTF-24b | I | carol이 취소 알림(`target=null`)을 받은 인계 h | carol이 `GET /handovers/{h}` | 404 (기존 HIS 동작, 정책 5.6 제2항) |
 | NTF-24c | I | dave가 S2 담당자로 `ASSIGNED`를 받은 뒤 긴급 재지정으로 해제되고 G에서 이탈. 그 뒤 alice가 S2·G 이름 변경 | dave 조회 | dave의 G 관련 알림 모두 일반 문구, `target=null`. 새 이름·옛 이름 모두 응답에 없음(정책 4.3 제3항, 7.7 제2항) |
