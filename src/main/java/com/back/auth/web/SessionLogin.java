@@ -46,9 +46,13 @@ public class SessionLogin {
      */
     public void startMfa(long userId, HttpServletRequest request) {
         HttpSession session = renewSession(request);
-        // 같은 쿠키로 다시 로그인하면 이전 로그인의 인증과 확인 표시가 남지 않게 한다 (세션 ID만 바꾸면 속성이 남는다)
+        // 같은 쿠키로 다시 로그인하면 이전 로그인의 흔적이 남지 않게 한다 (세션 ID만 바꾸면 속성이 남는다).
+        // 인증과 확인 표시, 사용자 색인(세션 목록·일괄 종료 대상), 절대 수명의 기준 시각, 기기 정보를 지운다
         session.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
         session.removeAttribute(SessionAttributes.MFA_VERIFIED_AT);
+        session.removeAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME);
+        session.removeAttribute(SessionAttributes.AUTHENTICATED_AT);
+        session.removeAttribute(SessionAttributes.DEVICE);
         SecurityContextHolder.clearContext();
         session.setAttribute(SessionAttributes.MFA_PENDING,
                 new MfaPending(userId, clock.instant().plus(properties.mfaPendingTtl())));
