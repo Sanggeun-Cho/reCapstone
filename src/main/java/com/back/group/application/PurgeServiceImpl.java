@@ -4,6 +4,7 @@ import com.back.chat.application.ChatPurge;
 import com.back.file.application.StorageDeletionService;
 import com.back.group.GroupProperties;
 import com.back.group.api.GroupDto;
+import com.back.operator.application.OperationLogPurge;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,6 +29,7 @@ public class PurgeServiceImpl implements PurgeService {
     private final Clock clock;
     private final StorageDeletionService storageDeletionService;
     private final ChatPurge chatPurge;
+    private final OperationLogPurge operationLogPurge;
 
     @Override
     @Transactional
@@ -66,6 +68,11 @@ public class PurgeServiceImpl implements PurgeService {
         int chatHistory = chatPurge.deleteExpiredHistory(clock.instant());
         if (chatHistory > 0) {
             log.info("Purged reset chat history: {}", chatHistory);
+        }
+        // 보관 기간(1년)이 지난 운영 기록. 대상의 영구 삭제와 관계없이 기간으로만 지운다 (정책 10.4 제3항·제4항)
+        int operationLogs = operationLogPurge.deleteExpired(clock.instant());
+        if (operationLogs > 0) {
+            log.info("Purged expired operation logs: {}", operationLogs);
         }
         int anonymized = anonymizeWithdrawnUsers();
 

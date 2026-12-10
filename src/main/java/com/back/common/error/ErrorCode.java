@@ -91,7 +91,12 @@ public enum ErrorCode {
     CHAT_MODEL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "챗봇이 지금 응답할 수 없습니다. 잠시 뒤 다시 질문해 주세요."),
     CHAT_MODEL_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "답변을 만드는 데 시간이 너무 오래 걸렸습니다. 질문을 짧게 나눠 다시 해 주세요."),
     /** 다시 시도할 시각을 알면 "약 N초 뒤"로 바꿔 쓴다 ({@code Retry-After}, 정책 6.5) */
-    CHAT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "질문이 많아 잠시 기다려야 합니다. 잠시 뒤 다시 질문해 주세요.");
+    CHAT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "질문이 많아 잠시 기다려야 합니다. 잠시 뒤 다시 질문해 주세요."),
+
+    // 운영자 (정책 제10장). 운영자 세션 필터는 어느 엔드포인트에서나 앞의 둘을 낼 수 있다(OpenApiConfig 설명에 적는다)
+    OPERATOR_TWO_FACTOR_REQUIRED(HttpStatus.FORBIDDEN, "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요."),
+    OPERATOR_NOT_ALLOWED(HttpStatus.FORBIDDEN, "운영자 계정으로는 쓸 수 없는 기능입니다. 이용자 기능은 이용자 계정으로 로그인해 사용해 주세요."),
+    OPERATOR_EMAIL_IN_USE(HttpStatus.CONFLICT, "이미 다른 계정이 쓰고 있는 이메일입니다. 다른 이메일로 추가해 주세요.");
 
     /**
      * 특정 도메인에 속하지 않고 어느 엔드포인트에서나 날 수 있는 공통 오류.

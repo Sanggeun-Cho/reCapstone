@@ -59,10 +59,10 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
         if (user.isTwoFactorEnabled()) {
-            return new LoginResult(user.getId(), true, null);
+            return new LoginResult(user.getId(), true, false, null);
         }
         loginAttempts.reset(user.getId());
-        return new LoginResult(user.getId(), false, AuthDto.UserSummary.from(user));
+        return new LoginResult(user.getId(), false, user.needsTwoFactorSetup(), AuthDto.UserSummary.from(user));
     }
 
     @Override

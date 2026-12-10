@@ -17,6 +17,9 @@ public interface AuthService {
      */
     AuthDto.UserSummary completeMfa(long userId, String code);
 
-    record LoginResult(long userId, boolean mfaRequired, AuthDto.UserSummary user) {
+    /**
+     * @param twoFactorSetupRequired 운영자이고 2단계 인증이 꺼져 있음 (정책 10.2 제2항)
+     */
+    record LoginResult(long userId, boolean mfaRequired, boolean twoFactorSetupRequired, AuthDto.UserSummary user) {
     }
 }

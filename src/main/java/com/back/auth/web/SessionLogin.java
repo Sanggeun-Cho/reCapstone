@@ -6,6 +6,7 @@ import com.back.auth.support.UserAgentSummary;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
 import com.back.common.security.AuthUser;
+import com.back.user.domain.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -17,8 +18,11 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.stereotype.Component;
@@ -30,6 +34,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SessionLogin {
 
+    /** 운영자 세션의 권한 이름. {@code hasRole("OPERATOR")}와 맞는다 */
+    public static final String OPERATOR_AUTHORITY = "ROLE_OPERATOR";
+
     private final SecurityContextRepository securityContextRepository;
     private final AuthProperties properties;
     private final Clock clock;
@@ -39,6 +46,10 @@ public class SessionLogin {
      */
     public void startMfa(long userId, HttpServletRequest request) {
         HttpSession session = renewSession(request);
+        // 같은 쿠키로 다시 로그인하면 이전 로그인의 인증과 확인 표시가 남지 않게 한다 (세션 ID만 바꾸면 속성이 남는다)
+        session.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        session.removeAttribute(SessionAttributes.MFA_VERIFIED_AT);
+        SecurityContextHolder.clearContext();
         session.setAttribute(SessionAttributes.MFA_PENDING,
                 new MfaPending(userId, clock.instant().plus(properties.mfaPendingTtl())));
     }
@@ -57,18 +68,50 @@ public class SessionLogin {
         throw new BusinessException(ErrorCode.MFA_SESSION_EXPIRED);
     }
 
-    public void establish(long userId, HttpServletRequest request, HttpServletResponse response) {
+    /**
+     * 로그인을 마친다.
+     *
+     * @param role        운영자 세션에는 {@code ROLE_OPERATOR} 권한을 넣는다. 역할은 바뀌지 않으므로 세션에 둬도 어긋나지 않는다
+     *                    (운영자 API는 DB로 다시 확인한다, {@code OperatorGuard})
+     * @param mfaVerified 이 로그인에서 일회용 코드를 확인했는지. 이전 세션의 확인 표시는 언제나 지운다
+     */
+    public void establish(long userId, UserRole role, boolean mfaVerified, HttpServletRequest request,
+            HttpServletResponse response) {
         HttpSession session = renewSession(request);
         session.removeAttribute(SessionAttributes.MFA_PENDING);
+        session.removeAttribute(SessionAttributes.MFA_VERIFIED_AT);
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(new AuthUser(userId), null, List.of()));
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                new AuthUser(userId), null, authorities(role)));
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
 
         session.setAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, String.valueOf(userId));
         session.setAttribute(SessionAttributes.DEVICE, UserAgentSummary.of(request.getHeader(HttpHeaders.USER_AGENT)));
         session.setAttribute(SessionAttributes.AUTHENTICATED_AT, clock.instant());
+        if (mfaVerified) {
+            session.setAttribute(SessionAttributes.MFA_VERIFIED_AT, clock.instant());
+        }
+    }
+
+    /**
+     * 로그인한 세션에서 2단계 인증을 켰을 때 그 확인을 이 로그인의 확인으로 인정한다 (정책 10.2 제3항).
+     * 인증 수준이 바뀌므로 세션 ID를 새로 만든다.
+     */
+    public void markMfaVerified(HttpServletRequest request) {
+        HttpSession session = renewSession(request);
+        session.setAttribute(SessionAttributes.MFA_VERIFIED_AT, clock.instant());
+    }
+
+    /** 이 로그인에서 일회용 코드를 확인했는지 */
+    public static boolean isMfaVerified(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null && session.getAttribute(SessionAttributes.MFA_VERIFIED_AT) != null;
+    }
+
+    private static List<GrantedAuthority> authorities(UserRole role) {
+        return role == UserRole.OPERATOR ? List.of(new SimpleGrantedAuthority(OPERATOR_AUTHORITY)) : List.of();
     }
 
     /** 현재 세션을 끝낸다. 저장소에서 지우고 쿠키도 만료시킨다. */

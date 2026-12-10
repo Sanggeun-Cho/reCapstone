@@ -1,6 +1,7 @@
 package com.back.user.api;
 
 import com.back.user.domain.User;
+import com.back.user.domain.UserRole;
 import com.back.user.domain.UserStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -35,10 +36,11 @@ public final class UserDto {
     }
 
     public record DetailRes(
-            long id, String email, String name, String workPhone, boolean twoFactorEnabled, Instant createdAt) {
+            long id, String email, String name, String workPhone, UserRole role, boolean twoFactorEnabled,
+            Instant createdAt) {
 
         public static DetailRes from(User user) {
-            return new DetailRes(user.getId(), user.getEmail(), user.getName(), user.getWorkPhone(),
+            return new DetailRes(user.getId(), user.getEmail(), user.getName(), user.getWorkPhone(), user.getRole(),
                     user.isTwoFactorEnabled(), user.getCreatedAt());
         }
     }

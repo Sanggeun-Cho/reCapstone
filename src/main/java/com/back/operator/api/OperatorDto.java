@@ -1,7 +1,9 @@
 package com.back.operator.api;
 
+import com.back.user.domain.User;
 import com.back.user.domain.UserRole;
 import com.back.user.domain.UserStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -25,12 +27,24 @@ public final class OperatorDto {
      * @param reauth 없으면 서비스가 {@code REAUTH_FAILED}로 거부한다(실패 횟수에는 넣지 않는다)
      */
     public record AddReq(
-            @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Size(max = 50) String name,
-            @NotBlank @Size(max = REASON_MAX) String reason,
-            @Valid ReauthCode reauth) {
+            @Schema(description = "추가할 운영자의 이메일. 앞뒤 공백을 지우고 소문자로 바꿔 저장한다") @NotBlank @Email @Size(max = 254)
+            String email,
+            @Schema(description = "이름. 앞뒤 공백을 지운다") @NotBlank @Size(max = 50) String name,
+            @Schema(description = "운영 기록에 남길 사유. 대상의 개인정보를 적지 않는다 (정책 10.4 제5항)") @NotBlank @Size(max = REASON_MAX)
+            String reason,
+            @Schema(description = "본인 재확인. 인증 앱 코드나 복구 코드 (정책 10.2 제5항)") @Valid ReauthCode reauth) {
+
+        public AddReq {
+            email = email == null ? null : User.normalizeEmail(email);
+            name = name == null ? null : name.strip();
+        }
     }
 
+    /** 비밀번호를 정하기 전이라 {@code status}는 {@code PENDING}이다. */
     public record AddRes(long id, String email, String name, UserRole role, UserStatus status) {
+
+        public static AddRes from(User user) {
+            return new AddRes(user.getId(), user.getEmail(), user.getName(), user.getRole(), user.getStatus());
+        }
     }
 }
