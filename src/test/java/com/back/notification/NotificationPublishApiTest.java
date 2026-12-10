@@ -814,11 +814,13 @@ class NotificationPublishApiTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-14b: 멤버 carol이 탈퇴해 그룹을 떠나면 MEMBER_LEFT 0건")
-    void withdrawalIsNotLeaving() throws Exception {
+    @DisplayName("NTF-14b: 멤버 carol이 탈퇴해 그룹을 떠나면 alice에게 MEMBER_LEFT 1건, 문구에 '캐럴 (탈퇴)님이'")
+    void withdrawalIsLeaving() throws Exception {
         withdraw(CAROL).andExpect(status().is2xxSuccessful());
 
-        assertThat(notificationRows(alice, MEMBER_LEFT)).isZero();
+        Map<String, Object> n = only(ALICE, MEMBER_LEFT);
+        assertThat(message(n)).contains("캐럴 (탈퇴)님이").contains("'G' 그룹");
+        assertTarget(n, "GROUP", g);
     }
 
     @Test
