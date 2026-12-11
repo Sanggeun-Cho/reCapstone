@@ -2,6 +2,7 @@ package com.back.auth.api;
 
 import com.back.auth.application.AuthService;
 import com.back.auth.application.EmailVerificationService;
+import com.back.auth.application.OperatorSetupService;
 import com.back.auth.application.PasswordResetService;
 import com.back.auth.web.SessionLogin;
 import com.back.common.error.ErrorCode;
@@ -35,6 +36,7 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final PasswordResetService passwordResetService;
+    private final OperatorSetupService operatorSetupService;
     private final SessionLogin sessionLogin;
 
     /**
@@ -48,7 +50,7 @@ public class AuthController {
         return new AuthDto.CsrfRes(csrfToken.getHeaderName(), CSRF_COOKIE);
     }
 
-    @Operation(summary = "로그인", description = "호출: 누구나(로그인 전) · 2단계 인증을 켠 이용자는 mfaRequired가 true이고, 이어서 /login/mfa를 호출한다 · 연속 5회 실패하면 15분 잠긴다 · 정책 7.2")
+    @Operation(summary = "로그인", description = "호출: 누구나(로그인 전) · 2단계 인증을 켠 이용자는 mfaRequired가 true이고, 이어서 /login/mfa를 호출한다 · 2단계 인증을 켜지 않은 운영자는 twoFactorSetupRequired가 true이고, 등록하기 전에는 등록·내 정보 조회·로그아웃만 쓸 수 있다 · 연속 5회 실패하면 15분 잠긴다 · 정책 7.2")
     @ApiErrors({ErrorCode.INVALID_CREDENTIALS, ErrorCode.ACCOUNT_LOCKED, ErrorCode.EMAIL_NOT_VERIFIED})
     @SecurityRequirements
     @PostMapping("/login")
@@ -59,8 +61,8 @@ public class AuthController {
             sessionLogin.startMfa(result.userId(), request);
             return AuthDto.LoginRes.mfaPending();
         }
-        sessionLogin.establish(result.userId(), request, response);
-        return AuthDto.LoginRes.completed(result.user());
+        sessionLogin.establish(result.userId(), result.user().role(), false, request, response);
+        return AuthDto.LoginRes.completed(result.user(), result.twoFactorSetupRequired());
     }
 
     @Operation(summary = "로그인 2단계 인증", description = "호출: 비밀번호 확인을 마친 이용자(같은 세션) · 인증 앱 코드나 복구 코드 · 정책 7.2, 7.3")
@@ -71,8 +73,8 @@ public class AuthController {
             HttpServletRequest request, HttpServletResponse response) {
         long userId = sessionLogin.pendingMfaUser(request);
         AuthDto.UserSummary user = authService.completeMfa(userId, req.code());
-        sessionLogin.establish(userId, request, response);
-        return AuthDto.LoginRes.completed(user);
+        sessionLogin.establish(userId, user.role(), true, request, response);
+        return AuthDto.LoginRes.completed(user, false);
     }
 
     @Operation(summary = "로그아웃", description = "호출: 로그인한 이용자 · 현재 세션을 종료한다 · 정책 7.4")
@@ -104,6 +106,15 @@ public class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void requestPasswordReset(@Valid @RequestBody AuthDto.EmailReq req) {
         passwordResetService.request(req.email());
+    }
+
+    @Operation(summary = "운영자 비밀번호 설정", description = "호출: 누구나(로그인 전) · 운영자 추가 메일의 토큰으로 비밀번호를 정하고 계정을 활성화한다. 로그인 잠금을 푼다 · 링크는 24시간 동안 한 번만 쓸 수 있다 · 정책 10.3")
+    @ApiErrors({ErrorCode.INVALID_TOKEN})
+    @SecurityRequirements
+    @PostMapping("/operator-setup")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setupOperator(@Valid @RequestBody AuthDto.OperatorSetupReq req) {
+        operatorSetupService.setup(req.token(), req.newPassword());
     }
 
     @Operation(summary = "비밀번호 재설정", description = "호출: 누구나(로그인 전) · 메일의 토큰으로 새 비밀번호를 정한다. 모든 세션을 종료하고 로그인 잠금을 푼다 · 정책 7.6")

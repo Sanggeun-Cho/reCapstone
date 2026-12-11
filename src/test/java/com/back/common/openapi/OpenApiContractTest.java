@@ -25,7 +25,7 @@ import tools.jackson.databind.node.StringNode;
 class OpenApiContractTest extends ApiTest {
 
     private static final List<String> TAG_ORDER =
-            List.of("인증", "회원", "그룹", "초대", "스페이스", "스페이스 삭제", "파일", "휴지통", "인수인계서", "인계", "챗봇");
+            List.of("인증", "회원", "그룹", "초대", "스페이스", "스페이스 삭제", "파일", "휴지통", "인수인계서", "인계", "챗봇", "운영");
     private static final List<String> HTTP_METHODS = List.of("get", "put", "post", "delete", "patch");
 
     private JsonNode document;

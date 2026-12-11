@@ -20,6 +20,7 @@ public final class ApiTags {
     public static final String HANDOVER_DOCUMENT = "인수인계서";
     public static final String HANDOVER = "인계";
     public static final String CHAT = "챗봇";
+    public static final String OPERATOR = "운영";
 
     static final List<Tag> ORDERED = List.of(
             tag(AUTH, "로그인, 이메일 인증, 2단계 인증, 세션과 기기, 본인 재확인, 비밀번호 재설정 (정책 7.2~7.6)"),
@@ -32,7 +33,8 @@ public final class ApiTags {
             tag(TRASH, "휴지통 조회, 복원, 영구 삭제 (정책 8.5)"),
             tag(HANDOVER_DOCUMENT, "인수인계서 작성·저장·불러오기, 시작 전 확인, 고정 문서 조회 (정책 제9장)"),
             tag(HANDOVER, "인계 시작, 단계별 서명과 거부, 인계 기록 조회 (정책 제5장)"),
-            tag(CHAT, "담당자의 챗봇 질문, 대화 기록, 자료 반영 상태 (정책 제6장)"));
+            tag(CHAT, "담당자의 챗봇 질문, 대화 기록, 자료 반영 상태 (정책 제6장)"),
+            tag(OPERATOR, "운영자 추가 (정책 제10장)"));
 
     private ApiTags() {
     }

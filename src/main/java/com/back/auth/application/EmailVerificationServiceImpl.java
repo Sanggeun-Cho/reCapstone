@@ -39,6 +39,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         Instant now = clock.instant();
         User user = tokenStore.consume(Purpose.EMAIL_VERIFICATION, token)
                 .flatMap(userRepository::findById)
+                // 운영자 계정은 가입 인증이 아니라 비밀번호 설정 링크로 활성화한다 (정책 10.3 제2항)
+                .filter(found -> !found.isOperator())
                 .filter(found -> !found.isActive() && !found.isPendingExpired(now, properties.emailVerificationTtl()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
         user.verifyEmail(now);
@@ -49,6 +51,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     public void resend(String email) {
         Instant now = clock.instant();
         userRepository.findByEmail(User.normalizeEmail(email))
+                .filter(user -> !user.isOperator())
                 .filter(user -> !user.isActive() && !user.isPendingExpired(now, properties.emailVerificationTtl()))
                 .ifPresent(user -> send(user.getId(), user.getEmail()));
     }
