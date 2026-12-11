@@ -759,7 +759,7 @@
 
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| USER-01 | A | bob | 내 정보 조회 | `{id, email, name, workPhone, role, twoFactorEnabled, createdAt}`. 비밀번호 해시와 TOTP 비밀키는 없음 |
+| USER-01 | A | bob | 내 정보 조회 | `{id, email, name, workPhone, role, twoFactorEnabled, notificationMailEnabled, createdAt}`. `notificationMailEnabled`는 기본 `true`(NTF-40). 비밀번호 해시와 TOTP 비밀키는 없음 |
 | USER-02 | I | bob | 이름·업무용 전화번호 수정 | 지정한 필드만 변경. 업무용 전화번호는 비울 수 있음 |
 | USER-03 | I | bob 세션 2개 | 현재 비밀번호와 새 비밀번호로 변경 | 성공. 다른 세션은 401, 현재 세션은 유지. 새 비밀번호로 로그인 성공 (⚠️ as-is: 해시가 적용되지 않아 실패) |
 | USER-04 | A | bob | 틀린 현재 비밀번호로 변경 | 400. 실패 횟수에 포함 |
@@ -864,3 +864,145 @@
 | OPS-63 | I | `occurred_at`이 "지금 − 365일" 정각인 행 A, "지금 − 365일 + 1초"인 행 B | 영구 삭제 작업 실행 | A는 삭제, B는 남음 |
 | OPS-64 | I | 새 그룹 G2 대상(`GROUP`) 행, G의 스페이스 S 대상(`SPACE`) 행(`OperationRecorder`로 직접 기록). G2 삭제, S는 삭제 요청·승인으로 따로 삭제, 30일 경과 | 영구 삭제 작업 실행 | G2와 S는 영구 삭제되고 운영 기록 두 행은 남음(대상 번호 그대로). 그룹 삭제 경로와 스페이스 단독 삭제 경로를 모두 지남 |
 | OPS-65 | I | 운영 기록이 있는 운영자 `op1` | 같은 날 영구 삭제 작업 실행 | 운영 기록·운영자 계정 그대로 (FK와 정리 작업이 충돌하지 않음) |
+
+## 11. 알림 (NTF)
+
+> 기준: [`정책.md`](./정책.md) 제11장, 1.2, 7.9. 결정 배경은 `DESIGN_REVIEW.md` 6.17. 운영자 계정이 필요한 케이스(NTF-01a ③, NTF-27, NTF-61 ③)는 S8-a(#25, PR #38) 머지 뒤에 쓴다.
+
+픽스처는 `TEST_SPEC.md` 0장(alice OWNER, bob S 담당자, carol 인수자 후보, dave 같은 그룹 무관, mallory 그룹 밖). 시각은 `MutableClock`. 인계는 `HandoverTestSupport`로 실제로 시작·서명한다. 메일은 GreenMail, 처리기는 테스트 설정에서 끄고(`mail-worker-enabled=false`) `drain()`을 직접 부른다(선례 `EmbeddingWorkerTrigger`). "알림"은 그 사람의 `GET /notifications` 결과, "메일 할 일"은 `notification_mail` 행이다.
+
+### 11.1 발행 (`NotificationPublishApiTest`, A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-01 | A | carol은 G 밖의 활성 이용자 | alice가 carol 이메일로 G에 초대 | carol: `INVITED` 1건, `target={INVITATION, 초대 id}`, `message`에 G 이름. alice: 없음. 메일 할 일 없음(초대 메일은 기존대로 1통) |
+| NTF-01a | I | – | alice가 ① 가입하지 않은 이메일 ② 인증 대기(`PENDING`) 계정의 이메일 ③ (#38 머지 뒤) 운영자 계정 이메일로 초대 | 알림 행 0건. 초대 자체는 201(기존 동작 유지) |
+| NTF-01b | I | NTF-01 뒤 | alice가 carol을 다시 초대(이전 초대 무효) | carol: `INVITED` 2건(새 초대 id를 가리키는 것이 맨 위) |
+| NTF-02 | A | 담당자 없는 스페이스 S5, S6 | alice가 S5 담당자로 bob 지정(INITIAL) / S6 담당자로 자신 지정 | bob: `ASSIGNED` 1건 `target={SPACE, S5}`. alice: 없음(행위자) |
+| NTF-02a | I | S의 bob을 공석으로 긴급 재지정한 뒤 | alice가 S에 dave 지정(REFILL) | dave: `ASSIGNED` 1건 |
+| NTF-03 | A | S에서 bob→carol 인계가 `RECEIVER_TURN` | alice가 S를 dave로 긴급 재지정 | bob: `UNASSIGNED` 1건 `target=null`, `HANDOVER_CANCELLED` 없음. dave: `ASSIGNED` 1건. carol: `HANDOVER_CANCELLED` 1건(문구에 "긴급 재지정"), `target=null`. alice: 없음 |
+| NTF-03a | I | 진행 중 인계 없음 | alice가 S를 대상 없이(공석) 긴급 재지정 | bob: `UNASSIGNED` 1건. 그 밖에 없음 |
+| NTF-03b | I | S에서 alice가 담당자(자신 지정) | alice가 S를 dave로 긴급 재지정 | dave: `ASSIGNED`. alice: 없음(행위자이자 이전 담당자) |
+| NTF-03c | I | S에서 bob→carol 인계가 `RECEIVER_TURN` | alice가 S를 **carol**(기존 인수자)로 긴급 재지정 | carol: `ASSIGNED` 1건만(`HANDOVER_CANCELLED` 없음). bob: `UNASSIGNED` 1건만 |
+| NTF-03d | I | S에서 bob→carol 인계가 기한 지남(정리 전, EXP-11 상황) | alice가 S를 dave로 긴급 재지정 | carol: `HANDOVER_CANCELLED`(기한 만료로) 1건 `target=null`. bob: `UNASSIGNED` 1건만(만료 취소 알림 없음). dave: `ASSIGNED`. alice: 없음 |
+| NTF-04 | A | 진행 중 인계 없음 | alice가 dave에게 OWNER 양도 | dave: `OWNER_TRANSFERRED` 1건 `target={GROUP, G}`. alice: 없음. 메일 할 일 없음 |
+| NTF-04a | I | S의 bob→carol 인계가 `ADMIN_TURN`, S2의 다른 인계가 `RECEIVER_TURN` | alice가 dave에게 OWNER 양도 | dave: `OWNER_TRANSFERRED` 1건 + S 인계의 `SIGNATURE_TURN` 1건(`target={HANDOVER}`) + 메일 할 일 1건. S2 인계에 대한 알림은 없음 |
+| NTF-04b | I | NTF-04a 전제에서 dave의 알림 메일 꺼짐 | 양도 | dave: 알림 2건, 메일 할 일 0건 |
+| NTF-04d | I | G에 `ADMIN_TURN` 인계 두 건(S, S2) 중 S2는 기한 지남(정리 전) | alice가 dave에게 양도 | dave: `SIGNATURE_TURN`은 S 인계 1건만(만료된 S2는 없음), 메일 할 일 1건 |
+| NTF-04c | I | NTF-04a 전제, 양도 요청의 본인 재확인 실패 | 양도 시도 | 401·400 등 기존 오류. dave: 알림 0건, 메일 할 일 0건(롤백) |
+| NTF-05 | A | S의 담당자 bob | ① alice가 삭제 요청 ② (①을 철회한 뒤) bob이 삭제 요청 | ① bob: `SPACE_DELETION_REQUESTED` 1건, 문구에 "alice님이", `target={SPACE, S}` ② alice: 1건, 문구에 "bob님이". 요청한 사람: 없음(① 철회로 bob이 받은 `SPACE_DELETION_WITHDRAWN` 1건은 NTF-19) |
+| NTF-05a | I | 담당자 없는 S5 / alice가 담당자인 S6 | alice가 삭제 요청(바로 삭제됨) | 알림 0건 |
+| NTF-06 | A | S의 담당자 bob | bob이 carol을 인수자로 인계 시작 | carol·alice: `HANDOVER_STARTED` 1건씩, `target={HANDOVER}`, 문구에 "bob → carol". bob: 없음. 메일 할 일 0건(인계자 차례지만 행위자) |
+| NTF-06a | I | S에서 alice가 담당자 | alice가 carol에게 인계 시작 | carol: `HANDOVER_STARTED` 1건. alice: 없음 |
+| NTF-06b | I | – | bob이 alice를 인수자로 인계 시작(OWNER가 인수자) | alice: `HANDOVER_STARTED` **1건**(인수자이자 OWNER, 중복 없음) |
+| NTF-07 | A | NTF-06 뒤 | bob 서명 → carol 서명 | bob 서명 뒤 carol: `SIGNATURE_TURN` 1건 + 메일 할 일 1건. carol 서명 뒤 alice: `SIGNATURE_TURN` 1건 + 메일 할 일 1건. bob은 서명 차례 알림 없음 |
+| NTF-07a | I | bob→alice 인계에서 bob 서명 뒤 | alice가 인수자로 서명 | alice: `SIGNATURE_TURN`은 bob 서명 때의 1건뿐(관리자 차례는 자기가 연 차례라 알리지 않음). 메일 할 일도 1건 |
+| NTF-07b | I | carol `RECEIVER_TURN`, 서명의 본인 재확인 실패 | carol 서명 시도 | 기존 오류. alice: 알림·메일 할 일 없음 |
+| NTF-08 | A | `ADMIN_TURN` | alice 서명(완료) | bob: `HANDOVER_COMPLETED` 1건 `target=null`. carol: 1건 `target={HANDOVER}`, 문구에 "carol님이 담당자". alice: 없음 |
+| NTF-09 | A | `RECEIVER_TURN` | carol이 거부 | bob·alice: `HANDOVER_CANCELLED` 1건씩(문구에 "거부"), `target={HANDOVER}`. carol: 없음 |
+| NTF-09a | I | `ASSIGNOR_TURN` | bob이 거부(취소) | carol: `HANDOVER_CANCELLED` `target=null`. alice: 1건 `target={HANDOVER}`. bob: 없음 |
+| NTF-09b | I | `ADMIN_TURN` | alice가 거부 | bob: 1건 `target={HANDOVER}`, carol: 1건 `target=null`. alice: 없음 |
+| NTF-09c | I | bob→alice(OWNER가 인수자) 인계 `ASSIGNOR_TURN` | bob이 거부 | alice: `HANDOVER_CANCELLED` **1건**, `target={HANDOVER}`(인수자이지만 OWNER라 볼 수 있음) |
+| NTF-09d | I | S5에서 alice(OWNER)가 담당자, alice→carol 인계 `RECEIVER_TURN` | carol이 거부 | alice: 1건 `target={HANDOVER}`(인계자이자 OWNER, 중복 없음). carol: 없음 |
+| NTF-10 | I | `RECEIVER_TURN`, 기한 지남 | 만료 정리 작업(`HandoverExpiryJob.run`) 실행 → 한 번 더 실행 | bob·carol·alice: `HANDOVER_CANCELLED` 1건씩(문구에 "기한 만료"), carol만 `target=null`. 두 번째 실행 뒤에도 1건씩 |
+| NTF-10a | I | `RECEIVER_TURN`, 기한 지남(정리 작업 전) | bob이 다른 인수자 dave로 다시 시작(만료 정리가 먼저 돈다) → 그 뒤 정리 작업 실행 | 이전 인계의 `HANDOVER_CANCELLED`(기한 만료)가 bob·carol·alice에게 1건씩만. 새 인계의 `HANDOVER_STARTED`는 dave·alice에게 |
+| NTF-10b | I | carol이 인수자인 인계가 기한 지남(정리 전) | carol이 탈퇴 | bob·alice: `HANDOVER_CANCELLED`(기한 만료) 1건씩. carol의 알림 행 0건 |
+| NTF-10c | I | carol이 인수자인 인계가 기한 지남(정리 전) | ① carol이 G에서 이탈 ② (다른 픽스처) alice가 carol을 멤버 제거 (EXP-12 경로) | 둘 다 bob·alice: `HANDOVER_CANCELLED`(기한 만료) 1건씩. ① carol: 1건(취소), 이제 G 멤버가 아니라 일반 문구·`target=null` ② carol: 2건 — `HANDOVER_CANCELLED`는 일반 문구·`target=null`, `MEMBER_REMOVED`는 G 이름·`target=null` |
+| NTF-10d | I | 인계가 기한 지남(정리 전), 그 뒤 alice가 G를 삭제(보관 중, EXP-03) | ① 만료 정리 작업 실행 ② (다른 픽스처) 보관 중 G에서 carol 탈퇴(`departArchived`) | 인계는 `EXPIRED`로 정리되고 예외 없음. 누구에게도 새 알림 0건 |
+| NTF-11 | I | bob→carol 시작 시각 T0, 기한 T0+14일. 리마인더 작업 `HandoverExpiryReminderJob.run` | ① 기한 24시간 + 1초 전에 실행 ② 기한 정확히 24시간 전 실행 ③ 다시 실행 | ① 알림 0건 ② 그때 차례인 bob: `HANDOVER_EXPIRING` 1건(문구에 기한) + 메일 할 일 1건 ③ 그대로 1건(한 번만) |
+| NTF-11a | I | NTF-11 ② 뒤 | bob 서명 → 리마인더 작업 실행 | carol: `SIGNATURE_TURN` 1건(+메일 할 일), `HANDOVER_EXPIRING` 0건 |
+| NTF-11b | I | `ADMIN_TURN`에서 기한 23시간 전, 아직 리마인더 없음 | 리마인더 작업 | 그때의 OWNER alice: `HANDOVER_EXPIRING` 1건 |
+| NTF-11c | I | 리마인더를 아직 보내지 않은 인계(작업이 멈췄던 경우) | ① 기한 1초 전에 실행 ② 기한 정각에 실행 | ① 그때의 서명자에게 1건(늦게라도 기한 전이면 보냄) ② 0건(만료 정리가 맡는다) |
+| NTF-11d | I | 기한 23시간 전, 인계가 이미 거부로 취소됨 / 그룹이 삭제됨(보관 중) | 리마인더 작업 | 0건 |
+| NTF-11e | I | 후보 인계 두 건 중 첫 건 처리에서 예외가 나도록 함(`HandoverExpiryReminder`를 감싼 테스트 빈, 선례 EXP-09) | 리마인더 작업 | 둘째 건은 1건 발행. 첫 건은 `expiry_reminded_at`이 비어 있어 다음 실행에서 다시 시도 |
+| NTF-11f | I | `ADMIN_TURN`, 기한 23시간 전 | 리마인더 작업과 alice→dave OWNER 양도를 동시에 실행(두 스레드) | 받는 사람은 커밋 순서에 맞는 한 명: 리마인더가 먼저면 alice, 양도가 먼저면 dave. 양도가 끝난 뒤 이전 OWNER에게 리마인더가 생기지 않는다(그룹 행 잠금) |
+| NTF-12 | I | S의 담당자 bob | bob이 파일 업로드, 폴더 생성, 휴지통 이동·복구, 인수인계서 저장, 챗봇 질문 | 누구에게도 알림 0건 (담당자 혼자 관리하는 행위) |
+| NTF-13 | A | carol을 G에 초대함(대기 중) | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① alice: `INVITATION_ACCEPTED` 1건, 문구에 carol 이름, `target={GROUP}`. carol: 없음 ② alice: `INVITATION_DECLINED` 1건, 문구에 초대한 이메일(이름 아님), `target={GROUP}`. carol: 없음 |
+| NTF-13a | I | alice가 carol을 초대한 뒤 dave에게 OWNER 양도 | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① dave(그때의 OWNER): `INVITATION_ACCEPTED` 1건 ② dave: `INVITATION_DECLINED` 1건. 둘 다 alice: 없음 |
+| NTF-13b | I | alice가 erin을 G에 초대(대기 중) | alice가 그룹 행을 잠근 채 초대를 취소하는 동안 erin이 ① 거절 ② (다른 픽스처) 수락을 요청 → alice 커밋 | 두 요청 모두 409 `INVITATION_NOT_PENDING`. 초대는 `CANCELED` 그대로, `INVITATION_DECLINED`·`INVITATION_ACCEPTED` 0건, erin은 G 멤버 아님(잠근 뒤 초대를 다시 읽음, PR #45 리뷰) |
+| NTF-14 | A | dave는 G 멤버(담당·인계 없음) | alice가 dave를 멤버 제거 / dave가 스스로 이탈(다른 픽스처) | 제거: dave `MEMBER_REMOVED` 1건, 문구에 G 이름, `target=null`. alice: 없음. 이탈: alice(그때의 OWNER) `MEMBER_LEFT` 1건, 문구에 dave 이름과 G 이름, `target={GROUP, G}`. dave와 다른 멤버: 없음 |
+| NTF-14a | I | NTF-14 제거 뒤 | ① alice가 G 이름 변경 뒤 dave 조회 ② alice가 G 삭제 뒤 dave 조회 | ① 새 G 이름(그룹 이름만, 다른 사람 이름 없음) ② 일반 문구 |
+| NTF-14b | I | carol은 G 멤버(담당·인계 없음) | carol이 탈퇴(그룹 이탈 경로) | alice: `MEMBER_LEFT` 1건, 문구에 "carol (탈퇴)님이"와 G 이름, `target={GROUP, G}` |
+| NTF-15 | A | alice가 S(담당자 bob) 삭제 요청 | ① bob 승인 ② (다른 픽스처) bob 거절 | ① alice: `SPACE_DELETION_APPROVED` 1건, 문구에 G 이름만 있고 S 이름은 응답 어디에도 없음, `target=null`. bob: 없음 ② alice: `SPACE_DELETION_REJECTED` 1건, 문구에 "bob님이"와 S 이름, `target={SPACE}`. bob: 없음 |
+| NTF-15a | I | bob이 S 삭제 요청 → alice 승인 | – | bob: `SPACE_DELETION_APPROVED` 1건(S 이름 없음, 스페이스가 삭제되었어도 일반 문구로 바뀌지 않음). bob은 그 뒤 S 담당이 아니지만 G 멤버라 G 이름은 보인다 |
+| NTF-15b | I | NTF-15a 뒤 | ① bob이 G에서 이탈 뒤 조회 ② (다른 픽스처) alice가 G 삭제 뒤 조회 ③ S의 보관 기간이 끝나 영구 삭제 작업 실행 | ①② 일반 문구, `target=null` ③ 그 알림 행 삭제(`space_id`로 정리) |
+| NTF-16 | I | alice가 S 삭제 요청, 요청 기한 T | 삭제 요청 만료 작업(`SpaceDeletionExpiryJob.run`)을 ① T-1초 ② T ③ 다시 실행 | ① 0건 ② alice·bob: `SPACE_DELETION_EXPIRED` 1건씩, `target={SPACE}` ③ 그대로 1건씩 |
+| NTF-16a | I | 요청 기한이 지났고 작업 전 | bob이 다른 요청을 함(쓰기 경로의 만료 처리) → 그 뒤 만료 작업 실행 | 옛 요청의 `SPACE_DELETION_EXPIRED`는 alice·bob에게 1건씩만. 새 요청의 `SPACE_DELETION_REQUESTED`는 alice에게 |
+| NTF-16a2 | I | **bob**(담당자)이 S 삭제 요청, 요청 기한 지남 | 만료 작업 | bob·alice(그때의 OWNER): `SPACE_DELETION_EXPIRED` 1건씩 |
+| NTF-16a3 | I | 요청 기한이 지났고 작업 전 | bob이 그 요청을 승인 시도(쓰기 경로) → 그 뒤 만료 작업 | 승인은 409 `DELETION_REQUEST_NOT_PENDING`(롤백되어 알림 0건, 요청은 `PENDING`), 만료 작업 뒤 alice·bob 1건씩 |
+| NTF-16b | I | 요청 기한이 지났고 작업 전 | alice가 `GET` 대기 중 요청 조회(읽기 경로) | 404 `NOT_FOUND`(기존 SDEL-17 동작), 알림 0건, DB의 요청은 `PENDING` 그대로(쓰기 없음) |
+| NTF-16d | I | 기한이 지난 요청 두 건 중 첫 건 처리에서 예외가 나게 함 | 만료 작업 | 둘째 건은 만료·알림. 첫 건은 `PENDING`으로 남아 다음 실행에서 다시 시도 |
+| NTF-16c | I | 대기 중 요청이 OWNER 양도·인계 시작·긴급 재지정으로 무효가 됨(정책 3.4 제6항) | 만료 작업 | 무효(`INVALIDATED`) 요청은 만료 알림 0건 |
+| NTF-17 | A | G 멤버 alice(OWNER)·bob·carol·dave, erin을 G에 초대(대기 중), S 삭제 요청 대기 중 | alice가 G 삭제 | bob·carol·dave: `GROUP_DELETED` 1건씩, 문구에 G 이름, `target=null`. alice: 없음. erin: `INVITATION_CANCELLED` 0건. 무효가 된 삭제 요청의 알림 0건 |
+| NTF-17a | I | NTF-17 뒤 | ① bob 조회 ② G 보관 기간이 끝나 영구 삭제 작업 실행 ③ (다른 픽스처, S8-b 복구를 SQL로 흉내) G를 복구한 뒤 bob이 G에서 이탈하고 G 이름 변경 | ① `GROUP_DELETED`는 G 이름 그대로(그룹 삭제로 가리지 않음), 다른 G 알림은 일반 문구 ② `GROUP_DELETED` 행 삭제(`group_id`로 정리) ③ 일반 문구(그룹 삭제 예외는 그룹이 삭제 상태일 때만) |
+| NTF-18 | A | erin(G 밖 활성)을 G에 초대 | alice가 초대 취소 | erin: `INVITATION_CANCELLED` 1건, 문구에 G 이름, `target=null`(이 초대의 `INVITED`는 일반 문구, NTF-24d). alice: 없음 |
+| NTF-18a | I | – | alice가 ① 가입하지 않은 이메일 ② 인증 대기 계정의 이메일 초대를 취소 / ③ erin을 다시 초대(이전 초대 무효) | ①② 알림 0건 ③ `INVITATION_CANCELLED` 0건(새 `INVITED`만) |
+| NTF-18b | I | NTF-18 뒤 | ① alice가 G 이름 변경 뒤 erin 조회 ② alice가 G 삭제 뒤 erin 조회 | ① 새 G 이름 ② 일반 문구, `target=null` |
+| NTF-19 | A | S의 담당자 bob | ① alice가 삭제 요청 후 철회 ② bob이 삭제 요청 후 철회 | ① bob: `SPACE_DELETION_WITHDRAWN` 1건, 문구에 "alice님이"와 S 이름, `target={SPACE, S}`. alice: 없음 ② alice: 1건, 문구에 "bob님이". bob: 없음(①의 1건만) |
+
+### 11.2 목록과 읽음 (`NotificationApiTest`, A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-20 | A | carol 알림 3건(`INVITED`, `HANDOVER_STARTED`, `SIGNATURE_TURN` 순서로 생김) | carol이 `size=2` 조회 → `nextCursor`로 다시 조회 | 첫 응답: `SIGNATURE_TURN`, `HANDOVER_STARTED`(id 내림차순)와 `nextCursor`=두 번째 id. 두 번째 응답: `INVITED`, `nextCursor=null`. 항목은 `{id, type, message, target, read=false, createdAt}` |
+| NTF-20a | A | 위와 같음 | bob / mallory가 조회 | bob: carol 것 없음. mallory: 빈 목록 |
+| NTF-20b | A | mallory 알림 0건 | 목록 / 안 읽은 수 / 모두 읽음 | `items=[]`, `nextCursor=null` / `count=0` / 204 |
+| NTF-20c | A | carol 알림 3건 | `cursor=0` / `cursor=-1` | 200 빈 목록(내림차순 커서, SPC-07b와 같은 규칙) |
+| NTF-21 | A | carol 안 읽은 알림 3건 | 안 읽은 수 → 하나 읽음 → 안 읽은 수 → 같은 것 다시 읽음 → 모두 읽음 → 안 읽은 수 | 3 → 204 → 2 → 204(읽은 시각 그대로) → 204 → 0. 목록의 `read`가 맞게 바뀐다 |
+| NTF-21a | I | carol 안 읽은 3건, bob 안 읽은 2건 | carol이 모두 읽음 | bob 안 읽은 수 2 그대로 |
+| NTF-22 | A | bob의 알림 n | carol이 n 읽음 / 없는 id 읽음 / 90일 정리로 지워진 id 읽음 | 404 `NOTIFICATION_NOT_FOUND` (셋 모두). bob의 n은 여전히 안 읽음 |
+| NTF-23 | A | – | anon이 알림 네 경로 호출 / `size=0`·`size=101`·`size=abc`·`cursor=abc` / `POST /notifications/abc/read` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
+| NTF-23a | A | 알림 3건 | `size=1` / `size=100` | 1건과 `nextCursor` / 3건과 `nextCursor=null` |
+| NTF-24 | I | S 관련 알림(bob `ASSIGNED`, carol `HANDOVER_STARTED`)과 G 관련 알림(dave `OWNER_TRANSFERRED`) | ① alice·bob이 S 삭제(양쪽 동의) ② (다른 픽스처) alice가 G 삭제 | ① bob·carol의 S 알림: `message`=일반 문구, `target=null`. S 이름이 응답 어디에도 없음. dave의 G 알림은 그대로 ② G·S 관련 알림 모두 일반 문구와 `target=null`. 다만 이때 생긴 `GROUP_DELETED`는 G 이름을 보여 주고 `target=null`(NTF-17) |
+| NTF-24a | I | bob `ASSIGNED`(S) | alice가 S 이름을 "새 이름"으로 변경 | bob의 알림 문구에 "새 이름" |
+| NTF-24b | I | carol이 취소 알림(`target=null`)을 받은 인계 h | carol이 `GET /handovers/{h}` | 404 (기존 HIS 동작, 정책 5.6 제2항) |
+| NTF-24c | I | dave가 S2 담당자로 `ASSIGNED`를 받은 뒤 긴급 재지정으로 해제되고 G에서 이탈. 그 뒤 alice가 S2·G 이름 변경 | dave 조회 | dave의 G 관련 알림 모두 일반 문구, `target=null`. 새 이름·옛 이름 모두 응답에 없음(정책 4.3 제3항, 7.7 제2항) |
+| NTF-24d | I | carol이 G 초대로 `INVITED`를 받음 | ① 초대 대기 중 조회 ② carol이 거절 / alice가 취소 / 7일 지남 뒤 조회 ③ (다른 픽스처) carol이 수락 뒤 조회 | ① G 이름, `target={INVITATION}` ② 일반 문구, `target=null` ③ G 멤버이므로 G 이름과 `target={INVITATION}` 그대로 |
+| NTF-25 | I | bob이 삭제 요청해 alice가 `SPACE_DELETION_REQUESTED`를 받음, 그 뒤 bob이 인계로 담당에서 벗어나 G에서 탈퇴 | alice 조회 | 문구가 "bob (탈퇴)님이 …" |
+| NTF-25a | I | bob → carol 인계가 완료되어 alice가 `HANDOVER_STARTED`(bob → carol)를 받음(완료 알림은 인계자·인수자만 받는다, NTF-08), 그 뒤 bob이 탈퇴 | alice 조회 | 시작 알림 문구가 "bob (탈퇴) → carol" |
+| NTF-26 | I | carol 알림 1건 / 30건(DB에 직접 넣어도 됨, 종류 섞음, 삭제된 대상 포함) | `size=50` 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 같음. 응답 건수 1 → 30 (NFR-04). 안 읽은 수는 SQL 1회 |
+| NTF-27 | A | (#38 머지 뒤) 2단계 인증을 마친 운영자 세션 | 알림 네 경로와 `PUT /users/me/notification-settings` 호출 | 403 `OPERATOR_NOT_ALLOWED` |
+
+### 11.3 메일 (`NotificationMailTest`, I, GreenMail)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-30 | I | bob 서명으로 carol에게 `SIGNATURE_TURN` 메일 할 일 1건 | `drain()` | carol 주소로 1통. 제목 `[인계점] 서명할 차례입니다: {S 이름}`. 본문에 S·G 이름, 기한(한국 시간 `yyyy-MM-dd HH:mm`), 링크 `{frontendUrl}/handovers/{id}`, 끝에 알림 메일 끄는 안내와 `{frontendUrl}/profile`. 메일 할 일 0건. 알림 행은 남음 |
+| NTF-30a | I | `HANDOVER_EXPIRING` 메일 할 일 | `drain()` | 1통, 제목 `[인계점] 인계 기한이 다가옵니다: {S 이름}`, 본문에 기한, 같은 안내 문구 |
+| NTF-31 | I | carol 알림 메일 꺼짐 | bob 서명 | carol 알림 1건, 메일 할 일 0건, 메일 0통 |
+| NTF-31a | I | 메일 할 일이 생긴 뒤 carol이 알림 메일을 끔 | `drain()` | 0통, 할 일 0건(보내지 않고 지움) |
+| NTF-32 | I | carol `SIGNATURE_TURN` 메일 할 일 | `drain()` 전에 ① carol 서명 ② carol 거부 ③ 기한 지남(정리 전) ④ alice가 dave로 긴급 재지정 | carol에게 0통, carol 할 일 0건 (① 뒤 alice의 관리자 차례 메일은 따로 1통) |
+| NTF-32b | I | `SIGNATURE_TURN` 알림과 메일 할 일을 DB에 직접 넣고, 그 그룹을 삭제 상태로 둠(진행 중 인계가 있으면 그룹을 지울 수 없으므로 API로는 만들 수 없는 경계) | `drain()` | 0통, 할 일 0건(대상 삭제 확인, 정책 11.3 제5항) |
+| NTF-32b2 | I | NTF-32b와 같되 그룹 대신 스페이스를 삭제 상태로 둠 | `drain()` | 0통, 할 일 0건 |
+| NTF-32c | I | 메일 할 일 1건 | 처리기 두 개가 동시에 `claim()` (두 스레드, 선례 JOB-04) | 한쪽만 가져가 1통만 보낸다 |
+| NTF-32d | I | 메일 서버 오류 메시지에 수신 주소가 들어가게 한 실패 | `drain()` | `last_error_code=SEND_FAILED`만 남고 주소·오류 원문은 DB에 없다(선례 JOB-02) |
+| NTF-32a | I | `ADMIN_TURN`, alice의 `SIGNATURE_TURN` 메일 할 일 | `drain()` 전에 alice가 dave에게 OWNER 양도 | alice에게 0통(지금 OWNER가 아님), dave에게 양도로 생긴 메일 1통 |
+| NTF-33 | I | 메일 서버 장애(GreenMail 중지 또는 실패하는 `JavaMailSender`) | `drain()` → 시계를 대기 시간만큼 → `drain()` … `mail-max-attempts`까지 | 1회 뒤 `attempts=1`, `status=PENDING`, `next_attempt_at=now+1분`, `last_error_code=SEND_FAILED`. 두 번째 실패 뒤 대기 2분. 상한에 닿으면 `FAILED`이고 더 가져가지 않음. 서명 응답과 알림 행에는 영향 없음 |
+| NTF-33a | I | NTF-33 첫 실패 뒤 메일 서버 복구 | 대기 시간 전 `drain()` → 대기 시간 뒤 `drain()` | 0통 → 1통, 할 일 0건 |
+| NTF-34 | I | `RUNNING`이고 `updated_at`이 `mail-running-timeout`보다 오래된 할 일(처리 중 서버가 멈춘 경우) | `drain()` | ① 시도 < 상한이면 다시 가져가 1통 보냄 ② 시도 = 상한이면 `FAILED`로 마감하고 보내지 않음 |
+| NTF-34a | I | 메일 할 일 두 건 중 첫 건에서 예상하지 못한 예외가 나게 함: ① 발송 직전 확인(받는 사람 판정)에서 ② 발송에서 | `drain()` | 둘 다 첫 건은 `PENDING`·시도 1·대기 시간 적용(`RUNNING`에 남지 않음), 둘째 건은 보냄 |
+| NTF-35 | I | 메일 종류가 아닌 알림이 생기는 일(NTF-01~06, 08~10, 13~19) | 각 행위 | 메일 할 일 0건 |
+| NTF-36 | I | 메일 할 일이 커밋된 직후 | 처리기를 켠 설정에서(`mail-worker-enabled=true`) 커밋 | 처리기가 깨어나 폴링 간격을 기다리지 않고 보낸다(`Awaitility`, 선례 자료 반영 JOB 테스트) |
+
+### 11.4 설정 (`NotificationSettingApiTest`, A)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-40 | A | 새로 가입·인증한 dave | `GET /users/me` → `PUT /users/me/notification-settings {"mailEnabled": false}` → `GET` → `{"mailEnabled": true}` → `GET` | `notificationMailEnabled=true` → 204 → `false` → 204 → `true` |
+| NTF-41 | A | – | anon 호출 / `{}` / `{"mailEnabled": null}` / `{"mailEnabled": "yes"}` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` (셋 모두) |
+| NTF-42 | I | dave가 메일을 끔 | 서명 차례가 dave에게 옴 | dave 알림 1건, 메일 할 일 0건 (NTF-31과 같은 경로를 설정 API로 확인) |
+
+### 11.5 정리 (`NotificationPurgeTest`, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-50 | I | 알림 a(생성 T), b(생성 T+1초), a에 `FAILED` 메일 할 일 | 시각 T+90일에 영구 삭제 작업(`PurgeServiceImpl.purgeExpired`) | a와 그 메일 할 일 삭제, b 남음. 읽음 여부와 관계없음 |
+| NTF-50a | I | 위와 같음 | 시각 T+90일-1초에 실행 | a·b 모두 남음 |
+| NTF-51 | I | 보관 기간이 끝난 그룹 G2(그 그룹·스페이스·인계·초대를 가리키는 알림 여러 건)와 G의 알림 | 영구 삭제 작업 | G2를 가리키는 알림 0건(FK 오류 없이 그룹·스페이스가 지워짐). G의 알림은 남음 |
+| NTF-51a | I | 따로 삭제된 스페이스 S7(보관 기간 끝)을 가리키는 알림 | 영구 삭제 작업 | S7 알림 0건, 같은 그룹의 다른 알림은 남음 |
+| NTF-52 | I | dave 알림 2건(그중 1건에 메일 할 일), dave가 행위자인 bob의 알림 1건 | dave 탈퇴 | dave의 알림·메일 할 일 0건. bob의 알림은 남고 문구에 "dave (탈퇴)" |
+
+### 11.6 발행 지점 (`NotificationPublisherTest`, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| NTF-60 | I | – | 트랜잭션 밖에서 `NotificationPublisher.publish` 호출 | `IllegalTransactionStateException` (`MANDATORY`). 행 0건 |
+| NTF-61 | I | 트랜잭션 안 | ① 탈퇴한 이용자 ② 인증 대기 이용자 ③ (#38 뒤) 운영자를 받는 사람으로 `publish` | 행 0건(받는 사람 판정, 예외 아님) |
+| NTF-61a | I | 트랜잭션 안 | ① 없는 사용자 id ② 받는 사람 = 행위자로 `publish` | 둘 다 행 0건(예외 아님) |
+| NTF-62 | I | 트랜잭션 안에서 `publish` 뒤 롤백 | – | 알림·메일 할 일 0건, 메일 0통 |
+
+픽스처 메모: G2(NTF-51)와 운영자 계정(NTF-01a·27·61)은 테스트 안에서 만든다. 운영자 케이스는 #38 머지 뒤 `OperatorTestSupport`를 쓴다.
