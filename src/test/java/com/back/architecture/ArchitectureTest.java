@@ -48,7 +48,7 @@ class ArchitectureTest {
     static final Map<String, String> ASSOCIATION_ALLOWED = Map.of();
 
     @Test
-    @DisplayName("ARCH-01: 클래스는 기능 패키지(auth, user, group, space, file, handover, chat, operator, common) 안에 있다")
+    @DisplayName("ARCH-01: 클래스는 기능 패키지(auth, user, group, space, file, handover, chat, operator, notification, common) 안에 있다")
     void packagesByFeature() {
         RULES.arch01PackagesByFeature(ROOT_ALLOWED).check(CLASSES);
     }

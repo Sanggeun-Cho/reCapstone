@@ -1,8 +1,11 @@
 package com.back.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.back.notification.application.NotificationRecipients;
 import com.back.support.NotificationTestSupport;
 import jakarta.mail.internet.MimeMessage;
 import java.sql.Timestamp;
@@ -20,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * 알림 메일: 아웃박스, 보내기 직전 확인, 재시도 (정책 11.3, DESIGN_REVIEW.md 6.17, TEST_SPEC 11.3).
@@ -30,6 +34,10 @@ class NotificationMailTest extends NotificationTestSupport {
     private static final String FRONTEND = "http://localhost:3000";
     private static final String OPT_OUT = "알림 메일을 받고 싶지 않으면 인계점 프로필의 알림 설정에서 끌 수 있습니다: "
             + FRONTEND + "/profile";
+
+    /** 발송 직전 확인에서 예외를 내기 위한 감시 대역 (NTF-34a ①). 스텁이 없으면 실제 판정을 그대로 쓴다 */
+    @MockitoSpyBean
+    NotificationRecipients recipients;
 
     /** bob이 서명해 carol에게 서명 차례 메일 할 일 1건을 만든다. 받은 메일함은 비운다. 인계 id */
     private long carolTurnJob() throws Exception {
@@ -193,6 +201,19 @@ class NotificationMailTest extends NotificationTestSupport {
         assertThat(allMailJobs()).isZero();
     }
 
+    @Test
+    @DisplayName("NTF-32b2: 메일 할 일이 남았는데 그 스페이스가 삭제 상태면 0통, 할 일 0건(정책 11.3 제5항)")
+    void spaceDeletedBeforeSending() throws Exception {
+        carolTurnJob();
+        // 진행 중 인계가 있으면 API로 스페이스를 지울 수 없으므로 삭제 상태를 바로 만든다 (경계 케이스)
+        jdbcTemplate.update("UPDATE space SET deleted_at = ? WHERE id = ?", Timestamp.from(clock.instant()), s);
+
+        drainMail();
+
+        assertThat(mailsTo(CAROL)).isEmpty();
+        assertThat(allMailJobs()).isZero();
+    }
+
     // --- 처리기 ---
 
     @Test
@@ -323,7 +344,7 @@ class NotificationMailTest extends NotificationTestSupport {
     }
 
     @Test
-    @DisplayName("NTF-34a: 두 건 중 한 건에서 예상하지 못한 예외가 나면 그 건은 PENDING·시도 1·대기 적용, 다른 건은 보낸다")
+    @DisplayName("NTF-34a ②: 두 건 중 한 건의 발송에서 예상하지 못한 예외가 나면 그 건은 PENDING·시도 1·대기 적용, 다른 건은 보낸다")
     void unexpectedExceptionIsRetried() throws Exception {
         carolTurnJob();
         long other = startInS2();
@@ -374,6 +395,42 @@ class NotificationMailTest extends NotificationTestSupport {
                 "SPACE_DELETION_REQUESTED", "SPACE_DELETION_REJECTED", "SPACE_DELETION_APPROVED",
                 "SPACE_DELETION_EXPIRED", "HANDOVER_STARTED", "HANDOVER_CANCELLED", "MEMBER_REMOVED",
                 "OWNER_TRANSFERRED");
+        assertThat(allMailJobs()).isZero();
+    }
+
+    @Test
+    @DisplayName("NTF-34a ①: 두 건 중 한 건의 발송 직전 확인에서 예상하지 못한 예외가 나도 그 건은 PENDING·시도 1·대기 적용, 다른 건은 보낸다")
+    void unexpectedExceptionInCheckIsRetried() throws Exception {
+        carolTurnJob();
+        long other = startInS2();
+        signOk(ERIN, other);
+        greenMail.purgeEmailFromAllMailboxes();
+        doThrow(new IllegalStateException("unexpected (test)")).doCallRealMethod().when(recipients).canMail(anyLong());
+
+        drainMail();
+
+        assertThat(greenMail.getReceivedMessages()).hasSize(1);
+        Map<String, Object> left = onlyJob();
+        assertThat(left.get("status")).isEqualTo("PENDING");
+        assertThat(left.get("attempts")).isEqualTo(1);
+        assertThat(instant(left, "next_attempt_at")).isEqualTo(clock.instant().plus(Duration.ofMinutes(1)));
+    }
+
+    @Test
+    @DisplayName("NTF-35: 초대 취소, 멤버 이탈, 삭제 요청 철회, 그룹 삭제 알림은 메일 할 일 0건")
+    void addedNonMailTypesHaveNoMailJob() throws Exception {
+        createUser(ERIN, "에린", null);
+        long invitation = invite(ALICE, g, ERIN);
+        delete("/api/v1/groups/" + g + "/invitations/" + invitation, ALICE).andExpect(status().isNoContent());
+        leaveOk(DAVE, g);
+        requestDeletionOk(ALICE, s);
+        delete("/api/v1/spaces/" + s + "/deletion-request", ALICE).andExpect(status().isNoContent());
+        long g2 = createGroup(alice, "G2");
+        join(g2, alice, carol);
+        deleteGroupOk(g2, "G2");
+
+        List<String> created = jdbcTemplate.queryForList("SELECT DISTINCT type FROM notification", String.class);
+        assertThat(created).contains("INVITATION_CANCELLED", "MEMBER_LEFT", "SPACE_DELETION_WITHDRAWN", "GROUP_DELETED");
         assertThat(allMailJobs()).isZero();
     }
 

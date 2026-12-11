@@ -13,8 +13,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MvcResult;
 
 /**
  * 알림 발행: 일마다 누가 어떤 알림을 받는가 (정책 11.1, 이슈 #39 "이벤트별 받는 사람", TEST_SPEC 11.1).
@@ -804,13 +810,32 @@ class NotificationPublishApiTest extends NotificationTestSupport {
 
     @Test
     @DisplayName("NTF-14: 스스로 이탈하면 그때의 OWNER alice에게 MEMBER_LEFT 1건(dave 이름과 G 이름, 이동 대상 G), 다른 사람은 없음")
-    void leavingIsNotNotified() throws Exception {
+    void memberLeftNotifiesOwner() throws Exception {
         leaveOk(DAVE, g);
 
         Map<String, Object> n = only(ALICE, MEMBER_LEFT);
         assertThat(message(n)).contains("데이브님이").contains("'G' 그룹");
         assertTarget(n, "GROUP", g);
         assertThat(allNotificationRows()).isOne();
+    }
+
+    @Test
+    @DisplayName("NTF-13b ①: alice가 그룹을 잠그고 초대를 취소하는 동안 erin이 거절하면 409, 초대는 CANCELED, 거절 알림 0건")
+    void declineRacingCancellation() throws Exception {
+        long invitation = invitationRacingCancellation("decline");
+
+        assertThat(notificationRows(alice, "INVITATION_DECLINED")).isZero();
+        assertThat(invitationStatus(invitation)).isEqualTo("CANCELED");
+    }
+
+    @Test
+    @DisplayName("NTF-13b ②: alice가 그룹을 잠그고 초대를 취소하는 동안 erin이 수락하면 409, 초대는 CANCELED, erin은 멤버 아님, 수락 알림 0건")
+    void acceptRacingCancellation() throws Exception {
+        long invitation = invitationRacingCancellation("accept");
+
+        assertThat(notificationRows(alice, "INVITATION_ACCEPTED")).isZero();
+        assertThat(invitationStatus(invitation)).isEqualTo("CANCELED");
+        assertThat(count("SELECT count(*) FROM group_member WHERE group_id = ? AND user_id = ?", g, erin())).isZero();
     }
 
     @Test
@@ -1028,6 +1053,78 @@ class NotificationPublishApiTest extends NotificationTestSupport {
         Map<String, Object> toAlice = only(ALICE, DELETION_WITHDRAWN);
         assertThat(message(toAlice)).contains("밥님이");
         assertThat(notificationRows(bob, DELETION_WITHDRAWN)).as("①의 1건만").isOne();
+    }
+
+    @Test
+    @DisplayName("NTF-17a ③: G가 복구된 뒤 dave가 이탈하고 G 이름이 바뀌면 dave의 그룹 삭제 알림은 일반 문구")
+    void groupDeletedMaskedAfterRestoreAndLeaving() throws Exception {
+        deleteGroupOk(g, "G");
+        // 복구(S8-b)를 흉내 낸다
+        jdbcTemplate.update("UPDATE groups SET deleted_at = NULL WHERE id = ?", g);
+        leaveOk(DAVE, g);
+        renameGroup(g, "NewG");
+
+        Map<String, Object> n = only(DAVE, GROUP_DELETED);
+        assertMasked(n);
+        assertThat(notificationsBody(DAVE)).doesNotContain("NewG");
+    }
+
+    /**
+     * alice가 초대 취소 트랜잭션(그룹 행 잠금)을 쥔 채 멈춘 사이 erin이 응답을 보내 그룹 잠금을 기다리게 하고, alice를 커밋한다.
+     * erin의 응답은 409 INVITATION_NOT_PENDING이어야 한다. 초대 id
+     */
+    private long invitationRacingCancellation(String action) throws Exception {
+        createUser(ERIN, "에린", null);
+        long invitation = invite(ALICE, g, ERIN);
+        session(ERIN);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> owner = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                invitationService.cancel(alice, g, invitation);
+                locked.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<MvcResult> response = executor.submit(
+                    () -> post("/api/v1/invitations/" + invitation + "/" + action, ERIN, null).andReturn());
+            awaitLockWait();
+            release.countDown();
+            owner.get(10, TimeUnit.SECONDS);
+            MvcResult result = response.get(10, TimeUnit.SECONDS);
+
+            assertThat(result.getResponse().getStatus()).isEqualTo(409);
+            assertThat(result.getResponse().getContentAsString()).contains("INVITATION_NOT_PENDING");
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+        return invitation;
+    }
+
+    /** 다른 연결이 행 잠금을 기다리기 시작할 때까지 기다린다 */
+    private void awaitLockWait() throws InterruptedException {
+        for (int i = 0; i < 200; i++) {
+            Long waiting = count("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'");
+            if (waiting != null && waiting > 0) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("잠금 대기가 생기지 않았다");
+    }
+
+    private String invitationStatus(long invitationId) {
+        return jdbcTemplate.queryForObject("SELECT status FROM invitation WHERE id = ?", String.class, invitationId);
+    }
+
+    private long erin() {
+        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, ERIN);
     }
 
     private void cancelInvitation(long groupId, long invitationId) throws Exception {
