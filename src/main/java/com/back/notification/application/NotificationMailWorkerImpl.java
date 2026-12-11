@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -107,8 +108,13 @@ public class NotificationMailWorkerImpl implements NotificationMailWorker {
                 mailSender.send(mail);
             }
             tx.executeWithoutResult(status -> deleteJobIfRunning(jobId));
-        } catch (RuntimeException e) {
+        } catch (MailException e) {
+            // 발송 오류 메시지에는 받는 사람 주소가 들어갈 수 있어 종류만 남긴다 (NTF-32d)
             log.warn("Notification mail job {} failed: {}", jobId, e.getClass().getName());
+            retryLater(jobId);
+        } catch (RuntimeException e) {
+            // 예상하지 못한 오류(버그·DB 오류)는 원인을 찾을 수 있게 스택을 남긴다
+            log.error("Notification mail job {} failed unexpectedly", jobId, e);
             retryLater(jobId);
         }
     }

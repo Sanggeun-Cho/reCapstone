@@ -6,9 +6,13 @@ import java.time.Instant;
 import java.util.Collection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
+/** 영구 삭제 트랜잭션 안에서만 부른다(다른 정리 협력자와 같다) */
 @Component
 @RequiredArgsConstructor
+@Transactional(propagation = Propagation.MANDATORY)
 public class NotificationPurgeImpl implements NotificationPurge {
 
     private final NotificationRepository notificationRepository;
