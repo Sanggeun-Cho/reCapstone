@@ -918,6 +918,7 @@
 | NTF-12 | I | S의 담당자 bob | bob이 파일 업로드, 폴더 생성, 휴지통 이동·복구, 인수인계서 저장, 챗봇 질문 | 누구에게도 알림 0건 (담당자 혼자 관리하는 행위) |
 | NTF-13 | A | carol을 G에 초대함(대기 중) | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① alice: `INVITATION_ACCEPTED` 1건, 문구에 carol 이름, `target={GROUP}`. carol: 없음 ② alice: `INVITATION_DECLINED` 1건, 문구에 초대한 이메일(이름 아님), `target={GROUP}`. carol: 없음 |
 | NTF-13a | I | alice가 carol을 초대한 뒤 dave에게 OWNER 양도 | ① carol이 수락 ② (다른 픽스처) carol이 거절 | ① dave(그때의 OWNER): `INVITATION_ACCEPTED` 1건 ② dave: `INVITATION_DECLINED` 1건. 둘 다 alice: 없음 |
+| NTF-13b | I | alice가 erin을 G에 초대(대기 중) | alice가 그룹 행을 잠근 채 초대를 취소하는 동안 erin이 ① 거절 ② (다른 픽스처) 수락을 요청 → alice 커밋 | 두 요청 모두 409 `INVITATION_NOT_PENDING`. 초대는 `CANCELED` 그대로, `INVITATION_DECLINED`·`INVITATION_ACCEPTED` 0건, erin은 G 멤버 아님(잠근 뒤 초대를 다시 읽음, PR #45 리뷰) |
 | NTF-14 | A | dave는 G 멤버(담당·인계 없음) | alice가 dave를 멤버 제거 / dave가 스스로 이탈(다른 픽스처) | 제거: dave `MEMBER_REMOVED` 1건, 문구에 G 이름, `target=null`. alice: 없음. 이탈: alice(그때의 OWNER) `MEMBER_LEFT` 1건, 문구에 dave 이름과 G 이름, `target={GROUP, G}`. dave와 다른 멤버: 없음 |
 | NTF-14a | I | NTF-14 제거 뒤 | ① alice가 G 이름 변경 뒤 dave 조회 ② alice가 G 삭제 뒤 dave 조회 | ① 새 G 이름(그룹 이름만, 다른 사람 이름 없음) ② 일반 문구 |
 | NTF-14b | I | carol은 G 멤버(담당·인계 없음) | carol이 탈퇴(그룹 이탈 경로) | alice: `MEMBER_LEFT` 1건, 문구에 "carol (탈퇴)님이"와 G 이름, `target={GROUP, G}` |
@@ -932,7 +933,7 @@
 | NTF-16d | I | 기한이 지난 요청 두 건 중 첫 건 처리에서 예외가 나게 함 | 만료 작업 | 둘째 건은 만료·알림. 첫 건은 `PENDING`으로 남아 다음 실행에서 다시 시도 |
 | NTF-16c | I | 대기 중 요청이 OWNER 양도·인계 시작·긴급 재지정으로 무효가 됨(정책 3.4 제6항) | 만료 작업 | 무효(`INVALIDATED`) 요청은 만료 알림 0건 |
 | NTF-17 | A | G 멤버 alice(OWNER)·bob·carol·dave, erin을 G에 초대(대기 중), S 삭제 요청 대기 중 | alice가 G 삭제 | bob·carol·dave: `GROUP_DELETED` 1건씩, 문구에 G 이름, `target=null`. alice: 없음. erin: `INVITATION_CANCELLED` 0건. 무효가 된 삭제 요청의 알림 0건 |
-| NTF-17a | I | NTF-17 뒤 | ① bob 조회 ② G 보관 기간이 끝나 영구 삭제 작업 실행 | ① `GROUP_DELETED`는 G 이름 그대로(그룹 삭제로 가리지 않음), 다른 G 알림은 일반 문구 ② `GROUP_DELETED` 행 삭제(`group_id`로 정리) |
+| NTF-17a | I | NTF-17 뒤 | ① bob 조회 ② G 보관 기간이 끝나 영구 삭제 작업 실행 ③ (다른 픽스처, S8-b 복구를 SQL로 흉내) G를 복구한 뒤 bob이 G에서 이탈하고 G 이름 변경 | ① `GROUP_DELETED`는 G 이름 그대로(그룹 삭제로 가리지 않음), 다른 G 알림은 일반 문구 ② `GROUP_DELETED` 행 삭제(`group_id`로 정리) ③ 일반 문구(그룹 삭제 예외는 그룹이 삭제 상태일 때만) |
 | NTF-18 | A | erin(G 밖 활성)을 G에 초대 | alice가 초대 취소 | erin: `INVITATION_CANCELLED` 1건, 문구에 G 이름, `target=null`(이 초대의 `INVITED`는 일반 문구, NTF-24d). alice: 없음 |
 | NTF-18a | I | – | alice가 ① 가입하지 않은 이메일 ② 인증 대기 계정의 이메일 초대를 취소 / ③ erin을 다시 초대(이전 초대 무효) | ①② 알림 0건 ③ `INVITATION_CANCELLED` 0건(새 `INVITED`만) |
 | NTF-18b | I | NTF-18 뒤 | ① alice가 G 이름 변경 뒤 erin 조회 ② alice가 G 삭제 뒤 erin 조회 | ① 새 G 이름 ② 일반 문구, `target=null` |
@@ -969,14 +970,15 @@
 | NTF-31a | I | 메일 할 일이 생긴 뒤 carol이 알림 메일을 끔 | `drain()` | 0통, 할 일 0건(보내지 않고 지움) |
 | NTF-32 | I | carol `SIGNATURE_TURN` 메일 할 일 | `drain()` 전에 ① carol 서명 ② carol 거부 ③ 기한 지남(정리 전) ④ alice가 dave로 긴급 재지정 | carol에게 0통, carol 할 일 0건 (① 뒤 alice의 관리자 차례 메일은 따로 1통) |
 | NTF-32b | I | `SIGNATURE_TURN` 알림과 메일 할 일을 DB에 직접 넣고, 그 그룹을 삭제 상태로 둠(진행 중 인계가 있으면 그룹을 지울 수 없으므로 API로는 만들 수 없는 경계) | `drain()` | 0통, 할 일 0건(대상 삭제 확인, 정책 11.3 제5항) |
+| NTF-32b2 | I | NTF-32b와 같되 그룹 대신 스페이스를 삭제 상태로 둠 | `drain()` | 0통, 할 일 0건 |
 | NTF-32c | I | 메일 할 일 1건 | 처리기 두 개가 동시에 `claim()` (두 스레드, 선례 JOB-04) | 한쪽만 가져가 1통만 보낸다 |
 | NTF-32d | I | 메일 서버 오류 메시지에 수신 주소가 들어가게 한 실패 | `drain()` | `last_error_code=SEND_FAILED`만 남고 주소·오류 원문은 DB에 없다(선례 JOB-02) |
 | NTF-32a | I | `ADMIN_TURN`, alice의 `SIGNATURE_TURN` 메일 할 일 | `drain()` 전에 alice가 dave에게 OWNER 양도 | alice에게 0통(지금 OWNER가 아님), dave에게 양도로 생긴 메일 1통 |
 | NTF-33 | I | 메일 서버 장애(GreenMail 중지 또는 실패하는 `JavaMailSender`) | `drain()` → 시계를 대기 시간만큼 → `drain()` … `mail-max-attempts`까지 | 1회 뒤 `attempts=1`, `status=PENDING`, `next_attempt_at=now+1분`, `last_error_code=SEND_FAILED`. 두 번째 실패 뒤 대기 2분. 상한에 닿으면 `FAILED`이고 더 가져가지 않음. 서명 응답과 알림 행에는 영향 없음 |
 | NTF-33a | I | NTF-33 첫 실패 뒤 메일 서버 복구 | 대기 시간 전 `drain()` → 대기 시간 뒤 `drain()` | 0통 → 1통, 할 일 0건 |
 | NTF-34 | I | `RUNNING`이고 `updated_at`이 `mail-running-timeout`보다 오래된 할 일(처리 중 서버가 멈춘 경우) | `drain()` | ① 시도 < 상한이면 다시 가져가 1통 보냄 ② 시도 = 상한이면 `FAILED`로 마감하고 보내지 않음 |
-| NTF-34a | I | 메일 할 일 두 건 중 첫 건의 발송 직전 확인에서 예상하지 못한 예외가 나게 함 | `drain()` | 첫 건은 `PENDING`·시도 1·대기 시간 적용(`RUNNING`에 남지 않음), 둘째 건은 보냄 |
-| NTF-35 | I | 메일 종류가 아닌 알림이 생기는 일(NTF-01~06, 08~10, 13~16) | 각 행위 | 메일 할 일 0건 |
+| NTF-34a | I | 메일 할 일 두 건 중 첫 건에서 예상하지 못한 예외가 나게 함: ① 발송 직전 확인(받는 사람 판정)에서 ② 발송에서 | `drain()` | 둘 다 첫 건은 `PENDING`·시도 1·대기 시간 적용(`RUNNING`에 남지 않음), 둘째 건은 보냄 |
+| NTF-35 | I | 메일 종류가 아닌 알림이 생기는 일(NTF-01~06, 08~10, 13~19) | 각 행위 | 메일 할 일 0건 |
 | NTF-36 | I | 메일 할 일이 커밋된 직후 | 처리기를 켠 설정에서(`mail-worker-enabled=true`) 커밋 | 처리기가 깨어나 폴링 간격을 기다리지 않고 보낸다(`Awaitility`, 선례 자료 반영 JOB 테스트) |
 
 ### 11.4 설정 (`NotificationSettingApiTest`, A)

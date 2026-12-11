@@ -852,3 +852,4 @@ PR #17 리뷰에서 냄새로만 지적된 항목의 결정이다. 동작 오류
   - 긴급 재지정은 `HandoverCancellation.cancelForForcedReassignment(spaceId, actorId, newAssigneeId)`로 새 담당자를 넘겨, 그 트랜잭션의 취소 알림에서 이전·새 담당자를 뺀다.
   - 탈퇴 정리는 그룹 이탈 처리(`GroupWithdrawalListener`, 만료 정리 포함) 뒤에 돈다. `GroupWithdrawalListener`에 `@Order(0)`, 알림 정리 리스너에 `@Order(Ordered.LOWEST_PRECEDENCE)`를 달아 순서를 고정한다. 탈퇴하는 사람에게 막 만든 알림까지 지우기 위해서다.
   - 그룹·스페이스를 영구 삭제할 때는 그 대상을 가리키는 알림을 FK가 걸린 행보다 먼저 지운다. `PurgeServiceImpl`에서 스페이스 알림은 `handover` 삭제 전(챗봇 정리 직후), 그룹 알림은 `invitation` 삭제 전에 지운다. V9의 계층 CHECK(인계 ⇒ 스페이스·그룹, 스페이스 ⇒ 그룹, 초대 ⇒ 그룹)로 그룹·스페이스 id만으로 모두 찾을 수 있게 한다.
+  - 메일은 한 번 이상 보낸다(at-least-once). 발송에 성공한 직후 할 일 행 삭제가 실패하면 같은 메일이 한 번 더 갈 수 있다. 드문 경우라 허용하고, 보내기 직전 확인(정책 11.3 제5항)이 차례가 지난 메일은 막는다 (PR #45 리뷰 참고).
