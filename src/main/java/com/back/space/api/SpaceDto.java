@@ -1,6 +1,7 @@
 package com.back.space.api;
 
 import com.back.auth.api.AuthDto;
+import com.back.common.api.CursorToken;
 import com.back.group.api.GroupDto;
 import com.back.handover.domain.Handover;
 import com.back.space.domain.AssignmentChange;
@@ -35,6 +36,30 @@ public final class SpaceDto {
 
     /** 다른 응답 안에서 가리키는 스페이스. */
     public record Ref(long id, String name) {
+    }
+
+    /** 내 스페이스(대시보드·프로필) 정렬 (DESIGN_REVIEW 6.16) */
+    @Schema(description = "RECENT: 최근 만든 순(기본) · NAME: 이름 순(영문 대소문자 무시, 같으면 만든 순) · "
+            + "DEADLINE: 진행 중 인계의 기한이 가까운 순(같으면 최근 만든 순), 인계가 없는 스페이스는 뒤에 최근 만든 순")
+    public enum MySpaceSort implements CursorToken.Sort {
+        RECENT(CursorToken.Key.ID), NAME(CursorToken.Key.NAME), DEADLINE(CursorToken.Key.EXP);
+
+        private final CursorToken.Key cursorKey;
+
+        MySpaceSort(CursorToken.Key cursorKey) {
+            this.cursorKey = cursorKey;
+        }
+
+        @Override
+        public CursorToken.Key cursorKey() {
+            return cursorKey;
+        }
+    }
+
+    /** 그룹의 스페이스 목록(OWNER) 정렬 (DESIGN_REVIEW 6.16). 페이지 번호 목록이라 커서가 없다 */
+    @Schema(description = "OLDEST: 만든 순(기본) · RECENT: 최근 만든 순 · NAME: 이름 순(영문 대소문자 무시, 같으면 만든 순)")
+    public enum GroupSpaceSort {
+        OLDEST, RECENT, NAME
     }
 
     /** 내 스페이스에서 나의 역할. 인수자는 본인을 지정할 수 없어 둘이 겹치지 않는다 (정책 5.1 제2항). */

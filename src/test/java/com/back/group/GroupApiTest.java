@@ -57,6 +57,44 @@ class GroupApiTest extends GroupTestSupport {
                 .andExpect(jsonPath("$.name").value(name.strip()));
     }
 
+    /**
+     * 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F, 그리고 앞뒤 공백으로 지우지 않는
+     * NBSP(U+00A0)·NEL(U+0085)·U+202F 안쪽의 탭·줄바꿈
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb", "\\u00a0\\ta", "\\u0085\\na", "a\\n\\u202f"})
+    @DisplayName("GRP-02c: 그룹 이름 중간에 제어 문자가 있으면 만들기·이름 변경 모두 400, 이름은 그대로")
+    void controlCharacterName(String jsonEscaped) throws Exception {
+        post("/api/v1/groups", CAROL, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"" + jsonEscaped + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        get("/api/v1/groups/" + g, ALICE).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("G"));
+    }
+
+    @Test
+    @DisplayName("GRP-02c: 앞뒤 공백으로 지우지 않는 NBSP를 붙여 51자가 되면 400(500 아님)")
+    void nbspMakes51Characters() throws Exception {
+        for (String name : List.of("\\u00a0" + "a".repeat(50), "a".repeat(50) + "\\u00a0")) {
+            post("/api/v1/groups", CAROL, body("\"name\":\"" + name + "\""))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+    }
+
+    @Test
+    @DisplayName("GRP-02c: 앞뒤에만 탭·줄바꿈이 있는 이름은 지금처럼 지우고 저장한다")
+    void surroundingControlWhitespaceIsStripped() throws Exception {
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\t앞뒤\\n\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("앞뒤"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"\\n새 이름\\t\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("새 이름"));
+    }
+
     @Test
     @DisplayName("GRP-07: 내 그룹 목록에는 내가 멤버인 그룹만 나오고, OWNER인지 표시한다")
     void myGroups() throws Exception {
@@ -85,7 +123,8 @@ class GroupApiTest extends GroupTestSupport {
         String first = get("/api/v1/groups?size=2", ALICE)
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andReturn().getResponse().getContentAsString();
-        Number cursor = JsonPath.read(first, "$.nextCursor");
+        // 커서는 불투명 문자열이다 (DESIGN_REVIEW 6.16, 이슈 #40)
+        String cursor = JsonPath.read(first, "$.nextCursor");
         assertThat(cursor).isNotNull();
 
         String second = get("/api/v1/groups?size=2&cursor=" + cursor, ALICE)

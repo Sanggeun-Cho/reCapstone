@@ -7,10 +7,25 @@
         FROM groups g
                  JOIN group_member m ON m.group_id = g.id AND m.user_id = #{userId}
         WHERE g.deleted_at IS NULL
-        <if test="cursor != null">
-            AND g.id &lt; #{cursor}
+        <!-- 이름 순은 영문 대소문자를 무시한 유니코드 코드 순, DB 로캘과 상관없이 "C"로 고정 (DESIGN_REVIEW 6.16) -->
+        <if test="cursorId != null">
+            <choose>
+                <when test="sort == 'NAME'">
+                    AND (lower(g.name COLLATE "C"), g.id) &gt; (lower(CAST(#{cursorName} AS text) COLLATE "C"), #{cursorId})
+                </when>
+                <otherwise>
+                    AND g.id &lt; #{cursorId}
+                </otherwise>
+            </choose>
         </if>
-        ORDER BY g.id DESC
+        <choose>
+            <when test="sort == 'NAME'">
+                ORDER BY lower(g.name COLLATE "C"), g.id
+            </when>
+            <otherwise>
+                ORDER BY g.id DESC
+            </otherwise>
+        </choose>
         LIMIT #{limit}
     </select>
 

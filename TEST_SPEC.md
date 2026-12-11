@@ -140,11 +140,12 @@
 |---|---|---|---|---|
 | GRP-01 | I | alice 로그인 | 그룹 생성 `{name}` | 201. owner=alice, created_by=alice, alice는 G 멤버, `group_member_history`에 JOINED 1건. 스페이스 없음 (⚠️ as-is: 그룹과 스페이스 1개 이상을 한 번에 생성) |
 | GRP-02 | A | – | 이름이 공백이거나 길이 초과 | 400 |
+| GRP-02c | A | – | 그룹 생성·이름 변경에서 이름 중간에 탭(U+0009), 줄바꿈(U+000A), U+0000, U+001F, U+007F가 있음, 또는 앞뒤 공백으로 지우지 않는 문자(NBSP U+00A0, NEL U+0085, U+202F) 안쪽에 탭·줄바꿈이 있음 / NBSP를 붙여 51자 / 앞뒤에만 탭·줄바꿈이 있음 | 400 `INVALID_INPUT` (정책 2.1 제1항, DESIGN_REVIEW 6.16) / 400 `INVALID_INPUT`(500 아님) / 201·200, 앞뒤 공백을 지운 이름 (기존 규칙) |
 | GRP-04 | – | (삭제) | – | 그룹을 단독으로 만들므로 "스페이스 생성 중 일부 실패" 롤백 케이스가 없어짐 |
 | GRP-05 | I | G에 스페이스 2개, 대기 중인 초대 1건 | alice가 그룹 이름 입력과 본인 재확인 후 삭제 | 204. 그룹 행에만 `deleted_at`. 이후 G와 그 스페이스는 모든 사용자에게 404이고 목록에서 사라짐. 대기 중인 초대는 수락할 수 없음 |
 | GRP-05a | A | – | 그룹 이름 불일치 / 재확인 없음·틀림 | 400 `GROUP_NAME_MISMATCH` / 400 `REAUTH_FAILED`. 삭제되지 않음 |
 | GRP-06 | I | G의 스페이스 하나가 인계 진행 중 | 그룹 삭제 | 409 `HANDOVER_IN_PROGRESS`, 변화 없음 (S5) |
-| GRP-07 | A | alice는 G의 OWNER, dave는 G의 멤버 | 내 그룹 목록 (커서) | 각자 멤버인 그룹만, OWNER 여부 표시. 커서 기준 정렬·개수 정확. 삭제된 그룹 제외 (⚠️ as-is: OWNER인 그룹만) |
+| GRP-07 | A | alice는 G의 OWNER, dave는 G의 멤버 | 내 그룹 목록 (커서) | 각자 멤버인 그룹만, OWNER 여부 표시. 커서 기준 정렬·개수 정확. 삭제된 그룹 제외 (⚠️ as-is: OWNER인 그룹만). `nextCursor`는 문자열(불투명, DESIGN_REVIEW 6.16) |
 | GRP-08 | I | alice가 OWNER | 본인 재확인 후 dave에게 양도 | owner=dave, created_by=alice 그대로. alice는 멤버로 남고, 이후 alice의 그룹 관리 요청은 403 |
 | GRP-09 | I | – | G 멤버가 아닌 mallory에게 양도 | 400 `NOT_GROUP_MEMBER` |
 | GRP-10 | I | – | OWNER alice가 양도 전에 그룹 나가기, 또는 자신을 제거 | 409 `OWNER_MUST_TRANSFER` |
@@ -181,6 +182,7 @@
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | SPC-01 | A | – | alice가 스페이스 생성 `{name}` | 201. 담당자 없음. `spaceCode` 없음 (⚠️ as-is: 서버가 UUID `spaceCode` 발급) |
+| SPC-01e | A | – | 스페이스 생성·이름 변경에서 이름 중간에 탭, 줄바꿈, U+0000, U+001F, U+007F가 있음, 또는 NBSP·NEL·U+202F 안쪽에 탭·줄바꿈이 있음 / NBSP를 붙여 51자 | 400 `INVALID_INPUT` (정책 3.1, 500 아님). 이름은 바뀌지 않음 |
 | SPC-02 | I | 진행 중 인계 있음 | 스페이스 이름 변경, 삭제 요청 | 409 `HANDOVER_IN_PROGRESS` (S5) (⚠️ as-is 400) |
 | SPC-03 | I | – | 스페이스 삭제 완료 | 스페이스 행에만 `deleted_at`. 하위 자료는 스페이스 상태로 판정 (SDEL, PURGE) |
 | SPC-04 | A | bob이 S·S2 담당자, bob→carol 인계가 S에서 진행 중(`ASSIGNOR_TURN`) | bob / carol이 대시보드 내 스페이스 조회(`page` 생략) | 200, `page=1`. bob: S2, S 순서(id 내림차순), 둘 다 `myRole=ASSIGNEE`, S의 `ongoingHandover`={id, `ASSIGNOR_TURN`, 시작+14일}, S2는 null. carol: S 하나, `myRole=RECEIVER`, `assignee`=bob, `group`={G id, 이름}. 응답은 `{content, page=1, size=7, totalElements, totalPages=1}` |
@@ -189,9 +191,9 @@
 | SPC-04c | A | bob이 담당자인 스페이스 8개 | bob이 `page=1`, `page=2` 조회 | 7개(id 내림차순) / 1개. 둘 다 `totalElements=8`, `totalPages=2`, `size=7`. `size=100`을 붙여도 7개(크기 고정) |
 | SPC-05 | A | dave(관계된 스페이스 없음) | 대시보드 조회 | 200, `content=[]`, `totalElements=0`, `totalPages=0`, `page=1` (⚠️ as-is: totalPage=1) |
 | SPC-06 | A | bob 스페이스 8개(2페이지) | `page=3` | 200, `content=[]`, `page=3`, `totalPages=2` (범위 밖 페이지를 보정하지 않음, ⚠️ as-is: callPage=totalPage로 보정) |
-| SPC-07 | A | bob이 S·S2·S3 담당자, bob→carol 인계가 S에서 진행 중 | bob이 프로필 내 스페이스 `size=2` → 받은 `nextCursor`로 다시 조회. carol이 `size` 생략으로 조회 | bob: 첫 응답 S3, S2와 `nextCursor`=S2 id, 두 번째 응답 S와 `nextCursor=null`(S의 `ongoingHandover` 있음). carol: S 하나(`myRole=RECEIVER`), `nextCursor=null`. 항목 형식은 SPC-04와 같다 |
+| SPC-07 | A | bob이 S·S2·S3 담당자, bob→carol 인계가 S에서 진행 중 | bob이 프로필 내 스페이스 `size=2` → 받은 `nextCursor`로 다시 조회. carol이 `size` 생략으로 조회 | bob: 첫 응답 S3, S2와 `nextCursor`(문자열, 화면은 해석하지 않음), 두 번째 응답 S와 `nextCursor=null`(S의 `ongoingHandover` 있음). carol: S 하나(`myRole=RECEIVER`), `nextCursor=null`. 항목 형식은 SPC-04와 같다 |
 | SPC-07a | A | – | anon이 내 스페이스 두 목록 조회 / 대시보드 `page=0`·`page=-1`·`page=abc` / 프로필 `size=0`·`size=101`·`size=abc`·`cursor=abc` | 401 `UNAUTHENTICATED` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
-| SPC-07b | A | bob이 담당자인 스페이스 3개 | 프로필 `size=1` / `size=100` / `cursor=0` | 1개와 `nextCursor` / 3개와 `nextCursor=null` (경계값 허용) / 빈 목록(커서는 범위를 검사하지 않는다, 400 아님) |
+| SPC-07b | A | bob이 담당자인 스페이스 3개 | 프로필 `size=1` / `size=100` / 예전 숫자 커서 `cursor=0` | 1개와 `nextCursor` / 3개와 `nextCursor=null` (경계값 허용) / 400 `INVALID_INPUT` (커서는 불투명 문자열, DESIGN_REVIEW 6.16) |
 | SPC-07c | I | bob의 내 스페이스 2개(담당 + 진행 중 인계 1, 인수자 1) / 30개(DB에 직접 넣어도 됨. 그룹 4개, 담당자·인수자 역할, 진행 중 인계 유무를 섞는다) | 대시보드(`page=1`)와 프로필(`size=50`) 조회의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 2개일 때와 30개일 때 같음. 응답 건수는 대시보드 2 → 7, 프로필 2 → 30 (NFR-04). 그룹·사람을 섞는 것은 같은 대상의 반복 조회가 1차 캐시에 가려지지 않게 하려는 것이다 |
 | SPC-08 | A | alice | 그룹 관리 화면의 스페이스 목록 (G, page) | G의 삭제되지 않은 모든 스페이스. 스페이스명, 담당자명(미배정이면 null), 진행 중 인계 id(LIST-01에서 확인), 대기 중 삭제 요청 여부 |
 | SPC-09 | A | dave (G 멤버) | G의 스페이스 목록 / S 상세 조회 | 403 / 404 (스페이스의 존재를 드러내지 않음) |
@@ -240,6 +242,54 @@
 | PURGE-06 | I | dave 탈퇴, dave의 기록이 G와 H에 있음 | G만 영구 삭제 | dave의 이름·이메일 유지 |
 | PURGE-07 | I | 정리 작업 트랜잭션 설정 | 이력 테이블 DELETE | 허용 (GRP-14·SPC-18의 예외) |
 | PURGE-08 | I | alice가 OWNER인 G가 보관 중 (다른 활성 그룹 지위 없음) | alice 탈퇴 | 성공 (USER-05의 예외) |
+
+### 3.6 목록 정렬 (SORT)
+내 스페이스, 그룹의 스페이스 목록, 내 그룹, 내 서명 차례(4.8)의 정렬 선택. DESIGN_REVIEW 6.16
+
+픽스처는 `TEST_SPEC.md` 0장(alice OWNER, bob S 담당자, carol 인수자 후보, dave 같은 그룹 무관, mallory 그룹 밖). `GroupTestSupport`가 G에 S("S", 담당자 bob)와 S2("S2", 담당자 없음)를 미리 만든다(`GroupTestSupport.java:90-92`). 각 케이스는 **S·S2의 이름을 바꿔 전제에 맞추거나**(OWNER alice가 이름 변경, 인계 중이 아닐 때) 기대 결과에서 빼는 이유를 테스트 안에 적는다. 시각은 `MutableClock`. 인계는 `HandoverTestSupport`로 실제로 시작·서명한다(가짜 `FakeHandoverStatus`는 쓰지 않는다).
+
+#### 내 스페이스 정렬 — `MySpaceSortApiTest` (A, I, `HandoverTestSupport` 상속)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| SORT-01 | A | bob이 담당자인 스페이스 3개(S + 새로 2개) | ① 대시보드·프로필을 `sort` 생략 / `sort=RECENT` / `sort=`(빈 값)으로 조회 ② 프로필 `size=1`(sort 생략)로 받은 `nextCursor`를 `sort=RECENT`에 넘김, `sort=RECENT&size=1`로 받은 커서를 `sort` 생략에 넘김 ③ 프로필 `cursor=`(빈 값) | ① 모두 id 내림차순, 같은 결과(기본값이 지금 정렬) ② 둘 다 200, 다음 항목부터 이어짐(생략 = `RECENT`) ③ 200, 첫 페이지 |
+| SORT-02 | A | bob이 담당자인 스페이스 다섯 개: S를 `나`로 바꾸고, 이어서 `b`, `가`를 G에, `a`를 G2(bob 담당)에, `A`를 G에 만든다. id는 `나`<`b`<`가`<`a`<`A` (소문자가 먼저 만들어져 대소문자를 구분하는 정렬과 결과가 다르다) | 대시보드 `sort=NAME` | `a`, `A`(영문 대소문자 무시, 같으면 id 오름차순 → `a`가 먼저), `b`, `가`, `나`. 그룹이 달라도 함께 정렬 |
+| SORT-03 | A | SORT-02와 같음 | 프로필 `sort=NAME&size=1` → `nextCursor`로 끝까지 | `a` → `A` → `b` → `가` → `나`. 대소문자 동점(`a`/`A`)이 페이지 경계에 걸쳐도 중복·누락 없음. 중간 `nextCursor`는 문자열, 마지막은 null |
+| SORT-04 | A | bob이 담당자인 S1(=S, 인계 없음), S2'(t0에 bob→carol 시작), S3'(t0+1일에 시작), S4(인계 없음), S5(t0에 bob→carol 시작, S2'와 기한이 같음). id는 S1<S2'<S3'<S4<S5 | bob 대시보드 `sort=DEADLINE` / carol 대시보드 `sort=DEADLINE` | bob: S5, S2'(기한 같으면 id 내림차순), S3', S4, S1(인계 없는 것은 뒤에 최근 순). carol: S5, S2', S3' |
+| SORT-05 | A | SORT-04와 같음 | bob 프로필 `sort=DEADLINE&size=1` → `nextCursor`로 끝까지 | S5 → S2' → S3' → S4 → S1, 중복·누락 없음 (기한 동점 경계와, 기한 있는 쪽에서 없는 쪽으로 넘어가는 경계 포함) |
+| SORT-06 | I | SORT-04에서 시각을 t0+14일(S2'·S5 인계 기한 정각, 정리 작업 전)로 옮김 | bob 대시보드 `sort=DEADLINE` | S3', S5, S4, S2', S1 (만료된 인계는 "인계 없음" 쪽이고 `ongoingHandover`=null) |
+| SORT-07 | A | bob이 담당자인 스페이스 8개(이름을 만든 순서와 다르게) | 대시보드 `sort=NAME&page=2` | 이름 순 8번째 1개, `totalElements=8`, `totalPages=2`, `size=7` |
+| SORT-08 | A | – | 대시보드·프로필 `sort=abc` / `sort=name`(소문자) / anon이 `sort=NAME` | 400 `INVALID_INPUT` / 400 / 401 `UNAUTHENTICATED` |
+| SORT-09 | A | bob 스페이스 3개. `sort=NAME&size=1`로 받은 커서 C | 프로필에 아래 커서를 넣어 조회(JSON은 base64url로 감싼 값): ① `sort=RECENT&cursor=C`(정렬 섞음) ② `%%%`(base64url 아님) ③ 패딩을 붙인 정상 커서(28바이트 JSON → `==`로 끝남) ④ base64url("abc")(JSON 아님) ⑤ `null` ⑥ `[]` ⑦ `{"v":1,"s":"RECENT","id":1} 1`(뒤에 토큰) ⑧ `{"v":2,"s":"RECENT","id":1}` ⑨ `{"v":1,"s":"NAME","id":1}`(name 없음) ⑩ `{"v":1,"s":"NAME","id":1,"name":""}` ⑪ name 51자 ⑫ name `a(U+0000)b` ⑬ name `a(U+001F)b` ⑭ `{"v":1,"s":"NAME","id":1,"name":123}` ⑮ `{"v":1,"s":"DEADLINE","id":1}`(exp 키 없음) ⑯ exp `"abc"` ⑰ exp `"2026-12-24T12:00:00+09:00"` ⑱ exp `"+300000-01-01T00:00:00Z"` ⑲ exp `"-5000-01-01T00:00:00Z"` ⑳ `{"v":1,"s":"RECENT","id":"1"}` ㉑ id `1.5` ㉒ id `9223372036854775808` ㉓ `{"v":1,"s":"RECENT","id":1,"name":"가"}`(다른 정렬의 키) ㉔ `{"v":1,"s":"RECENT","id":1,"x":1}`(모르는 키) ㉕ 앞에 공백을 넣어 512자를 넘긴 정상 커서 ㉖ 예전 숫자 `cursor=5` ㉗ `cursor=0` | 모두 400 `INVALID_INPUT`. 500은 하나도 없다. `detail`은 공통 문구이고 커서 내용·예외 메시지를 담지 않는다 |
+| SORT-10 | I | bob 스페이스 3개(S를 `가`로 바꾸고 `나`, `다`를 만듦), `나`에 bob→carol 인계 진행 중, dave가 담당자인 스페이스 `나나`(다른 그룹 G3) | bob이 직접 만든 커서 ① `{"v":1,"s":"NAME","id":<나나 id>,"name":"나나"}` ② `{"v":1,"s":"RECENT","id":9223372036854775807}` ③ `{"v":1,"s":"DEADLINE","id":0,"exp":null}` ④ `{"v":1,"s":"DEADLINE","id":1,"exp":"0001-01-01T00:00:00Z"}` ⑤ `{"v":1,"s":"DEADLINE","id":1,"exp":"9999-12-31T23:59:59Z"}`로 프로필 조회 | ① 200, `다`만 (bob 것만, dave의 스페이스는 나오지 않음) ② 200, 3개 전부 ③ 200, 빈 목록 ④ 200, `나`, `다`, `가`(인계 있는 것 먼저) ⑤ 200, `다`, `가`(인계 없는 것만). carol의 NAME 목록에는 `나`만 (허용 범위 안의 값은 범위를 검사하지 않고, 결과는 언제나 본인 목록 안) |
+| SORT-11 | I | SORT-10의 bob 스페이스 3개(인계 없음). 프로필 `sort=NAME&size=1`로 `가`와 커서 C를 받은 뒤 alice가 `가`를 `라`로 이름 변경 | C로 다음 페이지(`size=1`) | 200, `나` (커서가 담은 값 기준으로 이어지고 오류가 나지 않음) |
+| SORT-12 | I | SPC-07c와 같은 2개 / 30개 데이터 | 대시보드와 프로필을 `sort=NAME`, `sort=DEADLINE`으로 조회한 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 정렬마다 2개일 때와 30개일 때 같고, `RECENT`일 때와도 같으며 0보다 크다. 응답 건수는 대시보드 2 → 7, 프로필 2 → 30 (NFR-04) |
+
+#### 내 서명 차례 정렬 — `SignatureTurnApiTest`에 추가 (A)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| SORT-21 | A | alice에게 단계가 다른 차례 세 개(TURN-07과 같은 구성)를 ①②③ 순서로 시작하되, **시작 사이마다 시계를 1시간씩 앞으로** 옮김(TURN-07은 옮기지 않아 기한이 같다, `SignatureTurnApiTest.java:205-216`) | `sort` 생략 / `sort=DEADLINE` / `sort=` | 모두 ①②③, `expiresAt`이 엄격한 오름차순 (기본값이 지금 정렬) |
+| SORT-22 | A | 위와 같음 | `sort=RECENT&size=2` → `nextCursor`로 다시 | ③②와 `nextCursor`=② id(숫자) → ①과 `nextCursor=null`. `expiresAt`이 엄격한 내림차순 |
+| SORT-23 | A | 위와 같음 | `sort=abc` / `sort=recent` / anon이 `sort=RECENT` / `sort=RECENT&cursor=0` / `sort=RECENT&cursor=9223372036854775807` | 400 `INVALID_INPUT` / 400 / 401 `UNAUTHENTICATED` / 200 빈 목록(내림차순이라 0 이하면 빈 목록, 범위 무검사) / 200 3건 |
+
+#### 그룹의 스페이스 목록 정렬 — `GroupSpaceSortApiTest` (A, `HandoverTestSupport` 상속)
+`SpaceApiTest`는 실제 인계 행을 만들지 않으므로(`SpaceApiTest.java:20,81`) 진행 중 인계 값까지 보려면 `HandoverTestSupport`를 쓰는 새 클래스에 둔다.
+
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| SORT-31 | A | G의 S를 `나`, S2를 `b`로 바꾸고 `가`, `a`, `A`를 차례로 만든다(id: `나`<`b`<`가`<`a`<`A`). `가`에 bob을 담당자로 지정하고 bob→carol 인계를 시작, `나`(담당자 bob)에 삭제 요청을 둔다 | alice가 `sort` 생략 / `OLDEST` / `sort=` / `RECENT` / `NAME` | 만든 순 / 만든 순 / 만든 순 / 만든 역순 / `a`, `A`, `b`, `가`, `나`(대소문자 무시, 동점은 id 오름차순). 어느 정렬에서나 `가`의 `ongoingHandoverId`=그 인계 id, `나`의 담당자 bob과 `deletionPending=true`, `b`의 담당자 null |
+| SORT-32 | A | 위와 같음 | alice `sort=NAME&page=2&size=2` | `b`, `가`, `totalElements=5`, `totalPages=3` |
+| SORT-33 | A | – | alice `sort=abc` / alice `sort=name` / dave(G 멤버, OWNER 아님) `sort=NAME` / mallory(그룹 밖) `sort=NAME` / mallory `sort=abc` / alice가 없는 그룹 id로 `sort=abc` / anon `sort=NAME` | 400 `INVALID_INPUT` / 400 / 403 `ACCESS_DENIED` / 404 `NOT_FOUND` / 400 / 400 (형식 오류는 그룹 존재와 상관없이 400) / 401 `UNAUTHENTICATED` |
+
+#### 내 그룹 정렬 — `MyGroupSortApiTest` (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| SORT-41 | A | alice가 멤버인 그룹: 픽스처 G(alice OWNER)와 alice가 만든 `나`, `b`, `가`, 그리고 bob이 만들고 alice를 초대해 alice가 가입한 `B` (id: G<`나`<`b`<`가`<`B`). dave는 G만 | alice가 `sort` 생략 / `sort=RECENT` / `sort=` / `sort=NAME`, dave가 `sort=NAME` | alice 앞의 셋: `B`, `가`, `b`, `나`, G(id 내림차순, 지금과 같음). alice `NAME`: `b`, `B`, G, `가`, `나`(영문 대소문자 무시, 동점은 id 오름차순 → `b`가 먼저). 어느 정렬에서나 `B`만 `owner=false`, 나머지 `owner=true`. dave: G 하나 |
+| SORT-42 | A | 위와 같음. 그 밖에 alice가 만든 그룹 `가가`를 alice가 삭제함 | ① alice `sort=NAME&size=1` → `nextCursor`로 끝까지 ② `sort=RECENT&size=2` → 끝까지 ③ `sort` 생략 `size=2`로 받은 커서를 `sort=RECENT`에, `sort=RECENT&size=2`로 받은 커서를 `sort` 생략에 넘김 | ① `b` → `B` → G → `가` → `나`(동점 경계 포함, 중복·누락 없음, 삭제한 `가가` 없음, 중간 `nextCursor`는 문자열, 마지막 null) ② `[B, 가]` → `[b, 나]` → `[G]` ③ 둘 다 200, 다음 항목부터 이어짐 |
+| SORT-43 | A | alice 그룹 3개(픽스처 G 포함). 내 그룹 `sort=NAME&size=1`로 받은 커서 C | 내 그룹에 ① `sort=abc` ② `sort=name` ③ `sort=RECENT&cursor=C`(정렬 섞음) ④ `sort` 생략 + `cursor=C` ⑤ `sort=RECENT` + `{"v":1,"s":"DEADLINE","id":1,"exp":null}`(이 목록에 없는 정렬) ⑥ `sort=NAME` + `{"v":1,"s":"NAME","id":1,"name":a(U+0000)b}` ⑦ `sort=NAME` + name 51자 ⑧ 예전 숫자 `cursor=5` ⑨ `cursor=`(빈 값) ⑩ anon | ①~⑧ 400 `INVALID_INPUT`(500 없음) ⑨ 200 첫 페이지 ⑩ 401 `UNAUTHENTICATED`. 커서 검사 전체는 SORT-09가 `CursorToken` 공통으로 맡는다 |
+| SORT-44 | I | NFR-04a와 같은 규모: 내 그룹 2개 / 12개 (`ListQueryCountApiTest.java:29-30,44`) | `sort=NAME&size=20`과 `sort=RECENT&size=20` 조회의 SQL 실행 수 | 2개일 때와 12개일 때 같고, `NAME`과 `RECENT`가 같으며 0보다 크다. 응답 건수는 2 → 12로 는다 (NFR-04) |
+| SORT-45 | I | alice가 멤버인 그룹: 픽스처 G, `가`, `다`. mallory만 멤버인 그룹 `나` | alice가 `sort=NAME`에 직접 만든 커서 `{"v":1,"s":"NAME","id":<나 id>,"name":"나"}`로 내 그룹 조회 | 200, `다`만 (`G`는 `나`보다 앞이라 나오지 않고, mallory의 그룹도 나오지 않음) |
+
+`GroupApiTest` GRP-07b는 `nextCursor`를 `Number`로 읽던 것을 `String`으로 바꾼다. 이어 읽기·중복 없음·마지막 null 단정은 그대로다.
 
 ## 4. 인계 프로세스 (HO 외)
 > 규칙: [`정책.md`](./정책.md) 제5장. 단계 이름: `ASSIGNOR_TURN`(인계자) → `RECEIVER_TURN`(인수자) → `ADMIN_TURN`(관리자) → `COMPLETED`, 취소는 `CANCELED`.

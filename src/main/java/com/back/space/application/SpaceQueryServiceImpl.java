@@ -1,5 +1,6 @@
 package com.back.space.application;
 
+import com.back.common.api.CursorToken;
 import com.back.common.api.PageDto;
 import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,11 +26,12 @@ public class SpaceQueryServiceImpl implements SpaceQueryService {
     private final Clock clock;
 
     @Override
-    public PageDto.PageRes<SpaceDto.SummaryRes> groupSpaces(long userId, long groupId, int page, int size) {
+    public PageDto.PageRes<SpaceDto.SummaryRes> groupSpaces(long userId, long groupId, SpaceDto.GroupSpaceSort sort,
+            int page, int size) {
         groupAccessPolicy.checkAndGet(userId, groupId, GroupAccessPolicy.Action.MANAGE);
         long total = mapper.countGroupSpaces(groupId);
         long offset = (long) (page - 1) * size;
-        List<SpaceDto.SummaryRes> content = mapper.findGroupSpaces(groupId, offset, size, clock.instant()).stream()
+        List<SpaceDto.SummaryRes> content = mapper.findGroupSpaces(groupId, sort.name(), offset, size, clock.instant()).stream()
                 .map(row -> new SpaceDto.SummaryRes(row.id(), row.name(),
                         row.assigneeId() == null ? null : new GroupDto.UserRef(row.assigneeId(), row.assigneeName()),
                         row.ongoingHandoverId(),
@@ -38,24 +41,31 @@ public class SpaceQueryServiceImpl implements SpaceQueryService {
     }
 
     @Override
-    public PageDto.PageRes<SpaceDto.MySpaceRes> myDashboardSpaces(long userId, int page) {
+    public PageDto.PageRes<SpaceDto.MySpaceRes> myDashboardSpaces(long userId, SpaceDto.MySpaceSort sort, int page) {
         int size = DASHBOARD_PAGE_SIZE;
         Instant now = clock.instant();
         long total = mapper.countMySpaces(userId, now);
         long offset = (long) (page - 1) * size;
-        List<SpaceDto.MySpaceRes> content = mapper.findMySpaces(userId, null, offset, size, now).stream()
+        List<SpaceDto.MySpaceRes> content = mapper.findMySpaces(userId, sort.name(), null, null, null, offset, size,
+                        now).stream()
                 .map(SpaceQueryServiceImpl::mySpace)
                 .toList();
         return PageDto.PageRes.of(content, page, size, total);
     }
 
     @Override
-    public PageDto.CursorRes<SpaceDto.MySpaceRes> mySpaces(long userId, Long cursor, int size) {
-        List<SpaceDto.MySpaceRes> fetched = mapper.findMySpaces(userId, cursor, null, size + 1, clock.instant())
+    public PageDto.TokenCursorRes<SpaceDto.MySpaceRes> mySpaces(long userId, SpaceDto.MySpaceSort sort,
+            @Nullable CursorToken after, int size) {
+        List<SpaceDto.MySpaceRes> fetched = mapper.findMySpaces(userId, sort.name(),
+                        after == null ? null : after.id(),
+                        after == null ? null : after.name(),
+                        after == null ? null : after.exp(),
+                        null, size + 1, clock.instant())
                 .stream()
                 .map(SpaceQueryServiceImpl::mySpace)
                 .toList();
-        return PageDto.CursorRes.of(fetched, size, SpaceDto.MySpaceRes::id);
+        return PageDto.TokenCursorRes.of(fetched, size, last -> CursorToken.of(sort, last.id(), last.name(),
+                last.ongoingHandover() == null ? null : last.ongoingHandover().expiresAt()));
     }
 
     private static SpaceDto.MySpaceRes mySpace(SpaceQueryMapper.MySpaceRow row) {

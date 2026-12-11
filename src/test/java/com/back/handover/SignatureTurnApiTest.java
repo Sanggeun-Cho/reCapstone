@@ -11,6 +11,8 @@ import com.back.support.HandoverTestSupport;
 import com.back.support.QueryCounter;
 import com.jayway.jsonpath.JsonPath;
 import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -268,6 +270,82 @@ class SignatureTurnApiTest extends HandoverTestSupport {
                 .andExpect(jsonPath("$.nextCursor").value(nullValue()));
         // 커서는 범위를 검사하지 않는다. 오름차순이라 0이면 첫 페이지와 같다 (이슈 #36 오류 코드 절)
         get(TURNS + "?cursor=0", ALICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(3)));
+    }
+
+    // --- 정렬 선택 (#40, DESIGN_REVIEW 6.16) ---
+
+    /** TURN-07과 같은 구성의 alice 차례 세 건을, 시작 사이마다 시계를 1시간씩 옮겨 기한이 서로 다르게 만든다. 시작 순서대로 id */
+    private List<Long> threeTurnsApart() throws Exception {
+        long first = toAdminTurn();
+        clock.advance(Duration.ofHours(1));
+
+        assign(alice, s2, bob);
+        readyDocument(BOB, s2);
+        long second = startOk(BOB, s2, ALICE);
+        signOk(BOB, second);
+        clock.advance(Duration.ofHours(1));
+
+        long s5 = aliceSpace();
+        readyDocument(ALICE, s5);
+        long third = startOk(ALICE, s5, DAVE);
+        return List.of(first, second, third);
+    }
+
+    private static List<Instant> expiries(String body) {
+        List<String> raw = JsonPath.read(body, "$.items[*].expiresAt");
+        return raw.stream().map(Instant::parse).toList();
+    }
+
+    @Test
+    @DisplayName("SORT-21: sort 생략·DEADLINE·빈 값은 기한이 가까운 순(인계 id 오름차순)이고 expiresAt이 엄격히 오름차순")
+    void defaultIsDeadline() throws Exception {
+        List<Long> ids = threeTurnsApart();
+
+        for (String query : List.of("", "?sort=DEADLINE", "?sort=")) {
+            String body = get(TURNS + query, ALICE).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(handoverIds(body)).as(query).containsExactlyElementsOf(ids);
+            List<Instant> expiries = expiries(body);
+            assertThat(expiries.get(0)).isBefore(expiries.get(1));
+            assertThat(expiries.get(1)).isBefore(expiries.get(2));
+        }
+    }
+
+    @Test
+    @DisplayName("SORT-22: RECENT는 최근 시작 순(인계 id 내림차순)이고 숫자 커서로 이어진다")
+    void recentFirst() throws Exception {
+        List<Long> ids = threeTurnsApart();
+
+        String first = get(TURNS + "?sort=RECENT&size=2", ALICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextCursor").value(ids.get(1)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(handoverIds(first)).containsExactly(ids.get(2), ids.get(1));
+        List<Instant> expiries = expiries(first);
+        assertThat(expiries.get(0)).isAfter(expiries.get(1));
+
+        String second = get(TURNS + "?sort=RECENT&size=2&cursor=" + ids.get(1), ALICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].handoverId", contains(ids.get(0).intValue())))
+                .andExpect(jsonPath("$.nextCursor").value(nullValue()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(expiries(second).get(0)).isBefore(expiries.get(1));
+    }
+
+    @Test
+    @DisplayName("SORT-23: 모르는·소문자 sort는 400, 비로그인 401, RECENT의 cursor=0은 빈 목록, 최댓값 커서는 전부")
+    void sortValidation() throws Exception {
+        threeTurnsApart();
+
+        for (String query : List.of("?sort=abc", "?sort=recent")) {
+            get(TURNS + query, ALICE).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        get(TURNS + "?sort=RECENT", ANON).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        get(TURNS + "?sort=RECENT&cursor=0", ALICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(0)))
+                .andExpect(jsonPath("$.nextCursor").value(nullValue()));
+        get(TURNS + "?sort=RECENT&cursor=9223372036854775807", ALICE).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(3)));
     }
 

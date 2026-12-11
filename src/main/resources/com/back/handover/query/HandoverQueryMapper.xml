@@ -85,10 +85,24 @@
                  JOIN users r ON r.id = h.receiver_id
         <where>
             <if test="cursor != null">
-                h.id &gt; #{cursor}
+                <choose>
+                    <when test="sort == 'RECENT'">
+                        h.id &lt; #{cursor}
+                    </when>
+                    <otherwise>
+                        h.id &gt; #{cursor}
+                    </otherwise>
+                </choose>
             </if>
         </where>
-        ORDER BY h.id
+        <choose>
+            <when test="sort == 'RECENT'">
+                ORDER BY h.id DESC
+            </when>
+            <otherwise>
+                ORDER BY h.id
+            </otherwise>
+        </choose>
         LIMIT #{limit}
     </select>
 </mapper>
