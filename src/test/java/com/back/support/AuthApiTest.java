@@ -80,6 +80,9 @@ public abstract class AuthApiTest extends ApiTest {
     protected FaultInjectingFileStorage fileStorage;
 
     @Autowired
+    protected FaultInjectingMailSender mailSender;
+
+    @Autowired
     private FilterChainProxy springSecurityFilterChain;
 
     @AfterEach
@@ -91,6 +94,7 @@ public abstract class AuthApiTest extends ApiTest {
         });
         handoverStatus.reset();
         fileStorage.reset();
+        mailSender.reset();
         redis.execute(connection -> {
             connection.serverCommands().flushDb();
             return null;

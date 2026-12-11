@@ -333,3 +333,52 @@ erDiagram
 - `users.role`은 `USER`(기본)와 `OPERATOR`다. 운영자 계정은 마이그레이션에 넣지 않고 첫 실행 때 환경변수로 만든다 (정책 10.1).
 - `operation_log`는 추가 전용이라 감사 필드와 `deleted_at`이 없다. S2의 트리거 함수 `reject_append_only_modification()`이 UPDATE를 언제나 거부하고, DELETE·TRUNCATE는 영구 삭제 트랜잭션(`app.purge = 'on'`)에서만 허용한다.
 - 대상(`target_type`, `target_id`)에는 FK를 걸지 않는다. 그룹·스페이스를 영구 삭제해도 운영 기록은 남고, 기록한 때부터 1년이 지나면 영구 삭제 작업이 지운다 (정책 10.4).
+
+## S7-b 알림 (`V9__notifications.sql`)
+
+```mermaid
+erDiagram
+    users ||--o{ notification : "받는 사람"
+    users ||--o{ notification : "행위자"
+    groups |o--o{ notification : "대상 그룹"
+    space |o--o{ notification : "대상 스페이스"
+    handover |o--o{ notification : "대상 인계"
+    invitation |o--o{ notification : "대상 초대"
+    notification ||--o| notification_mail : "메일 할 일"
+
+    users {
+        boolean notification_mail_enabled "기본 true"
+    }
+    handover {
+        timestamptz expiry_reminded_at "만료 임박 알림을 만든 시각"
+    }
+    notification {
+        bigint id PK
+        bigint recipient_id FK
+        varchar type
+        bigint actor_id FK "없을 수 있음"
+        bigint group_id FK
+        bigint space_id FK
+        bigint handover_id FK
+        bigint invitation_id FK
+        varchar target_type "GROUP SPACE HANDOVER INVITATION, 없을 수 있음"
+        timestamptz read_at
+        timestamptz created_at
+    }
+    notification_mail {
+        bigint id PK
+        bigint notification_id FK "UNIQUE, ON DELETE CASCADE"
+        varchar status "PENDING RUNNING FAILED"
+        int attempts
+        timestamptz next_attempt_at
+        varchar last_error_code
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+- `notification`, `notification_mail`은 감사 필드와 `deleted_at`이 없다. 보관 기간(90일)이 지나거나 받는 사람이 탈퇴하면 실제로 지우는 일시적 안내와 메일 작업 대기열이다(`AGENTS.md` 엔티티 예외).
+- 알림 문구는 저장하지 않고 읽을 때 지금 이름으로 만든다. 삭제된 대상이나 그룹을 떠난 사람의 알림은 가린다(정책 11.2 제4항).
+- 대상 id는 계층 CHECK로 묶는다(인계 ⇒ 스페이스·그룹, 스페이스·초대 ⇒ 그룹). 영구 삭제가 그룹·스페이스 id만으로 알림을 찾는다.
+- `notification_mail.notification_id`만 `ON DELETE CASCADE`다. 메일 할 일은 알림의 부속이라 알림과 함께 지운다.
+- `users.notification_mail_enabled`(기본 `true`), `handover.expiry_reminded_at`(만료 임박 알림을 한 번만 만들기 위한 표시), 삭제 요청 만료 색인 `ix_space_deletion_request_expiry`도 V9가 더한다.

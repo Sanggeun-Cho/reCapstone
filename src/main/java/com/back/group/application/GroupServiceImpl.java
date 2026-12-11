@@ -10,11 +10,13 @@ import com.back.group.domain.GroupMemberHistory;
 import com.back.group.domain.GroupMemberRepository;
 import com.back.group.domain.GroupRepository;
 import com.back.group.domain.InvitationRepository;
+import com.back.group.event.GroupEvents;
 import com.back.handover.application.HandoverStatus;
 import com.back.space.domain.SpaceDeletionRequestRepository;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,7 @@ public class GroupServiceImpl implements GroupService {
     private final GroupMembership membership;
     private final HandoverStatus handoverStatus;
     private final ReauthService reauthService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Override
@@ -63,8 +66,10 @@ public class GroupServiceImpl implements GroupService {
 
         Instant now = clock.instant();
         group.delete(now);
+        // 대기 중 초대의 취소와 삭제 요청의 무효는 따로 알리지 않는다. 멤버는 그룹 삭제 알림을 받는다 (정책 11.1)
         invitationRepository.cancelPendingOfGroup(groupId, now);
         deletionRequestRepository.invalidatePendingOfGroup(groupId, now);
+        eventPublisher.publishEvent(new GroupEvents.GroupDeleted(groupId, userId, memberRepository.findUserIds(groupId)));
     }
 
     @Override
@@ -83,6 +88,8 @@ public class GroupServiceImpl implements GroupService {
         group.transferOwner(newOwnerId);
         // 동의할 사람이 바뀌었으므로 대기 중인 스페이스 삭제 요청은 무효가 된다 (정책 3.4 제6항)
         deletionRequestRepository.invalidatePendingOfGroup(groupId, clock.instant());
+        // 새 OWNER에게 알리고, 관리자 차례인 인계가 있으면 인계 기능이 새 OWNER에게 서명 차례를 알린다 (정책 5.3 제6항)
+        eventPublisher.publishEvent(new GroupEvents.OwnerTransferred(groupId, userId, newOwnerId));
         return GroupDto.Res.from(group);
     }
 
@@ -91,6 +98,7 @@ public class GroupServiceImpl implements GroupService {
     public void removeMember(long userId, long groupId, long targetUserId) {
         Group group = accessPolicy.checkAndLock(userId, groupId, Action.MANAGE);
         membership.depart(group, targetUserId, GroupMemberHistory.Type.REMOVED, userId, clock.instant());
+        eventPublisher.publishEvent(new GroupEvents.MemberRemoved(groupId, targetUserId, userId));
     }
 
     @Override
@@ -98,5 +106,6 @@ public class GroupServiceImpl implements GroupService {
     public void leave(long userId, long groupId) {
         Group group = accessPolicy.checkAndLock(userId, groupId, Action.VIEW);
         membership.depart(group, userId, GroupMemberHistory.Type.LEFT, userId, clock.instant());
+        eventPublisher.publishEvent(new GroupEvents.MemberLeft(groupId, userId, group.getOwnerId()));
     }
 }
