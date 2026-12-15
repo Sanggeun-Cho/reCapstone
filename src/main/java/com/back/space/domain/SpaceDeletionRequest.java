@@ -93,9 +93,16 @@ public class SpaceDeletionRequest extends BaseEntity {
         decide(Status.WITHDRAWN, requesterId, at);
     }
 
-    /** 기한이 지난 대기 요청을 닫아 새 요청이 들어올 자리(부분 유니크)를 비운다. */
-    public void expire() {
+    /**
+     * 기한이 지난 대기 요청을 닫아 새 요청이 들어올 자리(부분 유니크)를 비운다.
+     * 대기 중이고 기한이 지났을 때만 바꾸고 true. 이미 닫혔거나 기한 전이면 변화 없이 false.
+     */
+    public boolean expire(Instant now) {
+        if (status != Status.PENDING || now.isBefore(expiresAt)) {
+            return false;
+        }
         this.status = Status.EXPIRED;
+        return true;
     }
 
     private void decide(Status status, long userId, Instant at) {

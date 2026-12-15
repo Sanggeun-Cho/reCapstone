@@ -5,6 +5,7 @@ import com.back.file.application.StorageDeletionService;
 import com.back.group.GroupProperties;
 import com.back.group.api.GroupDto;
 import com.back.operator.application.OperationLogPurge;
+import com.back.notification.application.NotificationPurge;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -30,6 +31,7 @@ public class PurgeServiceImpl implements PurgeService {
     private final StorageDeletionService storageDeletionService;
     private final ChatPurge chatPurge;
     private final OperationLogPurge operationLogPurge;
+    private final NotificationPurge notificationPurge;
 
     @Override
     @Transactional
@@ -47,6 +49,8 @@ public class PurgeServiceImpl implements PurgeService {
         if (!spaceIds.isEmpty()) {
             // 챗봇 데이터는 space_id 일반 FK라 파일·문서·스페이스 행보다 먼저 지운다 (정책 6.2 제3항, 6.3 제3항)
             chatPurge.deleteSpaces(spaceIds);
+            // 알림은 스페이스·인계를 일반 FK로 가리키므로 인계·스페이스 행보다 먼저 지운다 (정책 11.2)
+            notificationPurge.deleteForSpaces(spaceIds);
             // 인수인계서의 첨부·제외 행은 문서와 파일 행을 따라 함께 지워진다 (V5, ON DELETE CASCADE)
             delete("DELETE FROM handover_document WHERE space_id IN (:ids)", spaceIds);
             // 인계 기록은 고정 문서가 가리키므로 문서 다음에 지운다. 스냅샷도 함께 사라진다 (정책 2.6, 5.6 제3항)
@@ -59,6 +63,8 @@ public class PurgeServiceImpl implements PurgeService {
             delete("DELETE FROM space WHERE id IN (:ids)", spaceIds);
         }
         if (!groupIds.isEmpty()) {
+            // 그룹·초대를 가리키는 알림을 초대·그룹 행보다 먼저 지운다
+            notificationPurge.deleteForGroups(groupIds);
             delete("DELETE FROM invitation WHERE group_id IN (:ids)", groupIds);
             delete("DELETE FROM group_member_history WHERE group_id IN (:ids)", groupIds);
             delete("DELETE FROM group_member WHERE group_id IN (:ids)", groupIds);
@@ -73,6 +79,12 @@ public class PurgeServiceImpl implements PurgeService {
         int operationLogs = operationLogPurge.deleteExpired(clock.instant());
         if (operationLogs > 0) {
             log.info("Purged expired operation logs: {}", operationLogs);
+        }
+
+        // 만든 지 90일이 된 알림 (정책 11.2 제3항)
+        int notifications = notificationPurge.deleteExpired(clock.instant());
+        if (notifications > 0) {
+            log.info("Purged expired notifications: {}", notifications);
         }
         int anonymized = anonymizeWithdrawnUsers();
 

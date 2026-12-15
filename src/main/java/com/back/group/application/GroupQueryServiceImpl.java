@@ -1,5 +1,6 @@
 package com.back.group.application;
 
+import com.back.common.api.CursorToken;
 import com.back.common.api.PageDto;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
@@ -8,6 +9,7 @@ import com.back.group.application.GroupAccessPolicy.Action;
 import com.back.group.query.GroupQueryMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +22,13 @@ public class GroupQueryServiceImpl implements GroupQueryService {
     private final GroupAccessPolicy accessPolicy;
 
     @Override
-    public PageDto.CursorRes<GroupDto.SummaryRes> myGroups(long userId, Long cursor, int size) {
-        List<GroupDto.SummaryRes> fetched = mapper.findMyGroups(userId, cursor, size + 1).stream()
+    public PageDto.TokenCursorRes<GroupDto.SummaryRes> myGroups(long userId, GroupDto.MyGroupSort sort,
+            @Nullable CursorToken after, int size) {
+        List<GroupDto.SummaryRes> fetched = mapper.findMyGroups(userId, sort.name(),
+                        after == null ? null : after.id(), after == null ? null : after.name(), size + 1).stream()
                 .map(row -> new GroupDto.SummaryRes(row.id(), row.name(), row.owner()))
                 .toList();
-        return PageDto.CursorRes.of(fetched, size, GroupDto.SummaryRes::id);
+        return PageDto.TokenCursorRes.of(fetched, size, last -> CursorToken.of(sort, last.id(), last.name(), null));
     }
 
     @Override

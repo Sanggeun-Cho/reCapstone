@@ -45,7 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 final class ArchitectureRules {
 
     /** AGENTS.md "패키지는 기능별로 나눈다" */
-    static final List<String> FEATURES = List.of("auth", "user", "group", "space", "file", "handover", "chat", "operator", "common");
+    static final List<String> FEATURES = List.of("auth", "user", "group", "space", "file", "handover", "chat", "operator", "notification", "common");
 
     private static final List<Class<? extends Annotation>> ASSOCIATIONS =
             List.of(ManyToOne.class, OneToMany.class, OneToOne.class, ManyToMany.class);

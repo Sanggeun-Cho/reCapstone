@@ -21,9 +21,11 @@ public interface HandoverQueryMapper {
 
     /**
      * 내 서명 차례: 인계자 차례의 인계자, 인수자 차례의 인수자, 관리자 차례의 지금 OWNER가 나인 진행 중 인계 (정책 5.3 제6항·제8항).
-     * 인계 id 오름차순, {@code cursor}보다 큰 id부터 {@code limit}건.
+     * {@code sort}는 {@code HandoverDto.SignatureTurnSort} 이름이다. 기한은 시작 + 14일 고정이라 DEADLINE은 인계 id 오름차순
+     * ({@code cursor}보다 큰 id부터), RECENT는 내림차순({@code cursor}보다 작은 id부터)으로 {@code limit}건.
      */
-    List<SignatureTurnRow> findSignatureTurns(@Param("userId") long userId, @Param("cursor") Long cursor,
+    List<SignatureTurnRow> findSignatureTurns(@Param("userId") long userId, @Param("sort") String sort,
+            @Param("cursor") Long cursor,
             @Param("limit") int limit, @Param("now") Instant now);
 
     record SignatureTurnRow(long id, Handover.Status status, long spaceId, String spaceName, long groupId,

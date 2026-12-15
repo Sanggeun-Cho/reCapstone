@@ -30,9 +30,24 @@
                  LEFT JOIN users u ON u.id = s.assignee_id
         WHERE s.group_id = #{groupId}
           AND s.deleted_at IS NULL
-        ORDER BY s.id
+        <choose>
+            <when test="sort == 'RECENT'">
+                ORDER BY s.id DESC
+            </when>
+            <when test="sort == 'NAME'">
+                ORDER BY <include refid="nameKey"/>, s.id
+            </when>
+            <otherwise>
+                ORDER BY s.id
+            </otherwise>
+        </choose>
         LIMIT #{limit} OFFSET #{offset}
     </select>
+
+    <!--
+        이름 순의 키: 영문 대소문자를 무시한 유니코드 코드 순. DB 로캘과 상관없이 같은 순서가 되게 "C"로 고정한다 (DESIGN_REVIEW 6.16)
+    -->
+    <sql id="nameKey">lower(s.name COLLATE "C")</sql>
 
     <!-- 진행 중 = 서명 단계이고 기한 전 (정책 5.5) -->
     <sql id="ongoing">
@@ -79,12 +94,39 @@
         <include refid="mySpaceFrom"/>
                  LEFT JOIN users u ON u.id = s.assignee_id
                  LEFT JOIN handover h ON h.space_id = s.id AND <include refid="ongoing"/>
+        <!-- 커서 조건은 ORDER BY와 같은 키로, 커서 항목 바로 다음부터 -->
         <where>
-            <if test="cursor != null">
-                s.id &lt; #{cursor}
+            <if test="cursorId != null">
+                <choose>
+                    <when test="sort == 'NAME'">
+                        (<include refid="nameKey"/>, s.id) &gt; (lower(CAST(#{cursorName} AS text) COLLATE "C"), #{cursorId})
+                    </when>
+                    <when test="sort == 'DEADLINE' and cursorExp != null">
+                        (h.id IS NULL
+                            OR h.expires_at &gt; #{cursorExp}
+                            OR (h.expires_at = #{cursorExp} AND s.id &lt; #{cursorId}))
+                    </when>
+                    <when test="sort == 'DEADLINE'">
+                        (h.id IS NULL AND s.id &lt; #{cursorId})
+                    </when>
+                    <otherwise>
+                        s.id &lt; #{cursorId}
+                    </otherwise>
+                </choose>
             </if>
         </where>
-        ORDER BY s.id DESC
+        <choose>
+            <when test="sort == 'NAME'">
+                ORDER BY <include refid="nameKey"/>, s.id
+            </when>
+            <!-- 진행 중 인계가 있는 것을 기한 순으로 먼저, 없는 것은 뒤에 최근 만든 순 -->
+            <when test="sort == 'DEADLINE'">
+                ORDER BY (h.id IS NULL), h.expires_at, s.id DESC
+            </when>
+            <otherwise>
+                ORDER BY s.id DESC
+            </otherwise>
+        </choose>
         LIMIT #{limit}
         <if test="offset != null">
             OFFSET #{offset}

@@ -246,18 +246,20 @@ class MySpaceApiTest extends HandoverTestSupport {
     // --- 프로필 ---
 
     @Test
-    @DisplayName("SPC-07: 프로필 목록은 커서로 이어 읽는다(id 내림차순). carol은 인수자인 S를 RECEIVER로 본다")
+    @DisplayName("SPC-07: 프로필 목록은 불투명 문자열 커서로 이어 읽는다(id 내림차순). carol은 인수자인 S를 RECEIVER로 본다")
     void profileCursor() throws Exception {
         assign(alice, s2, bob);
         long s3 = otherSpaceOfBob();
         long handoverId = startByBob();
 
         String first = get(PROFILE + "?size=2", BOB).andExpect(status().isOk())
-                .andExpect(jsonPath("$.nextCursor").value(s2))
                 .andReturn().getResponse().getContentAsString();
         assertThat(ids(first, "$.items[*].id")).containsExactly(s3, s2);
+        // 커서는 불투명 문자열이다. 화면은 해석하지 않고 그대로 넘긴다 (DESIGN_REVIEW 6.16)
+        Object cursor = JsonPath.read(first, "$.nextCursor");
+        assertThat(cursor).isInstanceOf(String.class);
 
-        get(PROFILE + "?size=2&cursor=" + s2, BOB).andExpect(status().isOk())
+        get(PROFILE + "?size=2&cursor=" + cursor, BOB).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains((int) s)))
                 .andExpect(jsonPath("$.items[0].myRole").value("ASSIGNEE"))
                 .andExpect(jsonPath("$.items[0].ongoingHandover.id").value(handoverId))
@@ -288,21 +290,20 @@ class MySpaceApiTest extends HandoverTestSupport {
     }
 
     @Test
-    @DisplayName("SPC-07b: 프로필 size=1은 1개와 nextCursor, size=100은 전부와 nextCursor=null, cursor=0은 빈 목록(400 아님)")
+    @DisplayName("SPC-07b: 프로필 size=1은 1개와 nextCursor, size=100은 전부와 nextCursor=null, 예전 숫자 커서 cursor=0은 400")
     void profileSizeBounds() throws Exception {
         assign(alice, s2, bob);
         long s3 = otherSpaceOfBob();
 
         get(PROFILE + "?size=1", BOB).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains((int) s3)))
-                .andExpect(jsonPath("$.nextCursor").value(s3));
+                .andExpect(jsonPath("$.nextCursor").isString());
         get(PROFILE + "?size=100", BOB).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains((int) s3, (int) s2, (int) s)))
                 .andExpect(jsonPath("$.nextCursor").value(nullValue()));
-        // 커서는 범위를 검사하지 않는다. 내림차순이라 0 이하면 빈 목록 (이슈 #36 오류 코드 절)
-        get(PROFILE + "?cursor=0", BOB).andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(0)))
-                .andExpect(jsonPath("$.nextCursor").value(nullValue()));
+        // 커서는 불투명 문자열이라 예전 숫자 커서는 형식 오류다 (DESIGN_REVIEW 6.16, 이슈 #40)
+        get(PROFILE + "?cursor=0", BOB).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
 
     // --- SQL 실행 수 (NFR-04) ---

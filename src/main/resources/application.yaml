@@ -117,6 +117,23 @@ app:
     expiry: ${HANDOVER_EXPIRY:P14D}
     # 기한이 지난 인계를 "기한 만료"로 정리하는 시각 (Asia/Seoul). "-"이면 끈다
     expiry-cron: ${HANDOVER_EXPIRY_CRON:0 0 * * * *}
+  space:
+    # 기한이 지난 스페이스 삭제 요청을 만료로 바꾸고 양쪽에 알리는 시각 (Asia/Seoul). "-"이면 끈다 (정책 3.4 제4항)
+    deletion-expiry-cron: ${SPACE_DELETION_EXPIRY_CRON:0 0 * * * *}
+  notification:
+    # 알림 보관 기간 (정책 11.2 제3항). 매일 영구 삭제 작업이 지운다
+    retention: P90D
+    # 문구와 메일의 시각 표기
+    zone: Asia/Seoul
+    # 인계 기한보다 이만큼 앞서 만료 임박 알림을 한 번 만든다 (정책 11.1)
+    expiry-reminder-lead: PT24H
+    expiry-reminder-cron: ${NOTIFICATION_EXPIRY_REMINDER_CRON:0 */10 * * * *}
+    # 알림 메일 아웃박스: 실패하면 1분부터 두 배씩 기다려 다시 시도하고, 5번 실패하면 FAILED
+    mail-max-attempts: 5
+    mail-retry-backoff: PT1M
+    mail-poll-interval: PT30S
+    mail-running-timeout: PT10M
+    mail-worker-enabled: true
   # 챗봇 (정책 6.1, 6.5). 정책 수치가 아니라 설정값이다
   chat:
     # 맥락으로 넣는 본인의 최근 대화 수 (정책 6.1 제5항)
