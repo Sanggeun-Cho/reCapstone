@@ -260,7 +260,9 @@ class OperatorStatsQueryTest extends OperatorStatsTestSupport {
     @DisplayName("STAT-11: 주 버킷은 월요일에 시작하고 양 끝은 범위에 맞춰 잘린다")
     void weekBuckets() {
         // 근거: 정책 10.5 제3항 (주는 월요일 시작)
-        // given
+        // given: 범위 끝(12-15)이 오늘 이후가 되지 않도록 지금을 12-15로 옮긴다(오늘 이후 날짜는 고를 수 없다, 정책 10.5 제3항)
+        moveTo(Instant.parse("2026-12-15T03:00:00Z"));
+
         // when
         TrendsRes res = trends(WEEK, "2026-12-02", "2026-12-15");
 
