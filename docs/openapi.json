@@ -724,7 +724,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?U)\\p{javaWhitespace}*[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F])?\\p{javaWhitespace}*",
+            "pattern" : "[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085])?[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*",
             "type" : "string"
           }
         },
@@ -2963,7 +2963,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?U)\\p{javaWhitespace}*[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F])?\\p{javaWhitespace}*",
+            "pattern" : "[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085])?[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*",
             "type" : "string"
           }
         },
