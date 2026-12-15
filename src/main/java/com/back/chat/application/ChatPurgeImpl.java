@@ -1,7 +1,6 @@
 package com.back.chat.application;
 
 import jakarta.persistence.EntityManager;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ChatPurgeImpl implements ChatPurge {
 
     /** 리셋된 대화 기록의 보관 기간 (정책 6.3 제3항, 7.9) */
-    static final Duration RESET_HISTORY_RETENTION = Duration.ofDays(90);
 
     private final EntityManager em;
 

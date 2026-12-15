@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.support.OperatorQueryTestSupport;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +26,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     }
 
     private static String enc(Instant instant) {
-        return URLEncoder.encode(instant.toString(), StandardCharsets.UTF_8);
+        return instant.toString(); // MockMvc가 URL 템플릿을 인코딩하므로 미리 인코딩하지 않는다
     }
 
     private List<Long> logIds(String query) throws Exception {
@@ -92,7 +90,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
                 "?from=" + enc(now) + "&to=" + enc(now.minusSeconds(1)),
                 "?action=NOPE",
                 "?targetType=NOPE",
-                "?from=" + URLEncoder.encode("어제", StandardCharsets.UTF_8))) {
+                "?from=" + "어제")) {
             opGet("/operation-logs" + query).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         }

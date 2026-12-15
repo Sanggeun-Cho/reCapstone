@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.back.group.api.GroupDto;
 import com.back.support.OperatorQueryTestSupport;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +26,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     }
 
     private static String q(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        return value; // MockMvc가 URL 템플릿을 인코딩하므로 미리 인코딩하지 않는다
     }
 
     private static Instant instantAt(String body, String path) {

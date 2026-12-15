@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.support.OperatorQueryTestSupport;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +23,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
             "recoveryCodes", "loginFailures", "notificationMailEnabled", "totpLastStep");
 
     private static String q(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        return value; // MockMvc가 URL 템플릿을 인코딩하므로 미리 인코딩하지 않는다
     }
 
     private long signupPending(String email) throws Exception {
