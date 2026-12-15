@@ -60,7 +60,7 @@ class OperatorQueryAccessApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-70: 로그인하지 않았거나 op1이 로그인 1단계만 마친 세션이면 L1~L12 모두 401")
     void unauthenticated() throws Exception {
-        // 근거: 정책 10.2 제3항, 10.5 제1항
+        // 근거: 정책 10.2 제3항, 10.6 제1항
         // given: 로그인 1단계만 마친 세션
         Cookie partial = sessionCookie(login(OP1, PASSWORD).andExpect(status().isOk()).andReturn());
 
@@ -76,7 +76,7 @@ class OperatorQueryAccessApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-71: 이용자(G의 OWNER alice, bob)는 L1~L12 모두 403 ACCESS_DENIED")
     void usersDenied() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         for (String url : allUrls()) {
             for (String email : List.of(ALICE, BOB)) {
@@ -112,7 +112,7 @@ class OperatorQueryAccessApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-73: 서비스의 12개 메서드를 직접 부르면 OperatorGuard가 이용자·인증 대기 운영자·2단계 인증 없는 운영자를 막는다")
     void guardOnEveryMethod() throws Exception {
-        // 근거: 정책 10.2 제2항·제3항, 10.5 제1항
+        // 근거: 정책 10.2 제2항·제3항, 10.6 제1항
         // given: 인증 대기 운영자
         addOperator(session(OP1), validAddBody()).andExpect(status().isCreated());
         long pendingOperator = jdbcTemplate.queryForObject(
@@ -156,7 +156,7 @@ class OperatorQueryAccessApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-74: 조회는 운영 기록을 남기지 않는다")
     void queriesAreNotLogged() throws Exception {
-        // 근거: 정책 10.4 제1항, 10.5 제1항
+        // 근거: 정책 10.4 제1항, 10.6 제1항
         // given: 조회 전 운영 기록 수
         long before = operationLogCount();
 
@@ -172,7 +172,7 @@ class OperatorQueryAccessApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-74a: 목록 8개의 페이지 경계 — size 0·101, page 0은 400, size 1·100은 200, 범위 밖 page는 빈 content")
     void pagingBoundaries() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         for (String url : listUrls()) {
             for (String bad : List.of("size=0", "size=101", "page=0")) {

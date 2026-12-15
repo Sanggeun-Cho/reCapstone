@@ -32,7 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영 조회 (정책 10.5). 모든 메서드가 {@link OperatorGuard}로 운영자를 먼저 확인하고, 대상이 없으면 404다.
+ * 운영 조회 (정책 10.6). 모든 메서드가 {@link OperatorGuard}로 운영자를 먼저 확인하고, 대상이 없으면 404다.
  * SQL은 {@link OperatorQueryMapper} 한 곳에 두며 목록은 개수 1 + 목록 1, 상세는 머리 1 + 하위 목록마다 1의 고정 개수로 읽는다.
  * 한 요청 안의 쿼리는 같은 {@code now}를 쓴다. 조회는 운영 기록에 남기지 않는다.
  */

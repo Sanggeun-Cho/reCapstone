@@ -9,7 +9,7 @@ import com.back.user.domain.UserRole;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 운영 조회 (정책 10.5). 모든 메서드가 먼저 {@link OperatorGuard}로 운영자를 확인한다. 조회는 운영 기록에 남기지 않는다.
+ * 운영 조회 (정책 10.6). 모든 메서드가 먼저 {@link OperatorGuard}로 운영자를 확인한다. 조회는 운영 기록에 남기지 않는다.
  */
 public interface OperatorQueryService {
 

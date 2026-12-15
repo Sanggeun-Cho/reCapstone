@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 지워진 대화 기록 조회 L11 (TEST_SPEC 10장 운영 조회 OPS-94~97, 정책 10.5, 6.3 제3항).
+ * 운영자의 지워진 대화 기록 조회 L11 (TEST_SPEC 10장 운영 조회 OPS-94~97, 정책 10.6, 6.3 제3항).
  *
  * <p>공통 전제: bob이 S에서 질문 2개(1번 출처 파일 f1, 2번 출처 bob의 작성 중 문서 모듈 m1) → 시각 T에 긴급 재지정으로 carol 담당 →
  * carol이 질문 1개. 대화 기록은 질문 API 대신 저장 형식 그대로 넣는다(모델·검색을 거치지 않고 출처를 정하기 위해).
@@ -69,7 +69,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-94: 지워진 대화 기록만 질문 최근 순으로 보이고 출처는 파일 이름, 문서 제목과 모듈 id로 풀린다")
     void archivedMessages() throws Exception {
-        // 근거: 정책 10.5 제1항, 6.3 제3항
+        // 근거: 정책 10.6 제1항, 6.3 제3항
         // given: 공통 전제(@BeforeEach)의 긴급 재지정
         assertThat(resetMessagesOf(s, bob)).as("전제: 긴급 재지정으로 bob의 기록이 지워졌다").isEqualTo(2);
 
@@ -95,7 +95,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-94a: 파일이 영구 삭제되면 이름이 없고, 문서가 최근 고정 문서가 아니게 되어도 문서 출처는 그대로 풀린다")
     void sourcesOutsideCurrentScope() throws Exception {
-        // 근거: 정책 10.5 제1항, 6.3 제3항
+        // 근거: 정책 10.6 제1항, 6.3 제3항
         // given: 파일 영구 삭제, 문서가 최근 고정 문서가 아니게 됨
         as(carol, () -> fileService.trash(carol, s, f1));
         as(carol, () -> {
@@ -123,7 +123,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-94b: 출처를 읽을 수 없는 과거 기록은 sources가 null이고 다른 행은 그대로다")
     void unreadableSources() throws Exception {
-        // 근거: 정책 10.5 제1항, 6.3 제3항
+        // 근거: 정책 10.6 제1항, 6.3 제3항
         // given: 출처 JSON이 깨진 기록
         setSources(fileMessage, "{\"unexpected\": true}");
 
@@ -137,7 +137,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-95: userId로 거르고 없는 회원은 빈 목록, 숫자가 아니면 400")
     void filterByUser() throws Exception {
-        // 근거: 정책 10.5 제1항, 6.3 제3항
+        // 근거: 정책 10.6 제1항, 6.3 제3항
         // when / then
         assertThat(ids(archives("?userId=" + carol), "$.content[*].id")).isEmpty();
         assertThat(ids(archives("?userId=" + bob), "$.content[*].id")).hasSize(2);
@@ -149,7 +149,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-96: 지워진 때부터 90일이 되기 1초 전까지 보이고 90일이면 정리 작업 전이어도 보이지 않는다")
     void ninetyDays() throws Exception {
-        // 근거: 정책 10.5 제1항, 6.3 제3항
+        // 근거: 정책 10.6 제1항, 6.3 제3항
         // 다시 로그인하면 시계가 30초 가므로 그만큼 앞에서 멈춘다
         // given: 지워진 때로부터 90일 1초 전
         clock.advance(Duration.between(clock.instant(), t.plus(ARCHIVE).minusSeconds(31)));
@@ -166,7 +166,7 @@ class OperatorChatArchiveApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-97: 질문한 사람이 탈퇴해도, 그룹이 보관 중이어도 보인다")
     void withdrawnUserAndArchivedGroup() throws Exception {
-        // 근거: 정책 6.3 제3항, 10.5 제1항
+        // 근거: 정책 6.3 제3항, 10.6 제1항
         // given: 질문한 사람이 탈퇴
         clock.advance(Duration.ofDays(1));
         withdraw(bob);

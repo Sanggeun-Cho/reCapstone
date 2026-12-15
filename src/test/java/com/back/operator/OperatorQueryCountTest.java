@@ -79,7 +79,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L1: 회원 목록")
     void users() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/users?size=100", "$.content",
                 count -> repeat(count, i -> createUser("u" + i + "@example.com", "회원" + i, null)));
@@ -88,7 +88,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L2: 회원 상세 (소속 그룹·맡은 스페이스, 보관 중 섞음)")
     void userDetail() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/users/" + bob, "$.groups", count -> repeat(count, i -> {
             long group = createGroup(alice, "B" + i);
@@ -108,7 +108,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L3: 그룹 목록 (보관 중 섞음)")
     void groups() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/groups?size=100", "$.content", count -> repeat(count, i -> {
             long group = createGroup(i % 2 == 0 ? alice : bob, "그룹" + i);
@@ -121,7 +121,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L4: 그룹 상세 (멤버·스페이스)")
     void groupDetail() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/groups/" + g, "$.members", count -> repeat(count, i -> {
             long member = createUser("m" + i + "@example.com", "멤버" + i, null);
@@ -134,7 +134,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L5: 그룹 멤버 이력")
     void memberHistory() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/groups/" + g + "/member-history?size=100", "$.content",
                 count -> repeat(count, i -> join(g, alice, createUser("h" + i + "@example.com", "이력" + i, null))));
@@ -143,7 +143,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L7: 담당자 변경 이력")
     void assignmentChanges() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/spaces/" + s + "/assignment-changes?size=100", "$.content",
                 count -> repeat(count, i -> forceReassign(s, i % 2 == 0 ? carol : dave)));
@@ -168,7 +168,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L8: 인계 목록 (그룹·스페이스·당사자가 모두 다름)")
     void handovers() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/handovers?state=ALL&size=100", "$.content", count -> repeat(count, i -> {
             long owner = newUser("ho", i);
@@ -181,7 +181,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L9: 스페이스의 인계 기록 (당사자가 모두 다름)")
     void spaceHandovers() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/spaces/" + s2 + "/handovers?size=100", "$.content", count -> repeat(count, i ->
                 insertCompletedHandover(s2, newUser("sa", i), newUser("sr", i), alice)));
@@ -190,7 +190,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L11: 지워진 대화 기록 (메시지마다 다른 사람·다른 파일 출처·다른 문서 출처)")
     void chatArchives() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/spaces/" + s + "/chat-archives?size=100", "$.content", count -> repeat(count, i -> {
             // 인수인계서를 만들어 고정해 두면 메시지마다 다른 문서(제목·모듈)를 가리킬 수 있다
@@ -209,7 +209,7 @@ class OperatorQueryCountTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99a L12: 운영 기록")
     void operationLogs() throws Exception {
-        // 근거: 정책 10.5, NFR-04
+        // 근거: 정책 10.6, NFR-04
         // when / then: 대상 2건일 때와 12건일 때 SQL 수가 같다
         assertConstantQueries("/operation-logs?size=100", "$.content", count -> repeat(count, i ->
                 insertOperationLog(createOperator("lo" + i + "@example.com", "운영자" + i), "USER", alice,

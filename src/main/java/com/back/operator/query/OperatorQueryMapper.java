@@ -16,7 +16,7 @@ import org.apache.ibatis.annotations.Param;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 운영자 조회 화면 SQL (MyBatis, SELECT 전용, 정책 10.5). SQL은 같은 이름의 XML에 있다.
+ * 운영자 조회 화면 SQL (MyBatis, SELECT 전용, 정책 10.6). SQL은 같은 이름의 XML에 있다.
  * 기능 패키지의 조회 매퍼는 삭제되지 않은 대상과 요청자 권한을 전제로 해서 쓰지 않고, 보관 중인 그룹·스페이스까지 읽는 SQL을 따로 둔다.
  * 영구 삭제된 대상은 행이 없으므로 조회되지 않는다. 시각 기준은 호출자가 넘긴 같은 {@code now}를 쓴다.
  */

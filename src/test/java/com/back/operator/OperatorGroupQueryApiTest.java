@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 그룹·스페이스·이력 조회 L3~L7 (TEST_SPEC 10장 운영 조회 OPS-82~89a, 정책 10.5, 2.6).
+ * 운영자의 그룹·스페이스·이력 조회 L3~L7 (TEST_SPEC 10장 운영 조회 OPS-82~89a, 정책 10.6, 2.6).
  */
 class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
 
@@ -41,7 +41,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-82: 그룹 목록은 보관 중 포함이고 상태·이름으로 거르며 잘못된 상태와 101자 검색어는 400")
     void listGroups() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제1항
+        // 근거: 정책 10.6 제1항, 2.6 제1항
         // given: 보관 중인 그룹과 같은 이름이 겹치는 활성 그룹
         long g2 = createGroup(alice, "가나다 보관");
         deleteGroup(alice, g2, "가나다 보관");
@@ -74,7 +74,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-83: 그룹 상세는 OWNER·생성자·멤버 전부·스페이스 전부(따로 삭제 포함)를 보이고, 목록의 스페이스 수는 따로 삭제한 것을 뺀다")
     void groupDetail() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.2
+        // 근거: 정책 10.6 제1항, 2.2
         // given: 따로 삭제한 스페이스, 가입 순서, OWNER 양도
         deleteSpaceAlone(alice, s2);
         long s3 = createSpace(alice, g, "S3");
@@ -117,7 +117,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-84: 보관 중인 그룹은 삭제 시각과 복구 기한(삭제 + 30일)을 보이고 스페이스 수는 보관 전과 같다")
     void archivedGroup() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제1항
+        // 근거: 정책 10.6 제1항, 2.6 제1항
         // given: 보관 중인 그룹
         Instant t = clock.instant();
         archiveG();
@@ -138,7 +138,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-85: 보관 중에 OWNER가 탈퇴하면 ownerWithdrawn이고 OWNER와 멤버 목록에 탈퇴 표시가 붙는다")
     void ownerWithdrawn() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제5항
+        // 근거: 정책 10.6 제1항, 2.6 제5항
         // given: 보관 중인 그룹의 OWNER가 탈퇴
         archiveG();
         withdraw(alice);
@@ -156,7 +156,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-86: 보관 기간이 지났어도 영구 삭제 전이면 보이고, 영구 삭제 뒤에는 404")
     void pastRetentionUntilPurged() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제1항, 10.5 제3항
+        // 근거: 정책 10.6 제1항, 2.6 제1항, 10.6 제3항
         // given: 보관 기간이 지난 그룹
         archiveG();
         clock.advance(RETENTION.plusSeconds(1));
@@ -179,7 +179,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-87: 스페이스 상세와 그룹 상세에 진행 중인 인계가 보인다")
     void ongoingHandover() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 진행 중인 인계
         long h = startByBob();
         Instant d = instantColumn(h, "expires_at");
@@ -206,7 +206,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-87a: 기한이 지난 인계는 정리 작업 전이어도 진행 중으로 보이지 않는다")
     void expiredHandoverIsNotOngoing() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 기한이 지난 인계 (정리 작업 전)
         long h = startByBob();
         clock.advance(Duration.between(clock.instant(), instantColumn(h, "expires_at")));
@@ -220,7 +220,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-87b: 그룹만 보관된 스페이스와 따로 삭제한 스페이스의 삭제 시각·복구 기한 구분")
     void archivedSpaces() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제3항
+        // 근거: 정책 10.6 제1항, 2.6 제3항
         // given: 거부로 취소된 인계, 따로 삭제한 스페이스, 보관 중인 그룹
         long h = startByBob();
         signOk(BOB, h);
@@ -247,7 +247,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-88: 멤버 이력은 기존 형식으로 최근 순 페이지이고 보관 중이어도 보인다")
     void memberHistory() throws Exception {
-        // 근거: 정책 10.5 제1항 (2.3)
+        // 근거: 정책 10.6 제1항 (2.3)
         // given: 가입·제거 이력과 보관 중인 그룹
         tick();
         join(g, alice, mallory);
@@ -276,7 +276,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-89: 담당자 변경 이력은 기존 형식으로 최근 순이고 보관 중이어도 보인다")
     void assignmentChanges() throws Exception {
-        // 근거: 정책 10.5 제1항 (3.2)
+        // 근거: 정책 10.6 제1항 (3.2)
         // given: 긴급 재지정 이력과 보관 중인 그룹
         tick();
         forceReassign(s, carol);
@@ -295,7 +295,7 @@ class OperatorGroupQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-89a: 없는 그룹·스페이스·인계 번호는 404")
     void unknownTargets() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 없는 번호
         long none = 999_999;
         // when / then

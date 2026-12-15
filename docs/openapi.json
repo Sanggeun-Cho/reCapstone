@@ -472,7 +472,7 @@
       "FileFailedRes" : {
         "properties" : {
           "code" : {
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "OPERATOR_TWO_FACTOR_REQUIRED", "OPERATOR_NOT_ALLOWED", "OPERATOR_EMAIL_IN_USE", "NOTIFICATION_NOT_FOUND" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "OPERATOR_TWO_FACTOR_REQUIRED", "OPERATOR_NOT_ALLOWED", "STATS_RANGE_INVALID", "OPERATOR_EMAIL_IN_USE", "NOTIFICATION_NOT_FOUND" ],
             "type" : "string"
           },
           "name" : {
@@ -2135,6 +2135,183 @@
           }
         }
       },
+      "OperatorStatsBucket" : {
+        "properties" : {
+          "chatQuestions" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "end" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "handoversCanceled" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "handoversCompleted" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "handoversExpired" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "handoversStarted" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "signups" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "start" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "withdrawals" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsFiles" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsGroups" : {
+        "properties" : {
+          "active" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "archived" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsHandovers" : {
+        "properties" : {
+          "ongoing" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsKnowledge" : {
+        "properties" : {
+          "failed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "pending" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unsupported" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsOverviewRes" : {
+        "description" : "지금 시점의 현황. 지금 보관 중인 기록 기준",
+        "properties" : {
+          "files" : {
+            "$ref" : "#/components/schemas/OperatorStatsFiles"
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "groups" : {
+            "$ref" : "#/components/schemas/OperatorStatsGroups"
+          },
+          "handovers" : {
+            "$ref" : "#/components/schemas/OperatorStatsHandovers"
+          },
+          "knowledge" : {
+            "$ref" : "#/components/schemas/OperatorStatsKnowledge"
+          },
+          "spaces" : {
+            "$ref" : "#/components/schemas/OperatorStatsSpaces"
+          },
+          "users" : {
+            "$ref" : "#/components/schemas/OperatorStatsUsers"
+          }
+        }
+      },
+      "OperatorStatsSpaces" : {
+        "properties" : {
+          "active" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "archived" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unassigned" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorStatsTrendsRes" : {
+        "description" : "기간별 추이. 지금 보관 중인 기록 기준이며, 빈 버킷도 0으로 모두 준다",
+        "properties" : {
+          "buckets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorStatsBucket"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "unit" : {
+            "enum" : [ "DAY", "WEEK", "MONTH" ],
+            "type" : "string"
+          },
+          "zone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorStatsUsers" : {
+        "properties" : {
+          "active" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operators" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "twoFactorEnabled" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withdrawn" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
       "OperatorUserDetailRes" : {
         "properties" : {
           "assignedSpaces" : {
@@ -2569,7 +2746,7 @@
         "properties" : {
           "code" : {
             "description" : "도메인 오류 코드. 화면은 이 값으로 분기한다",
-            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "OPERATOR_TWO_FACTOR_REQUIRED", "OPERATOR_NOT_ALLOWED", "OPERATOR_EMAIL_IN_USE", "NOTIFICATION_NOT_FOUND" ],
+            "enum" : [ "INVALID_INPUT", "UNAUTHENTICATED", "ACCESS_DENIED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR", "CSRF_INVALID", "EMAIL_DUPLICATED", "EMAIL_PENDING_VERIFICATION", "EMAIL_NOT_VERIFIED", "INVALID_TOKEN", "INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "INVALID_MFA_CODE", "MFA_SESSION_EXPIRED", "REAUTH_FAILED", "CURRENT_PASSWORD_MISMATCH", "TWO_FACTOR_ALREADY_ENABLED", "TWO_FACTOR_NOT_ENABLED", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_CODE_MISMATCH", "WITHDRAWAL_BLOCKED", "NOT_GROUP_MEMBER", "ALREADY_GROUP_MEMBER", "OWNER_MUST_TRANSFER", "MEMBER_HAS_RESPONSIBILITY", "HANDOVER_IN_PROGRESS", "ASSIGNEE_ALREADY_SET", "GROUP_NAME_MISMATCH", "INVITATION_NOT_PENDING", "DELETION_REQUEST_EXISTS", "DELETION_REQUEST_NOT_PENDING", "SELF_APPROVAL_NOT_ALLOWED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "NAME_CONFLICT", "INVALID_ITEM_NAME", "FOLDER_DEPTH_EXCEEDED", "INVALID_MOVE_TARGET", "INLINE_NOT_ALLOWED", "STORAGE_UNAVAILABLE", "TRASH_NOT_EMPTY", "HANDOVER_DOCUMENT_NOT_CREATED", "HANDOVER_DOCUMENT_NOT_FOUND", "HANDOVER_DOCUMENT_ALREADY_EXISTS", "HANDOVER_DOCUMENT_VERSION_CONFLICT", "MODULE_DELETE_UNCONFIRMED", "INVALID_HANDOVER_DOCUMENT", "HANDOVER_DOCUMENT_TOO_LARGE", "ITEM_NOT_FOUND", "ITEM_IN_TRASH", "HANDOVER_NOT_READY", "HANDOVER_NOT_YOUR_TURN", "HANDOVER_ENDED", "HANDOVER_EXPIRED", "CHAT_MODEL_UNAVAILABLE", "CHAT_MODEL_TIMEOUT", "CHAT_RATE_LIMITED", "OPERATOR_TWO_FACTOR_REQUIRED", "OPERATOR_NOT_ALLOWED", "STATS_RANGE_INVALID", "OPERATOR_EMAIL_IN_USE", "NOTIFICATION_NOT_FOUND" ],
             "type" : "string"
           },
           "detail" : {
@@ -8610,7 +8787,7 @@
     },
     "/api/v1/operator/groups" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 이름 일부로 찾는다 · 번호 내림차순 · 정책 10.5",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 이름 일부로 찾는다 · 번호 내림차순 · 정책 10.6",
         "operationId" : "groups",
         "parameters" : [ {
           "in" : "query",
@@ -8768,7 +8945,7 @@
     },
     "/api/v1/operator/groups/{groupId}" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 멤버 전부와 스페이스 전부, 복구 기한 · 정책 10.5, 2.6",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 멤버 전부와 스페이스 전부, 복구 기한 · 정책 10.6, 2.6",
         "operationId" : "group",
         "parameters" : [ {
           "in" : "path",
@@ -8917,7 +9094,7 @@
     },
     "/api/v1/operator/groups/{groupId}/member-history" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.5, 2.3",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.6, 2.3",
         "operationId" : "memberHistory",
         "parameters" : [ {
           "in" : "path",
@@ -9087,7 +9264,7 @@
     },
     "/api/v1/operator/handovers" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · ONGOING: 진행 중인 인계를 기한 이른 순 · ALL: 모든 인계를 최근 순, 보관 중인 대상 포함 · 기한이 지난 인계는 취소(기한 만료)로 보인다 · 정책 10.5, 5.5",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · ONGOING: 진행 중인 인계를 기한 이른 순 · ALL: 모든 인계를 최근 순, 보관 중인 대상 포함 · 기한이 지난 인계는 취소(기한 만료)로 보인다 · 정책 10.6, 5.5",
         "operationId" : "handovers",
         "parameters" : [ {
           "in" : "query",
@@ -9236,7 +9413,7 @@
     },
     "/api/v1/operator/handovers/{handoverId}" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 상세와 같은 형식, 스냅샷 포함 · 정책 10.5, 5.6",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 상세와 같은 형식, 스냅샷 포함 · 정책 10.6, 5.6",
         "operationId" : "handover",
         "parameters" : [ {
           "in" : "path",
@@ -9385,7 +9562,7 @@
     },
     "/api/v1/operator/operation-logs" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 운영자·작업·대상·기간(양 끝 포함)으로 거른다 · 대상 번호는 대상 종류와 함께만 · 보관 기간(1년)이 지난 기록은 빠진다 · 최근 순 · 정책 10.4, 10.5",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 운영자·작업·대상·기간(양 끝 포함)으로 거른다 · 대상 번호는 대상 종류와 함께만 · 보관 기간(1년)이 지난 기록은 빠진다 · 최근 순 · 정책 10.4, 10.6",
         "operationId" : "operationLogs",
         "parameters" : [ {
           "in" : "query",
@@ -9765,7 +9942,7 @@
     },
     "/api/v1/operator/spaces/{spaceId}" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 스페이스 포함 · 담당자와 진행 중인 인계 · 정책 10.5",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 스페이스 포함 · 담당자와 진행 중인 인계 · 정책 10.6",
         "operationId" : "space",
         "parameters" : [ {
           "in" : "path",
@@ -9914,7 +10091,7 @@
     },
     "/api/v1/operator/spaces/{spaceId}/assignment-changes" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.5, 3.2",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.6, 3.2",
         "operationId" : "assignmentChanges_1",
         "parameters" : [ {
           "in" : "path",
@@ -10084,7 +10261,7 @@
     },
     "/api/v1/operator/spaces/{spaceId}/chat-archives" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 담당자가 바뀌어 지워진 대화 기록만, 지워진 때부터 90일 · 질문 최근 순 · 정책 10.5, 6.3 제3항",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 담당자가 바뀌어 지워진 대화 기록만, 지워진 때부터 90일 · 질문 최근 순 · 정책 10.6, 6.3 제3항",
         "operationId" : "chatArchives",
         "parameters" : [ {
           "in" : "path",
@@ -10262,7 +10439,7 @@
     },
     "/api/v1/operator/spaces/{spaceId}/handovers" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 목록과 같은 형식 · 정책 10.5, 5.6",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 목록과 같은 형식 · 정책 10.6, 5.6",
         "operationId" : "spaceHandovers",
         "parameters" : [ {
           "in" : "path",
@@ -10430,9 +10607,283 @@
         "tags" : [ "운영" ]
       }
     },
+    "/api/v1/operator/stats/overview" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 조회라 운영 기록·본인 재확인 없음 · 개수와 합계만 담고 지금 보관 중인 기록 기준 · 정책 10.5",
+        "operationId" : "overview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorStatsOverviewRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "운영 현황",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/stats/trends" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 조회라 운영 기록·본인 재확인 없음 · 한국 날짜 기준 일·주(월요일 시작)·월 버킷, 빈 버킷도 0으로 채움 · 기본값은 오늘까지 30일·일 단위, 기간은 366일까지, 오늘 이후 날짜는 고를 수 없음 · 지금 보관 중인 기록 기준(영구 삭제된 기록은 과거 추이에서도 빠짐) · 정책 10.5",
+        "operationId" : "trends",
+        "parameters" : [ {
+          "description" : "버킷 단위. 기본 DAY",
+          "in" : "query",
+          "name" : "unit",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DAY", "WEEK", "MONTH" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "시작 날짜(한국 날짜, 포함). 기본은 to − 29일",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "종료 날짜(한국 날짜, 포함). 기본은 오늘",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorStatsTrendsRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "STATS_RANGE_INVALID" : {
+                    "summary" : "조회 기간이 올바르지 않습니다. 오늘까지의 날짜 중 시작일이 종료일보다 늦지 않게, 366일 안에서 다시 골라 주세요.",
+                    "value" : {
+                      "code" : "STATS_RANGE_INVALID",
+                      "detail" : "조회 기간이 올바르지 않습니다. 오늘까지의 날짜 중 시작일이 종료일보다 늦지 않게, 366일 안에서 다시 골라 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: STATS_RANGE_INVALID, INVALID_INPUT"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "운영 추이",
+        "tags" : [ "운영" ]
+      }
+    },
     "/api/v1/operator/users" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 이메일·이름 일부로 찾는다(대소문자 무시) · 탈퇴한 계정은 빠진다 · 번호 내림차순 · 정책 10.5, 7.7 제3항",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 이메일·이름 일부로 찾는다(대소문자 무시) · 탈퇴한 계정은 빠진다 · 번호 내림차순 · 정책 10.6, 7.7 제3항",
         "operationId" : "users",
         "parameters" : [ {
           "in" : "query",
@@ -10590,7 +11041,7 @@
     },
     "/api/v1/operator/users/{userId}" : {
       "get" : {
-        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 탈퇴한 계정도 보인다 · 소속 그룹과 맡은 스페이스 · 정책 10.5",
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 탈퇴한 계정도 보인다 · 소속 그룹과 맡은 스페이스 · 정책 10.6",
         "operationId" : "user",
         "parameters" : [ {
           "in" : "path",
@@ -19009,7 +19460,7 @@
     "description" : "담당자의 챗봇 질문, 대화 기록, 자료 반영 상태 (정책 제6장)",
     "name" : "챗봇"
   }, {
-    "description" : "운영자 추가, 운영 조회 (정책 제10장)",
+    "description" : "운영자 추가, 운영 조회, 운영 통계 (정책 제10장)",
     "name" : "운영"
   }, {
     "description" : "알림 목록, 안 읽은 수, 읽음 표시 (정책 제11장). 알림 메일 설정은 회원 API에 있다",

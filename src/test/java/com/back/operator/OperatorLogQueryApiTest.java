@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 운영 기록 조회 L12 (TEST_SPEC 10장 운영 조회 OPS-98~99b, 정책 10.4, 10.5).
+ * 운영자의 운영 기록 조회 L12 (TEST_SPEC 10장 운영 조회 OPS-98~99b, 정책 10.4, 10.6).
  *
  * <p>운영 기록은 SQL로 넣는다. 운영자 추가 API를 두 번 부르면 재확인 코드 때문에 시계가 움직여 기간 조건의 기준 시각을 잡기 어렵다.
  */
@@ -40,7 +40,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-98: 운영자·작업·대상·기간(양 끝 포함)으로 거르고 최근 순이다")
     void filters() throws Exception {
-        // 근거: 정책 10.5 제1항, 10.4
+        // 근거: 정책 10.6 제1항, 10.4
         // given: 운영 기록 3건
         long op2 = createOperator("op2@example.com", "운영자2");
         Instant t3 = clock.instant();
@@ -81,7 +81,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99: 대상 종류 없는 대상 번호, 거꾸로 된 기간, 모르는 작업·대상 종류, 형식이 틀린 시각은 400")
     void invalidFilters() throws Exception {
-        // 근거: 정책 10.5 제1항, 10.4
+        // 근거: 정책 10.6 제1항, 10.4
         // given: 현재 시각
         Instant now = clock.instant();
         // when / then
@@ -99,7 +99,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99c: DB 시각 열이 받을 수 없는 먼 시각은 500이 아니라 400")
     void outOfRangeTimes() throws Exception {
-        // 근거: 정책 10.5 제1항 (입력 검증)
+        // 근거: 정책 10.6 제1항 (입력 검증)
         // when / then
         for (String query : List.of("?from=+300000-01-01T00:00:00Z", "?to=-5000-01-01T00:00:00Z")) {
             opGet("/operation-logs" + query).andExpect(status().isBadRequest())
@@ -110,7 +110,7 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-99b: 기록한 때부터 1년이 지난 기록은 정리 작업 전이어도 보이지 않는다")
     void pastRetentionHidden() throws Exception {
-        // 근거: 정책 10.4 제3항, 10.5 제1항
+        // 근거: 정책 10.4 제3항, 10.6 제1항
         // given: 365일 정각 지난 기록과 1초 모자란 기록
         Instant now = clock.instant();
         insertOperationLog(op1, "USER", carol, now.minus(Duration.ofDays(365)));

@@ -56,7 +56,7 @@ public final class OperatorDto {
         }
     }
 
-    // --- 운영 조회 (정책 10.5) ---
+    // --- 운영 조회 (정책 10.6) ---
 
     /** 그룹 목록의 상태 조건 */
     public enum GroupState {

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 운영자의 인계 조회 L8~L10 (TEST_SPEC 10장 운영 조회 OPS-90~93, 정책 10.5, 5.6).
+ * 운영자의 인계 조회 L8~L10 (TEST_SPEC 10장 운영 조회 OPS-90~93, 정책 10.6, 5.6).
  */
 class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
 
@@ -51,7 +51,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-90: 진행 중인 인계를 서비스 전체에서 기한 이른 순으로 보고 끝난 인계는 빠진다")
     void ongoingAcrossService() throws Exception {
-        // 근거: 정책 10.5 제1항, 5.6
+        // 근거: 정책 10.6 제1항, 5.6
         // given: 서로 다른 그룹의 진행 중인 인계 2건과 완료된 인계
         long s4 = spaceInNewGroup("G2", "S4");
         readyDocument(BOB, s4);
@@ -83,7 +83,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-91: 기한이 지난 인계는 정리 전이어도 진행 중에서 빠지고 전체 목록·상세에서 기한 만료 취소로 보인다")
     void expiredBeforeCleanup() throws Exception {
-        // 근거: 정책 10.5 제1항, 5.6
+        // 근거: 정책 10.6 제1항, 5.6
         // given: 기한이 지난 인계 (정리 작업 전)
         long h1 = startByBob();
         Instant d1 = instantColumn(h1, "expires_at");
@@ -106,7 +106,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-91a: 모르는 state 값은 400")
     void invalidState() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         for (String state : List.of("COMPLETED", "ongoing")) {
             opGet("/handovers?state=" + state).andExpect(status().isBadRequest())
@@ -117,7 +117,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-91b: 보관 중인 그룹의 인계는 전체 목록에 archived로 보이고 진행 중 목록에는 없다")
     void archivedGroupHandover() throws Exception {
-        // 근거: 정책 10.5 제1항, 5.6
+        // 근거: 정책 10.6 제1항, 5.6
         // given: 거부로 취소된 인계가 있는 그룹을 보관
         long s5 = spaceInNewGroup("G3", "S5");
         readyDocument(BOB, s5);
@@ -136,7 +136,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-91c: 스페이스만 따로 삭제해도 그 스페이스의 인계는 archived로 보인다")
     void archivedSpaceHandover() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 거부로 취소된 인계가 있는 스페이스를 따로 삭제
         long s6 = createSpace(alice, g, "S6");
         assign(alice, s6, bob);
@@ -156,7 +156,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-92: 스페이스의 인계 기록과 인계 상세는 이용자 화면과 같은 형식이고 스냅샷을 포함한다")
     void sameFormatAsUserApi() throws Exception {
-        // 근거: 정책 10.5 제1항, 5.6
+        // 근거: 정책 10.6 제1항, 5.6
         // given: 서명 후 거부된 인계
         long h = startByBob();
         signOk(BOB, h);
@@ -177,7 +177,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-92a: 그룹이 보관 중이어도 스페이스의 인계 기록과 인계 상세를 볼 수 있다")
     void archivedHandoverRecords() throws Exception {
-        // 근거: 정책 10.5 제1항, 5.6
+        // 근거: 정책 10.6 제1항, 5.6
         // given: 거부된 인계가 있는 그룹을 보관
         long h = startByBob();
         signOk(BOB, h);
@@ -193,7 +193,7 @@ class OperatorHandoverQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-93: 영구 삭제된 그룹의 인계 기록은 404")
     void purgedHandover() throws Exception {
-        // 근거: 정책 10.5 제1항, 10.5 제3항 (2.6)
+        // 근거: 정책 10.6 제1항, 10.6 제3항 (2.6)
         // given: 보관 기간이 지나 영구 삭제된 그룹
         long h = startByBob();
         signOk(BOB, h);

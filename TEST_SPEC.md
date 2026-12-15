@@ -995,6 +995,40 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 |---|---|---|---|---|
 | OPS-99a | I | 목록마다 대상 2건 / 12건(그룹·사람·상태를 섞음. L2는 소속 그룹·담당 스페이스 2 → 12, L4는 멤버·스페이스 2 → 12, L11은 메시지마다 다른 파일·문서 출처) | L1~L5, L7~L9, L11, L12의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 2건일 때와 12건일 때 같음 (NFR-04) |
 
+### 운영 통계
+> 기준: [`정책.md`](./정책.md) 10.6. 지금 = `2026-12-11T03:00:00Z`(한국 12-11 12:00, `MutableClock`). 숫자는 테스트가 만든 행만 있는 깨끗한 DB 기준이며, 픽스처 계정이 미리 있으면 실행 전 값과의 차이로 단정한다.
+
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| STAT-01 | A | – | anon / bob 세션 / 2단계 인증을 켜고 2단계 로그인까지 마친 bob 세션 / `op0` 세션 / op1이 비밀번호만 통과한 세션(2단계 전) / op1 확인 세션이 `GET /operator/stats/overview`와 `/trends` 호출 | 401 / 403 `ACCESS_DENIED` / 403 `ACCESS_DENIED` / 403 `OPERATOR_TWO_FACTOR_REQUIRED` / 401 / 200. 두 엔드포인트 같음 |
+| STAT-02 | I | bob의 id, `op0`의 id, 비밀번호 설정 전(`PENDING`) 운영자의 id | 각 id로 `OperatorStatsQueryService.overview(…)`와 `trends(…)` 직접 호출(보안 필터를 거치지 않음) | bob·`PENDING` 운영자: 403 `ACCESS_DENIED`, `op0`: 403 `OPERATOR_TWO_FACTOR_REQUIRED`. 두 메서드 모두 (`OperatorGuard`) |
+| STAT-03 | I | 활성 이용자 3(그중 2단계 인증 켬 1), 탈퇴한 이용자 1, 인증 대기(기한 안) 1, 기한 지나 치운 인증 대기 1(`status=PENDING`, `deleted_at` 있음), 활성 운영자 2(`op1`, `op0`), 비밀번호 설정 전 운영자 1, 다시 추가로 치운 운영자 1 | overview | `users = {active: 3, withdrawn: 1, twoFactorEnabled: 1, operators: 2}`. 운영자는 `active`·`twoFactorEnabled`에 들지 않음 |
+| STAT-04 | I | 그룹 G1(활성)에 스페이스 S1(담당자 있음)·S2(담당자 없음)·S3(삭제됨). 그룹 G2(삭제됨, 30일 안)에 스페이스 S4(행은 `deleted_at` 없음) | overview | `groups = {active: 1, archived: 1}`, `spaces = {active: 2, archived: 2, unassigned: 1}`. G2 아래 S4는 활성으로 세지 않음 |
+| STAT-05 | I | STAT-04 뒤 영구 삭제 작업으로 G2가 지워짐 | overview | `groups.archived = 0`, `spaces.archived = 1`(S3만) |
+| STAT-06 | I | 살아 있는 스페이스들에 인계: 서명 단계이고 `expires_at = now + 1초` 1건, 서명 단계이고 `expires_at = now`(정리 전) 1건, `COMPLETED` 1건, `CANCELED` 1건. 삭제된(보관 중) 스페이스에 `expires_at = now + 1일`인 서명 단계 1건 | overview | `handovers.ongoing = 1` (`now < expires_at`이고 살아 있는 스페이스만) |
+| STAT-07 | I | 파일 3개(10, 20, 30바이트), 그중 하나는 휴지통 폴더 안, 하나는 보관 중 스페이스 안. 폴더 2개 | overview | `files = {count: 3, totalBytes: 60}`. 폴더는 세지 않음 |
+| STAT-07a | I | 사용자·그룹·파일·잡이 하나도 없는 DB(픽스처 운영자 제외) | overview | 모든 숫자 필드가 `0`이고 `null`이 없음(`totalBytes` 포함) |
+| STAT-08 | I | 살아 있는 스페이스의 `embedding_job`: `PENDING` 1, `RUNNING` 1, `DONE` 2, `FAILED` 1(문서 잡), `UNSUPPORTED` 2(그중 1은 휴지통 파일). 삭제된(보관 중) 스페이스의 `FAILED` 1 | overview | `knowledge = {pending: 2, failed: 1, unsupported: 2}`. 보관 중 스페이스의 잡은 빠지고, 문서 잡과 휴지통 파일 잡은 들어감 |
+| STAT-09 | A | 이용자·그룹·스페이스·파일·인계·챗봇 대화가 모두 있는 상태(고유한 이메일·이름·그룹명·스페이스명·파일명·질문 문구 사용) | op1 확인 세션으로 overview / trends(그 데이터가 든 기간) | 응답의 문자열 값은 `generatedAt`, `unit`, `from`, `to`, `zone`, 버킷 `start`·`end`뿐. 응답 본문 어디에도 픽스처의 이메일·이름·그룹명·스페이스명·파일명·질문 문구가 없음. 두 호출 각각 전후로 `operation_log` 행 수 변화 0 |
+| STAT-10 | I | 이용자 A의 `email_verified_at = 2026-12-01T14:59:59Z`(한국 12-01 23:59:59), B는 `2026-12-01T15:00:00Z`(한국 12-02 00:00) | trends `DAY`, 12-01~12-02 | 버킷 2개. 12-01 `signups 1`, 12-02 `signups 1` |
+| STAT-10a | I | 이용자 4명의 `email_verified_at`이 `2026-12-01T14:59:59Z`, `12-01T15:00:00Z`, `12-02T14:59:59Z`, `12-02T15:00:00Z` | `from = to = 2026-12-02`, `DAY` | 버킷 1개, `signups` 2(범위 앞날 마지막 순간과 뒷날 첫 순간은 제외) |
+| STAT-11 | I | – | trends `WEEK`, 2026-12-02(수)~2026-12-15(화) | 버킷 3개: `[12-02, 12-06]`, `[12-07, 12-13]`, `[12-14, 12-15]` |
+| STAT-11a | I | 한국 12-02·12-04·12-07·12-10 낮, 12-07 00:00:00(한국) 정각에 가입한 이용자 | trends `WEEK`, 2026-12-02~2026-12-10 | 버킷 2개: `[12-02, 12-06]` signups 2, `[12-07, 12-10]` signups 3(월요일 0시 경계 포함) |
+| STAT-12 | I | – | trends `MONTH`, 2026-09-15~2026-11-10 | 버킷 3개: `[2026-09-15, 2026-09-30]`, `[2026-10-01, 2026-10-31]`, `[2026-11-01, 2026-11-10]` |
+| STAT-12a | I | 지금 = 2027-01-05T03:00:00Z | trends `WEEK`, 2026-12-25(금)~2027-01-05(화) | 버킷 3개: `[2026-12-25, 2026-12-27]`, `[2026-12-28, 2027-01-03]`, `[2027-01-04, 2027-01-05]` (연도 경계를 넘는 주가 하나) |
+| STAT-12b | I | 한국 11-25·11-30 낮, 11-30 23:59:59, 12-01·12-05 낮에 가입(인증 완료)한 이용자 | trends `MONTH`, 2026-11-20~2026-12-05 | 버킷 2개: `[11-20, 11-30]` signups 3, `[12-01, 12-05]` signups 2 |
+| STAT-13 | I | 범위 안에 데이터 없음 | trends `DAY`, 7일 | 버킷 7개, 모든 값 0 |
+| STAT-14 | I | 인계(서명 단계 건은 스페이스마다 하나): 12-03 시작·12-05 완료 1건 / 12-03 시작·12-04 거부 1건 / 12-03 시작·12-04 긴급 재지정 취소 1건 / 정리된 기한 만료(`EXPIRED`, `ended_at = expires_at = 12-06`) 1건 / 정리 전 서명 단계 `expires_at = 12-07` 1건 / 정리 전 서명 단계 `expires_at = now`(한국 12-11 12:00:00) 1건 / 서명 단계 `expires_at = now + 1초` 1건 / 서명 단계 `expires_at = 12-20`(12-06 시작) 1건 | trends `DAY`, 12-01~12-11 | 12-03 `handoversStarted 3`, 12-06 `handoversStarted 1`. 12-05 `handoversCompleted 1`. 12-04 `handoversCanceled 2`. `handoversExpired`: 12-06 `1`, 12-07 `1`, 12-11 `1`(`expires_at = now`는 만료, `now + 1초`는 아님). 그 밖의 날 종료 시리즈 0. 나머지 만료 건의 시작일(11-22, 11-23, 11-27, 11-27)은 범위 밖 |
+| STAT-15 | I | 같은 날 질문 3건, 그중 2건은 리셋됨(`deleted_at` 있음) | trends `DAY` | `chatQuestions 3` |
+| STAT-16 | I | 12-05 탈퇴한 이용자 1(12-02 인증 완료), 12-05 기한 지나 치운 인증 대기 1, 12-05 다시 추가로 치운 운영자 1, 12-05 비밀번호를 정해 활성이 된 운영자 1(`email_verified_at` 있음) | trends `DAY`, 12-01~12-10 | 12-05 `withdrawals 1`, 12-02 `signups 1`(뒤에 탈퇴했어도 가입은 셈), `signups`에 운영자 없음 |
+| STAT-17 | A | 지금 = 2026-12-11T03:00:00Z | `from > to` / 367일 / 366일(2025-12-11~2026-12-11) / `to=2026-12-12`(내일) / `from`만 `2026-12-12` / `unit=YEAR` / `unit=day` / `from=2026-13-01` / `to=2026-02-29`(평년) | 400 `STATS_RANGE_INVALID` / 400 `STATS_RANGE_INVALID` / 200(버킷 366개) / 400 `STATS_RANGE_INVALID` / 400 `STATS_RANGE_INVALID` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` / 400 `INVALID_INPUT` |
+| STAT-17a | A | – | `to=-999999999-01-01` / `from=-5000-01-01&to=-5000-01-01` / `from=-5000-01-01`만 | 모두 400 `STATS_RANGE_INVALID`(서버 오류 아님) |
+| STAT-18 | A | 지금 = 2026-12-11T03:00:00Z | 파라미터 없이 / `?unit=&from=&to=`(빈 값) / `from=2026-12-01`만 / `to=2026-12-05`만 | `unit=DAY`, `from=2026-11-12`, `to=2026-12-11`, 버킷 30개 / 같음 / `2026-12-01~2026-12-11` / `2026-11-06~2026-12-05` |
+| STAT-19 | A | 지금 = 2026-12-10T15:30:00Z(한국 12-11 00:30) | 파라미터 없이 trends | `to=2026-12-11`(UTC 날짜가 아니라 한국 날짜) |
+| STAT-20 | A | – | `from = to` | 200, 버킷 1개(`DAY`·`WEEK`·`MONTH` 모두) |
+| STAT-20a | A | 지금 = 한국 2026-12-11 | `from = to =` 오늘 | 200, 버킷 1개(오늘은 고를 수 있는 마지막 날) |
+| STAT-23 | I | 범위 안에 데이터가 조금 있음 | trends `DAY`를 7일 / 366일로 조회할 때 실행된 SQL 수(`QueryCounter`) | 같음(버킷 수와 무관, NFR-04). overview도 데이터 건수를 바꿔 두 번 재면 같음 |
+
 ## 11. 알림 (NTF)
 
 > 기준: [`정책.md`](./정책.md) 제11장, 1.2, 7.9. 결정 배경은 `DESIGN_REVIEW.md` 6.17. 운영자 계정이 필요한 케이스(NTF-01a ③, NTF-27, NTF-61 ③)는 S8-a(#25, PR #38) 머지 뒤에 쓴다.

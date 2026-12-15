@@ -54,12 +54,12 @@ public class OperatorController {
         return operatorService.add(user.userId(), req);
     }
 
-    // --- 운영 조회 (정책 10.5). 조회는 운영 기록에 남기지 않는다 ---
+    // --- 운영 조회 (정책 10.6). 조회는 운영 기록에 남기지 않는다 ---
 
     private static final String QUERY = "호출: 운영자(2단계 인증 확인을 마친 세션) · ";
 
     @Operation(summary = "회원 목록", description = QUERY + "이메일·이름 일부로 찾는다(대소문자 무시) · 탈퇴한 계정은 빠진다 · "
-            + "번호 내림차순 · 정책 10.5, 7.7 제3항")
+            + "번호 내림차순 · 정책 10.6, 7.7 제3항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/users")
     public PageDto.PageRes<OperatorDto.UserRow> users(@AuthenticationPrincipal AuthUser user,
@@ -70,14 +70,14 @@ public class OperatorController {
         return queryService.users(user.userId(), q, role, page, size);
     }
 
-    @Operation(summary = "회원 상세", description = QUERY + "탈퇴한 계정도 보인다 · 소속 그룹과 맡은 스페이스 · 정책 10.5")
+    @Operation(summary = "회원 상세", description = QUERY + "탈퇴한 계정도 보인다 · 소속 그룹과 맡은 스페이스 · 정책 10.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/users/{userId}")
     public OperatorDto.UserDetailRes user(@AuthenticationPrincipal AuthUser user, @PathVariable long userId) {
         return queryService.user(user.userId(), userId);
     }
 
-    @Operation(summary = "그룹 목록", description = QUERY + "보관 중인 그룹 포함 · 이름 일부로 찾는다 · 번호 내림차순 · 정책 10.5")
+    @Operation(summary = "그룹 목록", description = QUERY + "보관 중인 그룹 포함 · 이름 일부로 찾는다 · 번호 내림차순 · 정책 10.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/groups")
     public PageDto.PageRes<OperatorDto.GroupRow> groups(@AuthenticationPrincipal AuthUser user,
@@ -88,14 +88,14 @@ public class OperatorController {
         return queryService.groups(user.userId(), q, state, page, size);
     }
 
-    @Operation(summary = "그룹 상세", description = QUERY + "보관 중인 그룹 포함 · 멤버 전부와 스페이스 전부, 복구 기한 · 정책 10.5, 2.6")
+    @Operation(summary = "그룹 상세", description = QUERY + "보관 중인 그룹 포함 · 멤버 전부와 스페이스 전부, 복구 기한 · 정책 10.6, 2.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/groups/{groupId}")
     public OperatorDto.GroupDetailRes group(@AuthenticationPrincipal AuthUser user, @PathVariable long groupId) {
         return queryService.group(user.userId(), groupId);
     }
 
-    @Operation(summary = "그룹 멤버 이력", description = QUERY + "최근 순 · 정책 10.5, 2.3")
+    @Operation(summary = "그룹 멤버 이력", description = QUERY + "최근 순 · 정책 10.6, 2.3")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/groups/{groupId}/member-history")
     public PageDto.PageRes<GroupDto.HistoryRes> memberHistory(@AuthenticationPrincipal AuthUser user,
@@ -105,14 +105,14 @@ public class OperatorController {
         return queryService.memberHistory(user.userId(), groupId, page, size);
     }
 
-    @Operation(summary = "스페이스 상세", description = QUERY + "보관 중인 스페이스 포함 · 담당자와 진행 중인 인계 · 정책 10.5")
+    @Operation(summary = "스페이스 상세", description = QUERY + "보관 중인 스페이스 포함 · 담당자와 진행 중인 인계 · 정책 10.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/spaces/{spaceId}")
     public OperatorDto.SpaceDetailRes space(@AuthenticationPrincipal AuthUser user, @PathVariable long spaceId) {
         return queryService.space(user.userId(), spaceId);
     }
 
-    @Operation(summary = "담당자 변경 이력", description = QUERY + "최근 순 · 정책 10.5, 3.2")
+    @Operation(summary = "담당자 변경 이력", description = QUERY + "최근 순 · 정책 10.6, 3.2")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/spaces/{spaceId}/assignment-changes")
     public PageDto.PageRes<SpaceDto.AssignmentChangeRes> assignmentChanges(@AuthenticationPrincipal AuthUser user,
@@ -123,7 +123,7 @@ public class OperatorController {
     }
 
     @Operation(summary = "인계 목록", description = QUERY + "ONGOING: 진행 중인 인계를 기한 이른 순 · ALL: 모든 인계를 최근 순, "
-            + "보관 중인 대상 포함 · 기한이 지난 인계는 취소(기한 만료)로 보인다 · 정책 10.5, 5.5")
+            + "보관 중인 대상 포함 · 기한이 지난 인계는 취소(기한 만료)로 보인다 · 정책 10.6, 5.5")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/handovers")
     public PageDto.PageRes<OperatorDto.HandoverRow> handovers(@AuthenticationPrincipal AuthUser user,
@@ -133,7 +133,7 @@ public class OperatorController {
         return queryService.handovers(user.userId(), state, page, size);
     }
 
-    @Operation(summary = "스페이스의 인계 기록", description = QUERY + "인계 기록 목록과 같은 형식 · 정책 10.5, 5.6")
+    @Operation(summary = "스페이스의 인계 기록", description = QUERY + "인계 기록 목록과 같은 형식 · 정책 10.6, 5.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/spaces/{spaceId}/handovers")
     public PageDto.PageRes<HandoverDto.SummaryRes> spaceHandovers(@AuthenticationPrincipal AuthUser user,
@@ -143,7 +143,7 @@ public class OperatorController {
         return queryService.spaceHandovers(user.userId(), spaceId, page, size);
     }
 
-    @Operation(summary = "인계 기록 상세", description = QUERY + "인계 기록 상세와 같은 형식, 스냅샷 포함 · 정책 10.5, 5.6")
+    @Operation(summary = "인계 기록 상세", description = QUERY + "인계 기록 상세와 같은 형식, 스냅샷 포함 · 정책 10.6, 5.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/handovers/{handoverId}")
     public HandoverDto.DetailRes handover(@AuthenticationPrincipal AuthUser user, @PathVariable long handoverId) {
@@ -151,7 +151,7 @@ public class OperatorController {
     }
 
     @Operation(summary = "지워진 대화 기록", description = QUERY + "담당자가 바뀌어 지워진 대화 기록만, 지워진 때부터 90일 · "
-            + "질문 최근 순 · 정책 10.5, 6.3 제3항")
+            + "질문 최근 순 · 정책 10.6, 6.3 제3항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/spaces/{spaceId}/chat-archives")
     public PageDto.PageRes<OperatorDto.ChatArchiveRes> chatArchives(@AuthenticationPrincipal AuthUser user,
@@ -163,7 +163,7 @@ public class OperatorController {
     }
 
     @Operation(summary = "운영 기록", description = QUERY + "운영자·작업·대상·기간(양 끝 포함)으로 거른다 · 대상 번호는 대상 종류와 함께만 · "
-            + "보관 기간(1년)이 지난 기록은 빠진다 · 최근 순 · 정책 10.4, 10.5")
+            + "보관 기간(1년)이 지난 기록은 빠진다 · 최근 순 · 정책 10.4, 10.6")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED})
     @GetMapping("/operation-logs")
     public PageDto.PageRes<OperatorDto.OperationLogRes> operationLogs(@AuthenticationPrincipal AuthUser user,

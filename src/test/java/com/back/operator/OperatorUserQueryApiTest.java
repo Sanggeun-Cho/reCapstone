@@ -12,7 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 회원 조회 L1·L2 (TEST_SPEC 10장 운영 조회 OPS-75~81, 정책 10.5, 7.7 제3항).
+ * 운영자의 회원 조회 L1·L2 (TEST_SPEC 10장 운영 조회 OPS-75~81, 정책 10.6, 7.7 제3항).
  */
 class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
 
@@ -39,7 +39,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-75: 회원 목록은 번호 내림차순 페이지이고 인증 대기 계정을 포함하며 비밀값을 내보내지 않는다")
     void listUsers() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 인증 대기 계정 추가
         long p = signupPending(PENDING_EMAIL);
         List<Long> all = List.of(alice, bob, carol, dave, mallory, op1, op0, p).stream()
@@ -69,7 +69,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-76: 검색어는 이메일·이름 부분 일치, 대소문자 무시이고 공백뿐이면 조건 없음, 100자까지 받는다")
     void search() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         assertThat(userIds("?q=BOB")).containsExactly(bob);
         assertThat(userIds("?q=" + q("ob@"))).containsExactly(bob);
@@ -81,7 +81,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-76a: 검색어에 NUL 문자가 있으면 500이 아니라 400")
     void nulInSearch() throws Exception {
-        // 근거: 정책 10.5 제1항 (입력 검증)
+        // 근거: 정책 10.6 제1항 (입력 검증)
         // when / then
         opGet("/users?q=a\u0000b").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
@@ -92,7 +92,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-77: 검색어의 %, _, \\ 는 와일드카드가 아니라 글자 그대로 찾는다")
     void wildcardsAreLiteral() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 와일드카드 문자가 든 이름의 계정
         long x = createUser("x@example.com", "50%_할인\\", null);
         long z = createUser("z@example.com", "50%X할인", null); // % 는 있고 _ 와 역슬래시는 없다
@@ -108,7 +108,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-78: role로 거르고, 모르는 role과 101자 검색어는 400")
     void roleFilterAndValidation() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         assertThat(userIds("?role=OPERATOR")).containsExactlyInAnyOrder(op1, op0);
 
@@ -121,7 +121,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-79: 탈퇴한 계정은 목록에 없고 상세는 탈퇴 시각과 빈 소속으로 보인다")
     void withdrawnUser() throws Exception {
-        // 근거: 정책 10.5 제1항, 7.7 제3항
+        // 근거: 정책 10.6 제1항, 7.7 제3항
         // given: 탈퇴한 계정
         withdraw(mallory);
 
@@ -136,7 +136,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-79a: 보관 중인 그룹의 OWNER가 탈퇴하면 상세에 그 그룹과 맡았던 스페이스가 DB에 남은 그대로 보인다")
     void withdrawnOwnerOfArchivedGroup() throws Exception {
-        // 근거: 정책 10.5 제1항, 2.6 제4항
+        // 근거: 정책 10.6 제1항, 2.6 제4항
         // given: 보관 중인 그룹의 OWNER가 탈퇴
         long s3 = createSpace(alice, g, "S3");
         assign(alice, s3, alice);
@@ -156,7 +156,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-79b: 다시 가입하거나 다시 추가해 치워진 인증 대기 계정의 상세는 404 (탈퇴가 아니다)")
     void discardedPendingAccountsAreNotFound() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 다시 가입·다시 추가해 치워진 인증 대기 계정
         long oldSignup = signupPending(PENDING_EMAIL);
         clock.advance(Duration.ofHours(24).plusMinutes(1));
@@ -181,7 +181,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-79c: 기한이 지났지만 아직 치워지지 않은 인증 대기 계정은 목록과 상세에 PENDING으로 보인다")
     void expiredButNotDiscardedPending() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 기한이 지났지만 치워지지 않은 인증 대기 계정
         long p = signupPending(PENDING_EMAIL);
         clock.advance(Duration.ofHours(24).plusMinutes(1));
@@ -199,7 +199,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-80: 회원 상세는 소속 그룹(보관 중 포함)과 맡은 스페이스(따로 삭제 포함)를 보이고 비밀값을 내보내지 않는다")
     void userDetail() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // given: 보관 중인 그룹, 따로 삭제한 스페이스를 가진 회원
         long g2 = createGroup(bob, "G2");
         deleteGroup(bob, g2, "G2");
@@ -242,7 +242,7 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     @Test
     @DisplayName("OPS-81: 없는 회원 번호는 404")
     void unknownUser() throws Exception {
-        // 근거: 정책 10.5 제1항
+        // 근거: 정책 10.6 제1항
         // when / then
         opGet("/users/999999").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
