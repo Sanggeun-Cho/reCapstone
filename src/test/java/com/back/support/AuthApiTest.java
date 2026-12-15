@@ -178,18 +178,33 @@ public abstract class AuthApiTest extends ApiTest {
     protected record TwoFactor(byte[] secret, List<String> recoveryCodes) {
     }
 
+    /** 운영자가 2단계 인증을 켠 결과. 운영자는 켤 때 세션 ID가 바뀌므로(정책 10.2 제3항) 새 세션 쿠키를 함께 돌려준다. */
+    protected record RenewedTwoFactor(TwoFactor twoFactor, Cookie session) {
+    }
+
     /** 로그인한 세션으로 2단계 인증을 등록하고 켠다. */
     protected TwoFactor enableTwoFactor(Cookie session) throws Exception {
+        return enableTwoFactorRenewingSession(session).twoFactor();
+    }
+
+    /** 운영자 세션으로 2단계 인증을 등록하고 켠 뒤, 응답에서 새로 받은 세션 쿠키를 돌려준다. */
+    protected RenewedTwoFactor enableTwoFactorAsOperator(Cookie session) throws Exception {
+        RenewedTwoFactor renewed = enableTwoFactorRenewingSession(session);
+        assertThat(renewed.session()).as("세션 재발급 쿠키").isNotNull();
+        return renewed;
+    }
+
+    private RenewedTwoFactor enableTwoFactorRenewingSession(Cookie session) throws Exception {
         String setup = mockMvc.perform(post("/api/v1/users/me/2fa/setup").with(csrf()).cookie(session))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         byte[] secret = base32Decode(JsonPath.read(setup, "$.secret"));
 
-        String enabled = mockMvc.perform(post("/api/v1/users/me/2fa/enable").with(csrf()).cookie(session)
+        MvcResult enabled = mockMvc.perform(post("/api/v1/users/me/2fa/enable").with(csrf()).cookie(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("code", currentCode(secret))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        List<String> codes = JsonPath.read(enabled, "$.recoveryCodes");
-        return new TwoFactor(secret, codes);
+                .andExpect(status().isOk()).andReturn();
+        List<String> codes = JsonPath.read(enabled.getResponse().getContentAsString(), "$.recoveryCodes");
+        return new RenewedTwoFactor(new TwoFactor(secret, codes), enabled.getResponse().getCookie(SESSION_COOKIE));
     }
 
     protected String currentCode(byte[] secret) {

@@ -24,7 +24,7 @@ class OperatorActionMigrationTest extends OperatorActionTestSupport {
 
     private void cancelRow(long handoverId, String reason, String rejectionReason) {
         jdbcTemplate.update("""
-                UPDATE handover SET status = 'CANCELED', ended_at = ?, cancel_reason = ?, rejection_reason = ?
+                UPDATE handover SET status = 'CANCELED', ongoing_receiver_id = NULL, ended_at = ?, cancel_reason = ?, rejection_reason = ?
                 WHERE id = ?""", Timestamp.from(clock.instant()), reason, rejectionReason, handoverId);
     }
 

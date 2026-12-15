@@ -121,8 +121,8 @@ class OperatorTwoFactorResetApiTest extends OperatorActionTestSupport {
         Cookie op2New = sessionCookie(relogin.andReturn());
         addOperatorAs(op2New, op2Secret).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OPERATOR_TWO_FACTOR_REQUIRED"));
-        TwoFactor again = enableTwoFactor(op2New);
-        addOperatorAs(op2New, again.secret()).andExpect(status().isCreated());
+        RenewedTwoFactor again = enableTwoFactorAsOperator(op2New);
+        addOperatorAs(again.session(), again.twoFactor().secret()).andExpect(status().isCreated());
     }
 
     @Test

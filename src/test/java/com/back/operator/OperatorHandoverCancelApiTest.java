@@ -62,7 +62,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
         assertThat(JsonPath.<Object>read(detail, "$.cancellation.by")).isNull();
         assertThat(JsonPath.<Object>read(detail, "$.cancellation.rejectionReason")).isNull();
         assertThat(JsonPath.<Object>read(detail, "$.cancellation.at")).isNotNull();
-        List<Map<String, Object>> rows = JsonPath.read(list, "$.items[?(@.id == " + h + ")]");
+        List<Map<String, Object>> rows = JsonPath.read(list, "$.content[?(@.id == " + h + ")]");
         assertThat(rows).hasSize(1);
         assertThat(rows.getFirst().get("status")).isEqualTo("CANCELED");
         assertThat(rows.getFirst().get("cancelReason")).isEqualTo("OPERATOR_CANCELLED");
