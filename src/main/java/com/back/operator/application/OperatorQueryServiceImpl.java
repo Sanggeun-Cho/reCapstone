@@ -41,6 +41,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OperatorQueryServiceImpl implements OperatorQueryService {
 
+    private static final Instant MIN_TIME = Instant.parse("0001-01-01T00:00:00Z");
+    private static final Instant MAX_TIME = Instant.parse("9999-12-31T23:59:59Z");
+
     private final OperatorGuard guard;
     private final OperatorQueryMapper mapper;
     private final OperatorProperties operatorProperties;
@@ -263,7 +266,8 @@ public class OperatorQueryServiceImpl implements OperatorQueryService {
             OperatorDto.LogFilter filter, int page, int size) {
         guard.check(operatorId);
         if ((filter.targetId() != null && filter.targetType() == null)
-                || (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to()))) {
+                || (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to()))
+                || outOfRange(filter.from()) || outOfRange(filter.to())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         // 보관 기간이 지난 행은 정리 작업 전이어도 보이지 않는다 (정책 10.4)
@@ -280,6 +284,11 @@ public class OperatorQueryServiceImpl implements OperatorQueryService {
 
     // --- 공통 ---
 
+    /** DB 시각 열이 받을 수 없는 범위(연도 1~9999 밖)는 쿼리 전에 입력 오류로 막는다 */
+    private static boolean outOfRange(@Nullable Instant time) {
+        return time != null && (time.isBefore(MIN_TIME) || time.isAfter(MAX_TIME));
+    }
+
     private static long offset(int page, int size) {
         return (long) (page - 1) * size;
     }
@@ -288,6 +297,10 @@ public class OperatorQueryServiceImpl implements OperatorQueryService {
     private static @Nullable String likePattern(@Nullable String q) {
         if (q == null || q.isBlank()) {
             return null;
+        }
+        if (q.indexOf('\0') >= 0) {
+            // NUL은 PostgreSQL 문자열에 넣을 수 없다. 500이 아니라 입력 오류로 돌려준다
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         String escaped = q.strip().toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

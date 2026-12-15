@@ -97,6 +97,17 @@ class OperatorLogQueryApiTest extends OperatorQueryTestSupport {
     }
 
     @Test
+    @DisplayName("OPS-99c: DB 시각 열이 받을 수 없는 먼 시각은 500이 아니라 400")
+    void outOfRangeTimes() throws Exception {
+        // 근거: 정책 10.5 제1항 (입력 검증)
+        // when / then
+        for (String query : List.of("?from=+300000-01-01T00:00:00Z", "?to=-5000-01-01T00:00:00Z")) {
+            opGet("/operation-logs" + query).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+    }
+
+    @Test
     @DisplayName("OPS-99b: 기록한 때부터 1년이 지난 기록은 정리 작업 전이어도 보이지 않는다")
     void pastRetentionHidden() throws Exception {
         // 근거: 정책 10.4 제3항, 10.5 제1항

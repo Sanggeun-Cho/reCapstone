@@ -79,6 +79,17 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
     }
 
     @Test
+    @DisplayName("OPS-76a: 검색어에 NUL 문자가 있으면 500이 아니라 400")
+    void nulInSearch() throws Exception {
+        // 근거: 정책 10.5 제1항 (입력 검증)
+        // when / then
+        opGet("/users?q=a\u0000b").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        opGet("/groups?q=a\u0000b").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
     @DisplayName("OPS-77: 검색어의 %, _, \\ 는 와일드카드가 아니라 글자 그대로 찾는다")
     void wildcardsAreLiteral() throws Exception {
         // 근거: 정책 10.5 제1항
