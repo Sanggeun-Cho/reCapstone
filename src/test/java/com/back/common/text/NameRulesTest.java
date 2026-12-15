@@ -37,7 +37,7 @@ class NameRulesTest {
 
     @ParameterizedTest
     @MethodSource("notTrimmedCharacters")
-    @DisplayName("GRP-02h: NEL(U+0085)·U+200B는 JS trim()이 지우지 않으므로 지우지 않는다")
+    @DisplayName("GRP-02h: NEL(U+0085)·U+200B·U+001C~U+001F는 JS trim()이 지우지 않으므로 지우지 않는다")
     void keepsCharactersTheJsTrimKeeps(int codePoint) {
         // 근거: 정책 2.1 제1항, DESIGN_REVIEW 6.20
         // given
@@ -52,6 +52,7 @@ class NameRulesTest {
     }
 
     static Stream<Integer> notTrimmedCharacters() {
-        return Stream.of(0x0085, 0x200B);
+        // U+001C~U+001F: Java strip()은 지우지만 JS trim()은 지우지 않는다
+        return Stream.of(0x0085, 0x200B, 0x001C, 0x001D, 0x001E, 0x001F);
     }
 }

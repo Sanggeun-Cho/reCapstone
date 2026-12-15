@@ -135,7 +135,7 @@ class GroupApiTest extends GroupTestSupport {
     }
 
     @Test
-    @DisplayName("GRP-02g: 앞이나 뒤에 NEL(U+0085)이 붙은 이름은 400, 가운데 NEL은 기존처럼 허용")
+    @DisplayName("GRP-02g: 앞이나 뒤에 NEL(U+0085)·앞에 U+001F가 붙은 이름은 400, 가운데 NEL은 기존처럼 허용")
     void nelIsNotStripped() throws Exception {
         // 근거: 정책 2.1 제1항, DESIGN_REVIEW 6.20 (NEL은 JS trim()이 지우지 않으므로 지우지 않는다)
         // given: 그룹 g, OWNER alice
@@ -146,6 +146,10 @@ class GroupApiTest extends GroupTestSupport {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         }
+        // 앞에 U+001F가 붙으면 400: Java strip()은 지우지만 JS trim()은 지우지 않으므로 남은 제어 문자다
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\u001f팀A\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         // 가운데 NEL은 201, 그대로 저장
         post("/api/v1/groups", CAROL, body("\"name\":\"팀\\u0085A\""))
                 .andExpect(status().isCreated())
