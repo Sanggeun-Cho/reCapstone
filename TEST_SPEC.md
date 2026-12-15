@@ -938,6 +938,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 |---|---|---|---|---|
 | OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, createdAt}`. p는 `status: PENDING`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
 | OPS-76 | A | 위 | L1 `q=BOB` / `q=ob@` / `q=밥`(bob 이름이 "김밥") / `q=   ` / `q`=100자 | 대소문자 무시로 bob 1건 / bob 1건 / bob 1건 / 전체 (공백만은 없음과 같음) / 200 |
+| OPS-76a | A | 위 | L1·L3 `q`에 NUL 문자 | 400 `INVALID_INPUT` (DB가 NUL을 못 받아도 500이 아니다) |
 | OPS-77 | A | 이름이 `50%_할인\`인 계정 x, 이름 `500할인`인 y | L1 `q=50%_` / `q=\` | x만 / x만 (와일드카드·이스케이프 문자가 글자 그대로) |
 | OPS-78 | A | 위 | L1 `role=OPERATOR` / `role=ADMIN` / `q` 101자 | op1·op0만 / 400 `INVALID_INPUT` ×2 |
 | OPS-79 | A | mallory 탈퇴 | L1 `q=mallory` / L2 mallory | 0건 / 200 `withdrawnAt` 있음, `groups: []`, `assignedSpaces: []` (그룹에 속한 적 없음) |
@@ -969,6 +970,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-91 | A | 위 + 시각이 D1 지남(정리 작업 전) | L8 기본 / `state=ALL` / L10 H1 | H1 없음 / H1이 `status: CANCELED`, `cancelReason: EXPIRED`, `endedAt = D1` / 상세도 같은 판정 |
 | OPS-91a | A | 위 | L8 `state=COMPLETED` / `state=ongoing` | 400 `INVALID_INPUT` ×2 |
 | OPS-91b | A | S5(G3)의 거부로 취소된 인계 H4 → G3 보관 | L8 `state=ALL` / 기본 | H4가 `archived: true`로 보임 / H4 없음 |
+| OPS-91c | A | S6(G, 담당 bob)의 거부로 취소된 인계 H5 → S6만 따로 삭제 | L8 `state=ALL` / 기본 | H5가 `archived: true`로 보임 / H5 없음 (그룹은 그대로여도 스페이스가 삭제되면 보관 중) |
 | OPS-92 | A | S에서 인계 시작(인수인계서 모듈 2개, 첨부 1) → bob 서명 → carol 거부 | L9 S / L10 그 인계 | 기존 `SummaryRes`·`DetailRes`와 필드가 같고, 스냅샷 모듈 2개·첨부 이름·위치·크기 포함. 운영자는 인계 당사자가 아니어도 200 |
 | OPS-92a | A | OPS-92 뒤 G 보관 | L9 S / L10 그 인계 | 200 둘 다(보관 중 대상도 보임, OWNER id를 보관 그룹에서 읽음) |
 | OPS-93 | A | OPS-92 뒤 G 보관 → 30일 → 영구 삭제 작업 | L10 그 인계 / L9 S | 404 `NOT_FOUND` ×2 |
@@ -988,6 +990,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 |---|---|---|---|---|
 | OPS-98 | A | op2 생성. op1이 운영자 추가 2번(시각 T1, T2), 테스트 지원 코드로 op2의 `OPERATOR_ADDED`/`GROUP`/G 기록 1행(T3, V8 CHECK가 허용하는 값) | L12 기본 / `operatorId=op1` / `targetType=GROUP&targetId=G` / `targetType=GROUP` / `action=OPERATOR_ADDED` / `from=T2&to=T3` / `from=T2` / `to=T2` / `from=T2&to=T2` / `operatorId=없는 id` | 3건 최근 순 / 2건 / 1건 / 1건 / 3건 / 2건(양 끝 포함) / 2건 / 2건 / 1건 / 0건. 행마다 `operator {id, name, withdrawn}`, `action`, `targetType`, `targetId`, `reason`, `occurredAt` |
 | OPS-99 | A | 위 | `targetId=G`만 / `from=T3&to=T1` / `action=NOPE` / `targetType=NOPE` / `from=어제` | 400 `INVALID_INPUT` ×5 |
+| OPS-99c | A | 위 | L12 `from=+300000-01-01T00:00:00Z` / `to=-5000-01-01T00:00:00Z` | 400 `INVALID_INPUT` ×2 (DB 시각 범위 밖이라도 500이 아니다) |
 | OPS-99b | A | 지원 코드로 `occurred_at`이 지금 − 365일 정각인 행 A, − 365일 + 1초인 행 B(정리 작업 전) | L12 기본 | B만 보임 (1년이 지난 기록은 정리 전이라도 안 보임, OPS-63과 같은 경계) |
 
 #### 쿼리 수
