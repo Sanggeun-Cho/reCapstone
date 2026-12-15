@@ -25,13 +25,14 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * 운영자 테스트 베이스 (TEST_SPEC 10장). 그룹 픽스처(alice, bob, G, S …)에 운영자 두 명을 더한다.
+ * 운영 조회가 인계·대화 기록을 함께 보므로 인계·챗봇 도우미가 있는 {@link ChatTestSupport}를 잇는다.
  * <ul>
  *   <li>{@code op1}: 운영자, 2단계 인증 켜짐. 비밀키는 {@link #op1Secret}, 복구 코드는 {@link #op1RecoveryCodes}</li>
  *   <li>{@code op0}: 운영자, 2단계 인증 꺼짐</li>
  * </ul>
  * 운영자는 첫 운영자 생성 경로를 거치지 않고 DB에 직접 만든다(역할 열과 2단계 인증 열을 SQL로 채운다).
  */
-public abstract class OperatorTestSupport extends GroupTestSupport {
+public abstract class OperatorTestSupport extends ChatTestSupport {
 
     protected static final String OP1 = "op1@example.com";
     protected static final String OP0 = "op0@example.com";
@@ -112,6 +113,15 @@ public abstract class OperatorTestSupport extends GroupTestSupport {
         return super.session(email);
     }
 
+    /**
+     * op1이 다시 로그인한다. 세션의 절대 만료가 테스트 시계를 따르므로 시계를 크게 넘긴 뒤에 쓴다.
+     * 로그인 코드 때문에 시계가 한 구간(30초) 더 간다.
+     */
+    protected void reloginOp1() throws Exception {
+        op1Cached = null;
+        session(OP1);
+    }
+
     /** op0(2단계 인증 꺼짐)이 비밀번호로만 로그인한 세션 */
     protected Cookie op0Session() throws Exception {
         return sessionCookie(login(OP0, PASSWORD).andExpect(status().isOk()).andReturn());
@@ -186,9 +196,14 @@ public abstract class OperatorTestSupport extends GroupTestSupport {
 
     /** 운영 기록을 SQL로 직접 넣는다. */
     protected void insertOperationLog(long operatorId, String targetType, long targetId, Instant at) {
+        insertOperationLog(operatorId, "OPERATOR_ADDED", targetType, targetId, at);
+    }
+
+    /** 작업 종류를 지정해 운영 기록을 SQL로 직접 넣는다. */
+    protected void insertOperationLog(long operatorId, String action, String targetType, long targetId, Instant at) {
         jdbcTemplate.update("""
                 INSERT INTO operation_log (operator_id, action, target_type, target_id, reason, occurred_at)
-                VALUES (?, 'OPERATOR_ADDED', ?, ?, '테스트', ?)""", operatorId, targetType, targetId, Timestamp.from(at));
+                VALUES (?, ?, ?, ?, '테스트', ?)""", operatorId, action, targetType, targetId, Timestamp.from(at));
     }
 
     /**

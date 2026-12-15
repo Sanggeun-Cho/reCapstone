@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.back.operator.query.OperatorQueryMapper">
+
+    <!-- 서명 단계 (기한 전이면 진행 중, 지났으면 읽을 때 기한 만료 취소로 본다, 6.12) -->
+    <sql id="signingStatus">h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN')</sql>
+
+    <!-- 회원 -->
+    <sql id="userFilter">
+        u.deleted_at IS NULL
+        <if test="pattern != null">
+            AND (lower(u.email) LIKE #{pattern} ESCAPE '\' OR lower(u.name) LIKE #{pattern} ESCAPE '\')
+        </if>
+        <if test="role != null">
+            AND u.role = #{role}
+        </if>
+    </sql>
+
+    <select id="countUsers" resultType="long">
+        SELECT count(*) FROM users u WHERE <include refid="userFilter"/>
+    </select>
+
+    <select id="findUsers" resultType="com.back.operator.api.OperatorDto$UserRow">
+        SELECT u.id, u.email, u.name, u.role, u.status,
+               u.totp_enabled_at IS NOT NULL AS two_factor_enabled,
+               u.created_at
+        FROM users u
+        WHERE <include refid="userFilter"/>
+        ORDER BY u.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findUser" resultType="com.back.operator.query.OperatorQueryMapper$UserDetailRow">
+        SELECT u.id, u.email, u.name, u.work_phone, u.role, u.status,
+               u.totp_enabled_at IS NOT NULL AS two_factor_enabled,
+               u.created_at,
+               u.deleted_at AS withdrawn_at
+        FROM users u
+        WHERE u.id = #{userId}
+          AND NOT (u.status = 'PENDING' AND u.deleted_at IS NOT NULL)
+    </select>
+
+    <select id="findUserGroups" resultType="com.back.operator.api.OperatorDto$UserGroupRef">
+        SELECT g.id, g.name, g.owner_id = m.user_id AS owner, g.deleted_at IS NOT NULL AS archived
+        FROM group_member m
+                 JOIN groups g ON g.id = m.group_id
+        WHERE m.user_id = #{userId}
+        ORDER BY g.id
+    </select>
+
+    <select id="findAssignedSpaces" resultType="com.back.operator.api.OperatorDto$AssignedSpaceRef">
+        SELECT s.id, s.name, s.group_id,
+               (s.deleted_at IS NOT NULL OR g.deleted_at IS NOT NULL) AS archived
+        FROM space s
+                 JOIN groups g ON g.id = s.group_id
+        WHERE s.assignee_id = #{userId}
+        ORDER BY s.id
+    </select>
+
+    <!-- 그룹 -->
+    <sql id="groupFilter">
+        TRUE
+        <if test="pattern != null">
+            AND lower(g.name) LIKE #{pattern} ESCAPE '\'
+        </if>
+        <if test="state.name() == 'ACTIVE'">
+            AND g.deleted_at IS NULL
+        </if>
+        <if test="state.name() == 'ARCHIVED'">
+            AND g.deleted_at IS NOT NULL
+        </if>
+    </sql>
+
+    <select id="countGroups" resultType="long">
+        SELECT count(*) FROM groups g WHERE <include refid="groupFilter"/>
+    </select>
+
+    <select id="findGroups" resultType="com.back.operator.query.OperatorQueryMapper$GroupListRow">
+        SELECT g.id, g.name,
+               g.owner_id,
+               o.name AS owner_name,
+               o.deleted_at IS NOT NULL AS owner_withdrawn,
+               (SELECT count(*) FROM group_member m WHERE m.group_id = g.id) AS member_count,
+               (SELECT count(*) FROM space s WHERE s.group_id = g.id AND s.deleted_at IS NULL) AS space_count,
+               g.created_at,
+               g.deleted_at
+        FROM groups g
+                 JOIN users o ON o.id = g.owner_id
+        WHERE <include refid="groupFilter"/>
+        ORDER BY g.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findGroup" resultType="com.back.operator.query.OperatorQueryMapper$GroupHeadRow">
+        SELECT g.id, g.name,
+               g.owner_id,
+               o.name AS owner_name,
+               o.deleted_at IS NOT NULL AS owner_withdrawn,
+               c.id AS creator_id,
+               c.name AS creator_name,
+               coalesce(c.deleted_at IS NOT NULL, FALSE) AS creator_withdrawn,
+               g.created_at,
+               g.deleted_at
+        FROM groups g
+                 JOIN users o ON o.id = g.owner_id
+                 LEFT JOIN users c ON c.id = g.created_by
+        WHERE g.id = #{groupId}
+    </select>
+
+    <select id="findGroupMembers" resultType="com.back.operator.api.OperatorDto$MemberRow">
+        SELECT m.user_id, u.name, u.email, u.work_phone,
+               g.owner_id = m.user_id AS owner,
+               u.deleted_at IS NOT NULL AS withdrawn,
+               m.joined_at
+        FROM group_member m
+                 JOIN groups g ON g.id = m.group_id
+                 JOIN users u ON u.id = m.user_id
+        WHERE m.group_id = #{groupId}
+        ORDER BY m.joined_at, m.user_id
+    </select>
+
+    <!-- 스페이스에는 진행 중 인계가 하나뿐이다(uk_handover_ongoing). 기한이 지난 것은 진행 중이 아니다 -->
+    <select id="findGroupSpaces" resultType="com.back.operator.query.OperatorQueryMapper$GroupSpaceRow">
+        SELECT s.id, s.name,
+               a.id AS assignee_id,
+               a.name AS assignee_name,
+               coalesce(a.deleted_at IS NOT NULL, FALSE) AS assignee_withdrawn,
+               s.deleted_at,
+               h.id AS handover_id,
+               h.status AS handover_status,
+               h.expires_at AS handover_expires_at
+        FROM space s
+                 LEFT JOIN users a ON a.id = s.assignee_id
+                 LEFT JOIN handover h ON h.space_id = s.id AND <include refid="signingStatus"/>
+            AND h.expires_at &gt; #{now} AND h.deleted_at IS NULL
+        WHERE s.group_id = #{groupId}
+        ORDER BY s.id
+    </select>
+
+    <select id="existsGroup" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM groups WHERE id = #{groupId})
+    </select>
+
+    <select id="countMemberHistory" resultType="long">
+        SELECT count(*) FROM group_member_history h WHERE h.group_id = #{groupId}
+    </select>
+
+    <select id="findMemberHistory" resultType="com.back.operator.query.OperatorQueryMapper$HistoryRow">
+        SELECT h.user_id,
+               u.name AS user_name, u.deleted_at IS NOT NULL AS user_withdrawn,
+               h.type,
+               h.actor_id,
+               a.name AS actor_name, a.deleted_at IS NOT NULL AS actor_withdrawn,
+               h.occurred_at
+        FROM group_member_history h
+                 JOIN users u ON u.id = h.user_id
+                 JOIN users a ON a.id = h.actor_id
+        WHERE h.group_id = #{groupId}
+        ORDER BY h.occurred_at DESC, h.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 스페이스 -->
+    <select id="findSpace" resultType="com.back.operator.query.OperatorQueryMapper$SpaceHeadRow">
+        SELECT s.id, s.name,
+               g.id AS group_id,
+               g.name AS group_name,
+               g.deleted_at AS group_deleted_at,
+               a.id AS assignee_id,
+               a.name AS assignee_name,
+               coalesce(a.deleted_at IS NOT NULL, FALSE) AS assignee_withdrawn,
+               s.created_at,
+               s.deleted_at,
+               h.id AS handover_id,
+               h.status AS handover_status,
+               h.expires_at AS handover_expires_at
+        FROM space s
+                 JOIN groups g ON g.id = s.group_id
+                 LEFT JOIN users a ON a.id = s.assignee_id
+                 LEFT JOIN handover h ON h.space_id = s.id AND <include refid="signingStatus"/>
+            AND h.expires_at &gt; #{now} AND h.deleted_at IS NULL
+        WHERE s.id = #{spaceId}
+    </select>
+
+    <select id="existsSpace" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM space WHERE id = #{spaceId})
+    </select>
+
+    <select id="countAssignmentChanges" resultType="long">
+        SELECT count(*) FROM assignment_change c WHERE c.space_id = #{spaceId}
+    </select>
+
+    <select id="findAssignmentChanges" resultType="com.back.operator.query.OperatorQueryMapper$AssignmentChangeRow">
+        SELECT c.id,
+               c.type,
+               c.from_user_id,
+               f.name AS from_user_name, coalesce(f.deleted_at IS NOT NULL, FALSE) AS from_user_withdrawn,
+               c.to_user_id,
+               t.name AS to_user_name, coalesce(t.deleted_at IS NOT NULL, FALSE) AS to_user_withdrawn,
+               c.actor_id,
+               a.name AS actor_name, a.deleted_at IS NOT NULL AS actor_withdrawn,
+               c.reason,
+               c.occurred_at
+        FROM assignment_change c
+                 LEFT JOIN users f ON f.id = c.from_user_id
+                 LEFT JOIN users t ON t.id = c.to_user_id
+                 JOIN users a ON a.id = c.actor_id
+        WHERE c.space_id = #{spaceId}
+        ORDER BY c.occurred_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 인계: 진행 중 목록은 기한 전 서명 단계이고 그룹·스페이스가 삭제되지 않은 것만 -->
+    <sql id="handoverFilter">
+        h.deleted_at IS NULL
+        <if test="state.name() == 'ONGOING'">
+            AND <include refid="signingStatus"/> AND h.expires_at &gt; #{now}
+            AND s.deleted_at IS NULL AND g.deleted_at IS NULL
+        </if>
+    </sql>
+
+    <select id="countHandovers" resultType="long">
+        SELECT count(*)
+        FROM handover h
+                 JOIN space s ON s.id = h.space_id
+                 JOIN groups g ON g.id = h.group_id
+        WHERE <include refid="handoverFilter"/>
+    </select>
+
+    <select id="findHandovers" resultType="com.back.operator.query.OperatorQueryMapper$HandoverListRow">
+        SELECT h.id,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN 'CANCELED' ELSE h.status END AS status,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN 'EXPIRED' ELSE h.cancel_reason END AS cancel_reason,
+               g.id AS group_id, g.name AS group_name,
+               s.id AS space_id, s.name AS space_name,
+               (s.deleted_at IS NOT NULL OR g.deleted_at IS NOT NULL) AS archived,
+               h.assignor_id, a.name AS assignor_name, a.deleted_at IS NOT NULL AS assignor_withdrawn,
+               h.receiver_id, r.name AS receiver_name, r.deleted_at IS NOT NULL AS receiver_withdrawn,
+               h.started_at,
+               h.expires_at,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN h.expires_at ELSE h.ended_at END AS ended_at
+        FROM handover h
+                 JOIN space s ON s.id = h.space_id
+                 JOIN groups g ON g.id = h.group_id
+                 JOIN users a ON a.id = h.assignor_id
+                 JOIN users r ON r.id = h.receiver_id
+        WHERE <include refid="handoverFilter"/>
+        <choose>
+            <when test="state.name() == 'ONGOING'">
+                ORDER BY h.expires_at, h.id
+            </when>
+            <otherwise>
+                ORDER BY h.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countSpaceHandovers" resultType="long">
+        SELECT count(*) FROM handover h WHERE h.space_id = #{spaceId} AND h.deleted_at IS NULL
+    </select>
+
+    <select id="findSpaceHandovers" resultType="com.back.operator.query.OperatorQueryMapper$SpaceHandoverRow">
+        SELECT h.id,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN 'CANCELED' ELSE h.status END AS status,
+               h.assignor_id, a.name AS assignor_name, a.deleted_at IS NOT NULL AS assignor_withdrawn,
+               h.receiver_id, r.name AS receiver_name, r.deleted_at IS NOT NULL AS receiver_withdrawn,
+               h.started_at,
+               h.expires_at,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN h.expires_at ELSE h.ended_at END AS ended_at,
+               CASE WHEN <include refid="signingStatus"/> AND h.expires_at &lt;= #{now}
+                    THEN 'EXPIRED' ELSE h.cancel_reason END AS cancel_reason
+        FROM handover h
+                 JOIN users a ON a.id = h.assignor_id
+                 JOIN users r ON r.id = h.receiver_id
+        WHERE h.space_id = #{spaceId}
+          AND h.deleted_at IS NULL
+        ORDER BY h.started_at DESC, h.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findOwnerIdOfGroup" resultType="long">
+        SELECT owner_id FROM groups WHERE id = #{groupId}
+    </select>
+
+    <!-- 지워진 대화 기록: 리셋 시각이 기준(지금 − 90일)보다 뒤인 것만 -->
+    <sql id="archiveFilter">
+        c.space_id = #{spaceId}
+        AND c.deleted_at IS NOT NULL AND c.deleted_at &gt; #{cutoff}
+        <if test="userId != null">
+            AND c.user_id = #{userId}
+        </if>
+    </sql>
+
+    <select id="countChatArchives" resultType="long">
+        SELECT count(*) FROM chat_message c WHERE <include refid="archiveFilter"/>
+    </select>
+
+    <select id="findChatArchives" resultType="com.back.operator.query.OperatorQueryMapper$ChatArchiveRow">
+        SELECT c.id,
+               c.user_id, u.name AS user_name, u.deleted_at IS NOT NULL AS user_withdrawn,
+               c.question, c.answer,
+               c.sources::text AS sources,
+               c.created_at AS asked_at,
+               c.deleted_at AS reset_at
+        FROM chat_message c
+                 JOIN users u ON u.id = c.user_id
+        WHERE <include refid="archiveFilter"/>
+        ORDER BY c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findItemNames" resultType="com.back.operator.query.OperatorQueryMapper$NameRow">
+        SELECT i.id, i.name
+        FROM drive_item i
+        WHERE i.space_id = #{spaceId}
+          AND i.deleted_at IS NULL
+          AND i.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findDocumentTitles" resultType="com.back.operator.query.OperatorQueryMapper$NameRow">
+        SELECT d.id, d.title AS name
+        FROM handover_document d
+        WHERE d.space_id = #{spaceId}
+          AND d.deleted_at IS NULL
+          AND d.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- 운영 기록 -->
+    <sql id="logFilter">
+        l.occurred_at &gt; #{cutoff}
+        <if test="filter.operatorId() != null">
+            AND l.operator_id = #{filter.operatorId}
+        </if>
+        <if test="filter.action() != null">
+            AND l.action = #{filter.action}
+        </if>
+        <if test="filter.targetType() != null">
+            AND l.target_type = #{filter.targetType}
+        </if>
+        <if test="filter.targetId() != null">
+            AND l.target_id = #{filter.targetId}
+        </if>
+        <if test="filter.from() != null">
+            AND l.occurred_at &gt;= #{filter.from}
+        </if>
+        <if test="filter.to() != null">
+            AND l.occurred_at &lt;= #{filter.to}
+        </if>
+    </sql>
+
+    <select id="countOperationLogs" resultType="long">
+        SELECT count(*) FROM operation_log l WHERE <include refid="logFilter"/>
+    </select>
+
+    <select id="findOperationLogs" resultType="com.back.operator.query.OperatorQueryMapper$OperationLogRow">
+        SELECT l.id,
+               l.operator_id, o.name AS operator_name, o.deleted_at IS NOT NULL AS operator_withdrawn,
+               l.action, l.target_type, l.target_id, l.reason, l.occurred_at
+        FROM operation_log l
+                 JOIN users o ON o.id = l.operator_id
+        WHERE <include refid="logFilter"/>
+        ORDER BY l.occurred_at DESC, l.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
