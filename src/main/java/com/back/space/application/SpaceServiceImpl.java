@@ -3,6 +3,7 @@ package com.back.space.application;
 import com.back.chat.application.ChatHistoryResetter;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.text.NameRules;
 import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
 import com.back.group.domain.Group;
@@ -52,7 +53,7 @@ public class SpaceServiceImpl implements SpaceService {
     public SpaceDto.Res create(long userId, long groupId, SpaceDto.NameReq req) {
         // 그룹 삭제와 엇갈려 삭제된 그룹에 스페이스가 생기지 않도록 그룹 행을 잠근다
         groupAccessPolicy.checkAndLock(userId, groupId, GroupAccessPolicy.Action.MANAGE);
-        Space space = spaceRepository.save(new Space(groupId, req.name().strip()));
+        Space space = spaceRepository.save(new Space(groupId, NameRules.trim(req.name())));
         return toRes(space);
     }
 
@@ -70,7 +71,7 @@ public class SpaceServiceImpl implements SpaceService {
     public SpaceDto.Res rename(long userId, long spaceId, SpaceDto.NameReq req) {
         Space space = accessPolicy.checkAndLock(userId, spaceId, Action.MANAGE).space();
         requireNoHandover(spaceId);
-        space.rename(req.name().strip());
+        space.rename(NameRules.trim(req.name()));
         return toRes(space);
     }
 

@@ -3,6 +3,7 @@ package com.back.group.application;
 import com.back.auth.application.ReauthService;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.text.NameRules;
 import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy.Action;
 import com.back.group.domain.Group;
@@ -39,7 +40,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     @Transactional
     public GroupDto.Res create(long userId, GroupDto.NameReq req) {
-        Group group = groupRepository.save(new Group(req.name().strip(), userId));
+        Group group = groupRepository.save(new Group(NameRules.trim(req.name()), userId));
         membership.join(group.getId(), userId, userId, clock.instant());
         return GroupDto.Res.from(group);
     }
@@ -48,7 +49,7 @@ public class GroupServiceImpl implements GroupService {
     @Transactional
     public GroupDto.Res rename(long userId, long groupId, GroupDto.NameReq req) {
         Group group = accessPolicy.checkAndLock(userId, groupId, Action.MANAGE);
-        group.rename(req.name().strip());
+        group.rename(NameRules.trim(req.name()));
         return GroupDto.Res.from(group);
     }
 
@@ -59,7 +60,7 @@ public class GroupServiceImpl implements GroupService {
         if (handoverStatus.anyInProgressInGroup(groupId)) {
             throw new BusinessException(ErrorCode.HANDOVER_IN_PROGRESS);
         }
-        if (!group.getName().equals(req.confirmName().strip())) {
+        if (!group.getName().equals(NameRules.trim(req.confirmName()))) {
             throw new BusinessException(ErrorCode.GROUP_NAME_MISMATCH);
         }
         reauthService.verify(userId, req.reauth());
