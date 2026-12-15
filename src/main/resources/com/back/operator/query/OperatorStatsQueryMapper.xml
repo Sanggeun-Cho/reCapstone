@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.back.operator.query.OperatorStatsQueryMapper">
+
+    <select id="countUsers" resultType="com.back.operator.query.OperatorStatsQueryMapper$UserCounts">
+        SELECT COUNT(*) FILTER (WHERE role = 'USER' AND status = 'ACTIVE' AND deleted_at IS NULL)         AS active,
+               COUNT(*) FILTER (WHERE role = 'USER' AND status = 'ACTIVE' AND deleted_at IS NOT NULL)     AS withdrawn,
+               COUNT(*) FILTER (WHERE role = 'USER' AND status = 'ACTIVE' AND deleted_at IS NULL
+                                  AND totp_enabled_at IS NOT NULL)                                        AS twoFactorEnabled,
+               COUNT(*) FILTER (WHERE role = 'OPERATOR' AND status = 'ACTIVE' AND deleted_at IS NULL)     AS operators
+        FROM users
+    </select>
+
+    <select id="countGroups" resultType="com.back.operator.query.OperatorStatsQueryMapper$GroupCounts">
+        SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL)     AS active,
+               COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS archived
+        FROM groups
+    </select>
+
+    <select id="countSpaces" resultType="com.back.operator.query.OperatorStatsQueryMapper$SpaceCounts">
+        SELECT COUNT(*) FILTER (WHERE s.deleted_at IS NULL AND g.deleted_at IS NULL)                         AS active,
+               COUNT(*) FILTER (WHERE s.deleted_at IS NOT NULL OR g.deleted_at IS NOT NULL)                  AS archived,
+               COUNT(*) FILTER (WHERE s.deleted_at IS NULL AND g.deleted_at IS NULL
+                                  AND s.assignee_id IS NULL)                                                 AS unassigned
+        FROM space s
+                 JOIN groups g ON g.id = s.group_id
+    </select>
+
+    <select id="countOngoingHandovers" resultType="long">
+        SELECT COUNT(*)
+        FROM handover h
+                 JOIN space s ON s.id = h.space_id
+                 JOIN groups g ON g.id = h.group_id
+        WHERE h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN')
+          AND h.expires_at > #{now}
+          AND h.deleted_at IS NULL
+          AND s.deleted_at IS NULL
+          AND g.deleted_at IS NULL
+    </select>
+
+    <select id="countFiles" resultType="com.back.operator.query.OperatorStatsQueryMapper$FileCounts">
+        SELECT COUNT(*)                  AS count,
+               COALESCE(SUM(size), 0)    AS totalBytes
+        FROM drive_item
+        WHERE type = 'FILE'
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="countKnowledge" resultType="com.back.operator.query.OperatorStatsQueryMapper$KnowledgeCounts">
+        SELECT COUNT(*) FILTER (WHERE j.status IN ('PENDING', 'RUNNING')) AS pending,
+               COUNT(*) FILTER (WHERE j.status = 'FAILED')                AS failed,
+               COUNT(*) FILTER (WHERE j.status = 'UNSUPPORTED')           AS unsupported
+        FROM embedding_job j
+                 JOIN space s ON s.id = j.space_id
+                 JOIN groups g ON g.id = s.group_id
+        WHERE s.deleted_at IS NULL
+          AND g.deleted_at IS NULL
+    </select>
+
+    <!-- 시리즈마다 시각 열에 범위 조건을 먼저 걸고(열에 함수를 씌우지 않음), 한국 날짜로 바꿔 하루씩 묶는다 -->
+    <select id="countSeries" resultType="com.back.operator.query.OperatorStatsQueryMapper$SeriesRow">
+        SELECT series, day, COUNT(*) AS count
+        FROM (SELECT 'SIGNUP' AS series, (u.email_verified_at AT TIME ZONE #{zone})::date AS day
+              FROM users u
+              WHERE u.role = 'USER'
+                AND u.email_verified_at &gt;= #{rangeStart} AND u.email_verified_at &lt; #{rangeEnd}
+              UNION ALL
+              SELECT 'WITHDRAWAL', (u.deleted_at AT TIME ZONE #{zone})::date
+              FROM users u
+              WHERE u.role = 'USER' AND u.status = 'ACTIVE'
+                AND u.deleted_at &gt;= #{rangeStart} AND u.deleted_at &lt; #{rangeEnd}
+              UNION ALL
+              SELECT 'STARTED', (h.started_at AT TIME ZONE #{zone})::date
+              FROM handover h
+              WHERE h.deleted_at IS NULL
+                AND h.started_at &gt;= #{rangeStart} AND h.started_at &lt; #{rangeEnd}
+              UNION ALL
+              SELECT 'COMPLETED', (h.ended_at AT TIME ZONE #{zone})::date
+              FROM handover h
+              WHERE h.deleted_at IS NULL AND h.status = 'COMPLETED'
+                AND h.ended_at &gt;= #{rangeStart} AND h.ended_at &lt; #{rangeEnd}
+              UNION ALL
+              SELECT 'CANCELED', (h.ended_at AT TIME ZONE #{zone})::date
+              FROM handover h
+              WHERE h.deleted_at IS NULL AND h.status = 'CANCELED'
+                AND h.cancel_reason IN ('REJECTED', 'FORCED_REASSIGNMENT')
+                AND h.ended_at &gt;= #{rangeStart} AND h.ended_at &lt; #{rangeEnd}
+              UNION ALL
+              <!-- 만료는 읽을 때 판정한다(정책 5.5). 정리 전인 서명 단계 행도 기한이 지났으면 만료로 센다 -->
+              SELECT 'EXPIRED', (h.expires_at AT TIME ZONE #{zone})::date
+              FROM handover h
+              WHERE h.deleted_at IS NULL
+                AND (h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN')
+                    OR (h.status = 'CANCELED' AND h.cancel_reason = 'EXPIRED'))
+                AND h.expires_at &lt;= #{now}
+                AND h.expires_at &gt;= #{rangeStart} AND h.expires_at &lt; #{rangeEnd}
+              UNION ALL
+              SELECT 'CHAT', (m.created_at AT TIME ZONE #{zone})::date
+              FROM chat_message m
+              WHERE m.created_at &gt;= #{rangeStart} AND m.created_at &lt; #{rangeEnd}) events
+        GROUP BY series, day
+    </select>
+</mapper>
