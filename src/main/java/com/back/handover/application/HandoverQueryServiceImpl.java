@@ -49,8 +49,9 @@ public class HandoverQueryServiceImpl implements HandoverQueryService {
     }
 
     @Override
-    public PageDto.CursorRes<HandoverDto.SignatureTurnRes> signatureTurns(long userId, Long cursor, int size) {
-        List<HandoverDto.SignatureTurnRes> fetched = mapper.findSignatureTurns(userId, cursor, size + 1,
+    public PageDto.CursorRes<HandoverDto.SignatureTurnRes> signatureTurns(long userId,
+            HandoverDto.SignatureTurnSort sort, Long cursor, int size) {
+        List<HandoverDto.SignatureTurnRes> fetched = mapper.findSignatureTurns(userId, sort.name(), cursor, size + 1,
                         clock.instant()).stream()
                 .map(row -> new HandoverDto.SignatureTurnRes(row.id(), row.status(),
                         new SpaceDto.Ref(row.spaceId(), row.spaceName()),

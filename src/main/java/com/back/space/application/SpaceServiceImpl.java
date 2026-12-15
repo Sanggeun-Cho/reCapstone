@@ -19,10 +19,12 @@ import com.back.space.domain.AssignmentChangeRepository;
 import com.back.space.domain.Space;
 import com.back.space.domain.SpaceDeletionRequestRepository;
 import com.back.space.domain.SpaceRepository;
+import com.back.space.event.SpaceEvents;
 import com.back.user.domain.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,7 @@ public class SpaceServiceImpl implements SpaceService {
     private final HandoverDocumentFreezer documentFreezer;
     private final Clock clock;
     private final ChatHistoryResetter chatHistoryResetter;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -85,6 +88,8 @@ public class SpaceServiceImpl implements SpaceService {
                 ? AssignmentChange.Type.REFILL
                 : AssignmentChange.Type.INITIAL;
         changeAssignee(space, type, req.userId(), userId, null);
+        eventPublisher.publishEvent(
+                new SpaceEvents.AssigneeChanged(spaceId, space.getGroupId(), null, req.userId(), userId));
         return toRes(space);
     }
 
@@ -102,14 +107,16 @@ public class SpaceServiceImpl implements SpaceService {
             }
             requireMember(space.getGroupId(), to);
         }
+        long previous = space.getAssigneeId();
         // 진행 중인 인계는 긴급 재지정으로 취소한다. 기한이 지난 인계는 기한 만료로 정리한다 (정책 5.4 제2항)
-        handoverCancellation.cancelForForcedReassignment(spaceId, userId);
+        // 그 취소는 이전·새 담당자에게 알리지 않는다. 각자 해제·지정 알림을 받는다 (정책 11.1 제2항)
+        handoverCancellation.cancelForForcedReassignment(spaceId, userId, previous, to);
         // 이전 담당자가 작성하던 인수인계서는 "인계 없이 종료"로 고정한다. 재지정과 같은 트랜잭션이다 (정책 3.3 제6항, 9.5)
         documentFreezer.freeze(spaceId, FrozenReason.FORCED_REASSIGNMENT, null);
-        long previous = space.getAssigneeId();
         changeAssignee(space, AssignmentChange.Type.FORCED, to, userId, req.reason().strip());
         // 이전 담당자의 챗봇 대화 기록을 리셋한다 (정책 6.3 제2항)
         chatHistoryResetter.reset(spaceId, previous, clock.instant());
+        eventPublisher.publishEvent(new SpaceEvents.AssigneeChanged(spaceId, space.getGroupId(), previous, to, userId));
         return toRes(space);
     }
 

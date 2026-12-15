@@ -52,6 +52,17 @@ public class TestInfraConfiguration {
         };
     }
 
+    /** GreenMail로 보내는 발송기. 장애를 넣을 수 있다 (NTF-32d, 33, 34a). 자동 구성의 발송기 대신 쓰인다. */
+    @Bean
+    @Primary
+    FaultInjectingMailSender faultInjectingMailSender(GreenMail greenMail) {
+        FaultInjectingMailSender sender = new FaultInjectingMailSender();
+        sender.setHost("127.0.0.1");
+        sender.setPort(greenMail.getSmtp().getPort());
+        sender.setDefaultEncoding("UTF-8");
+        return sender;
+    }
+
     @Bean
     ToggleableWithdrawalGuard toggleableWithdrawalGuard() {
         return new ToggleableWithdrawalGuard();

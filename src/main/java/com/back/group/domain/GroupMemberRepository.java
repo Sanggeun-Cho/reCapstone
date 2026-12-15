@@ -10,6 +10,10 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
         return existsById(new GroupMember.Id(groupId, userId));
     }
 
+    /** 그룹의 지금 멤버 id (OWNER 포함). 그룹 삭제 알림의 받는 사람을 고른다. */
+    @Query("select m.id.userId from GroupMember m where m.id.groupId = :groupId order by m.id.userId")
+    List<Long> findUserIds(long groupId);
+
     /** 삭제되지 않은 그룹 중 그 사용자가 멤버인 그룹 id. 보관 중인 그룹은 빼고 본다 (정책 2.6 제4항). */
     @Query("""
             select m.id.groupId from GroupMember m, Group g

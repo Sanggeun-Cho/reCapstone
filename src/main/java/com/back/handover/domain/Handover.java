@@ -99,6 +99,9 @@ public class Handover extends BaseEntity {
 
     private String rejectionReason;
 
+    /** 만료 임박 알림을 만든 시각. 인계마다 한 번만 알린다 (정책 11.1) */
+    private Instant expiryRemindedAt;
+
     /** 인계를 시작한다. 기한은 시작 시각 + {@code expiry} (정책 5.5 제1항). */
     public static Handover start(long spaceId, long groupId, long assignorId, long receiverId, String snapshot,
             Instant now, Duration expiry) {
@@ -161,6 +164,18 @@ public class Handover extends BaseEntity {
             return false;
         }
         cancel(CancelReason.EXPIRED, null, expiresAt);
+        return true;
+    }
+
+    /**
+     * 만료 임박을 표시한다. 진행 중이고, 기한까지 {@code lead} 이하로 남았고, 아직 알리지 않았을 때만 표시하고 true.
+     * 기한 정각부터는 만료 정리가 맡는다.
+     */
+    public boolean markExpiryReminded(Instant now, Duration lead) {
+        if (expiryRemindedAt != null || !isOngoing(now) || now.isBefore(expiresAt.minus(lead))) {
+            return false;
+        }
+        expiryRemindedAt = now;
         return true;
     }
 

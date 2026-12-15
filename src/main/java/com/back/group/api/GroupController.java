@@ -1,5 +1,6 @@
 package com.back.group.api;
 
+import com.back.common.api.CursorToken;
 import com.back.common.api.PageDto;
 import com.back.common.error.ErrorCode;
 import com.back.common.openapi.ApiErrors;
@@ -46,13 +47,17 @@ public class GroupController {
         return groupService.create(user.userId(), req);
     }
 
-    /** 내가 멤버인 그룹. 최근에 만든 그룹부터, 커서로 이어서 읽는다. */
-    @Operation(summary = "내 그룹 목록", description = "호출: 로그인한 이용자(본인이 멤버인 그룹) · 커서 페이징 · 정책 2.3, 4.3")
+    /** 내가 멤버인 그룹. 커서로 이어서 읽는다. */
+    @Operation(summary = "내 그룹 목록", description = "호출: 로그인한 이용자(본인이 멤버인 그룹) · 커서 페이징 · "
+            + "정렬 선택(기본 최근 만든 순). 커서는 같은 정렬로만 이어진다 · 정책 2.3, 4.3")
     @GetMapping
-    public PageDto.CursorRes<GroupDto.SummaryRes> myGroups(@AuthenticationPrincipal AuthUser user,
-            @RequestParam(required = false) Long cursor,
+    public PageDto.TokenCursorRes<GroupDto.SummaryRes> myGroups(@AuthenticationPrincipal AuthUser user,
+            @RequestParam(defaultValue = "RECENT") GroupDto.MyGroupSort sort,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(GroupQueryService.MAX_PAGE_SIZE) int size) {
-        return groupQueryService.myGroups(user.userId(), cursor, size);
+        // 형식이 틀린 커서는 DB 커넥션을 잡기 전에 400으로 끝낸다
+        CursorToken after = CursorToken.decode(cursor, sort);
+        return groupQueryService.myGroups(user.userId(), sort, after, size);
     }
 
     @Operation(summary = "그룹 상세", description = "호출: 그룹 멤버 · 정책 2.3")

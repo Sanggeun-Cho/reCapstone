@@ -14,9 +14,12 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface GroupQueryMapper {
 
-    /** 내가 멤버인 삭제되지 않은 그룹. id 내림차순, {@code cursor}보다 작은 id부터 {@code limit}건. */
-    List<GroupRow> findMyGroups(@Param("userId") long userId, @Param("cursor") Long cursor,
-            @Param("limit") int limit);
+    /**
+     * 내가 멤버인 삭제되지 않은 그룹 {@code limit}건. {@code sort}는 {@code GroupDto.MyGroupSort} 이름이다.
+     * {@code cursorId}가 있으면 그 정렬에서 커서 항목(id와 이름 {@code cursorName}) 다음부터.
+     */
+    List<GroupRow> findMyGroups(@Param("userId") long userId, @Param("sort") String sort,
+            @Param("cursorId") Long cursorId, @Param("cursorName") String cursorName, @Param("limit") int limit);
 
     Optional<DetailRow> findDetail(@Param("groupId") long groupId);
 

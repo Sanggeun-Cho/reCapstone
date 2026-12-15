@@ -92,6 +92,25 @@ public interface HandoverRepository extends JpaRepository<Handover, Long> {
     @Query("select h.groupId from Handover h where h.id = :id")
     Optional<Long> findGroupId(long id);
 
+    // --- 알림 (S7-b) ---
+
+    /** 그룹의 진행 중인 관리자 차례 인계. OWNER가 바뀌면 새 OWNER에게 서명 차례를 알린다 (정책 5.3 제6항) */
+    @Query("""
+            select h from Handover h
+            where h.groupId = :groupId and h.status = com.back.handover.domain.Handover.Status.ADMIN_TURN
+              and h.expiresAt > :now order by h.id""")
+    List<Handover> findOngoingAdminTurns(long groupId, Instant now);
+
+    /** 만료 임박 알림 후보: 진행 중이고 기한이 {@code until} 이하이며 아직 알리지 않은 인계. 보관 중인 그룹·스페이스는 뺀다 */
+    @Query(value = """
+            SELECT h.id FROM handover h
+            JOIN space s ON s.id = h.space_id AND s.deleted_at IS NULL
+            JOIN groups g ON g.id = h.group_id AND g.deleted_at IS NULL
+            WHERE h.status IN ('ASSIGNOR_TURN', 'RECEIVER_TURN', 'ADMIN_TURN') AND h.deleted_at IS NULL
+              AND h.expiry_reminded_at IS NULL AND h.expires_at > :now AND h.expires_at <= :until
+            ORDER BY h.expires_at, h.id""", nativeQuery = true)
+    List<Long> findExpiryReminderCandidates(Instant now, Instant until);
+
     /** 기록에 남은 사용자의 이름과 탈퇴 여부. 탈퇴한 이용자도 읽는다 (회원 엔티티는 탈퇴자를 걸러 낸다). */
     @Query(value = """
             SELECT id AS "id", name AS "name", deleted_at IS NOT NULL AS "withdrawn"

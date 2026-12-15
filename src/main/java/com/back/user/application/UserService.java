@@ -14,6 +14,9 @@ public interface UserService {
 
     UserDto.DetailRes updateMe(long userId, UserDto.UpdateReq req);
 
+    /** 알림 메일을 켜고 끈다 (정책 11.3 제2항) */
+    void changeNotificationSettings(long userId, UserDto.NotificationSettingsReq req);
+
     /** 현재 비밀번호를 확인하고 바꾼다. 커밋 이후 {@code currentSessionId}를 뺀 세션을 모두 종료한다. */
     void changePassword(long userId, UserDto.ChangePasswordReq req, String currentSessionId);
 
