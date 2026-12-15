@@ -37,13 +37,17 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     @Test
     @DisplayName("STAT-01: 운영자 확인 세션만 두 통계 API를 쓴다")
     void authorization() throws Exception {
+        // 근거: 정책 10.2, 10.5 제1항
+        // given
         long tfaUser = createUser("tfa@example.com", "이단계", null);
         byte[] tfaSecret = Totp.newSecret();
         turnOnTwoFactor(tfaUser, tfaSecret, RecoveryCodes.generate());
         Cookie tfaSession = mfaSession("tfa@example.com", tfaSecret);
         Cookie op1Partial = sessionCookie(login(OP1, PASSWORD).andExpect(status().isOk()).andReturn());
 
+        // when
         for (String url : List.of(OVERVIEW, TRENDS)) {
+            // then
             get(url, ANON).andExpect(status().isUnauthorized());
             assertThat(code(get(url, BOB).andExpect(status().isForbidden()))).isEqualTo("ACCESS_DENIED");
             assertThat(code(getWith(tfaSession, url).andExpect(status().isForbidden()))).isEqualTo("ACCESS_DENIED");
@@ -57,6 +61,8 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     @Test
     @DisplayName("STAT-09: 응답에는 개수·날짜만 있고 픽스처의 개인정보·이름·내용이 없으며, 조회는 운영 기록을 남기지 않는다")
     void noPersonalDataAndNoLog() throws Exception {
+        // 근거: 정책 10.5 제2항, 제5항
+        // given
         long user = createUser("secret-person@example.com", "비밀인물이름", null);
         long group = createGroup(alice, "비밀그룹이름");
         join(group, alice, user);
@@ -70,10 +76,12 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
         List<String> secrets = List.of("secret-person@example.com", "비밀인물이름", "비밀그룹이름", "비밀스페이스이름",
                 "비밀파일이름", "비밀질문문구", ALICE, BOB, "앨리스", "밥");
 
+        // when
         for (String url : List.of(OVERVIEW, TRENDS)) {
             long logsBefore = operationLogCount();
             String body = body(get(url, OP1).andExpect(status().isOk()));
 
+            // then
             assertThat(operationLogCount()).as(url + " 조회는 운영 기록을 남기지 않는다").isEqualTo(logsBefore);
             for (String secret : secrets) {
                 assertThat(body).as(url).doesNotContain(secret);
@@ -88,6 +96,9 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     @Test
     @DisplayName("STAT-17: 범위가 거꾸로이거나 366일을 넘거나 오늘 뒤면 STATS_RANGE_INVALID, 형식 오류는 INVALID_INPUT")
     void rangeValidation() throws Exception {
+        // 근거: 정책 10.5 제3항 (366일, 오늘 이후 불가)
+        // given: 픽스처 외에 따로 만드는 전제 없음 (지금 = NOW)
+        // when / then
         assertThat(code(trends("?from=2026-12-10&to=2026-12-01").andExpect(status().isBadRequest())))
                 .isEqualTo("STATS_RANGE_INVALID");
         assertThat(code(trends("?from=2025-12-10&to=2026-12-11").andExpect(status().isBadRequest())))
@@ -106,8 +117,12 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     @Test
     @DisplayName("STAT-18: 값이 없거나 빈 값이면 오늘까지 30일, 일 단위. from이나 to 하나만 있으면 나머지를 채운다")
     void defaults() throws Exception {
+        // 근거: 정책 10.5 제3항
+        // given: 픽스처 외에 따로 만드는 전제 없음 (지금 = NOW)
+        // when
         for (String query : List.of("", "?unit=&from=&to=")) {
             ResultActions res = trends(query).andExpect(status().isOk());
+            // then
             assertThat(read(res, "$.unit").toString()).as(query).isEqualTo("DAY");
             assertThat(read(res, "$.from").toString()).as(query).isEqualTo("2026-11-12");
             assertThat(read(res, "$.to").toString()).as(query).isEqualTo("2026-12-11");
@@ -120,22 +135,44 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     @Test
     @DisplayName("STAT-19: 오늘은 UTC 날짜가 아니라 한국 날짜다")
     void todayIsKoreanDate() throws Exception {
+        // 근거: 정책 10.5 제3항 (한국 시간 기준)
+        // given
         moveTo(Instant.parse("2026-12-10T15:30:00Z"));
 
+        // when
         ResultActions res = trends("").andExpect(status().isOk());
 
+        // then
         assertThat(read(res, "$.to").toString()).isEqualTo("2026-12-11");
     }
 
     @Test
     @DisplayName("STAT-20: from = to이면 어느 단위든 버킷이 하나다")
     void singleDay() throws Exception {
+        // 근거: 정책 10.5 제3항
+        // given
         for (String unit : List.of("DAY", "WEEK", "MONTH")) {
+            // when
             ResultActions res = trends("?unit=" + unit + "&from=2026-12-09&to=2026-12-09").andExpect(status().isOk());
+            // then
             assertThat(read(res, "$.buckets.length()").toString()).as(unit).isEqualTo("1");
             assertThat(read(res, "$.buckets[0].start").toString()).as(unit).isEqualTo("2026-12-09");
             assertThat(read(res, "$.buckets[0].end").toString()).as(unit).isEqualTo("2026-12-09");
         }
+    }
+
+    @Test
+    @DisplayName("STAT-20a: 오늘 하루만 고를 수 있다 (to = 오늘은 허용 경계)")
+    void todayOnly() throws Exception {
+        // 근거: 정책 10.5 제3항 (오늘 이후만 고를 수 없다)
+        // given: 픽스처 외에 따로 만드는 전제 없음 (지금 = NOW, 한국 2026-12-11)
+
+        // when
+        ResultActions res = trends("?from=2026-12-11&to=2026-12-11").andExpect(status().isOk());
+
+        // then
+        assertThat(read(res, "$.buckets.length()").toString()).isEqualTo("1");
+        assertThat(read(res, "$.buckets[0].start").toString()).isEqualTo("2026-12-11");
     }
 
     // --- 도우미 ---
