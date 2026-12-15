@@ -68,6 +68,10 @@ public class OperatorStatsQueryServiceImpl implements OperatorStatsQueryService 
         ZoneId zone = properties.stats().zone();
         LocalDate today = LocalDate.ofInstant(now, zone);
 
+        // 기원전 날짜는 날짜 계산과 DB 시각 범위를 벗어나 500이 되므로 범위 오류로 막는다
+        if (isBeforeCommonEra(from) || isBeforeCommonEra(to)) {
+            throw new BusinessException(ErrorCode.STATS_RANGE_INVALID);
+        }
         Unit effectiveUnit = unit == null ? Unit.DAY : unit;
         LocalDate effectiveTo = to == null ? today : to;
         LocalDate effectiveFrom = from == null ? effectiveTo.minusDays(DEFAULT_DAYS - 1) : from;
@@ -85,6 +89,10 @@ public class OperatorStatsQueryServiceImpl implements OperatorStatsQueryService 
         List<Bucket> result = new ArrayList<>(buckets.size());
         buckets.forEach((start, counter) -> result.add(counter.toBucket(start)));
         return new OperatorStatsDto.TrendsRes(effectiveUnit, effectiveFrom, effectiveTo, zone.getId(), result);
+    }
+
+    private static boolean isBeforeCommonEra(@Nullable LocalDate date) {
+        return date != null && date.getYear() < 1;
     }
 
     /** 거꾸로이거나, 오늘 뒤이거나, 366일을 넘으면 {@code STATS_RANGE_INVALID} (정책 10.5 제3항) */

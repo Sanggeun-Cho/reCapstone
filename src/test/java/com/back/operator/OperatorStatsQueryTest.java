@@ -274,6 +274,44 @@ class OperatorStatsQueryTest extends OperatorStatsTestSupport {
     }
 
     @Test
+    @DisplayName("STAT-11a: 주 버킷은 그 주 안의 여러 날 기록을 합하고, 월요일 0시 경계로 다음 주에 넣는다")
+    void weekBucketsSumDays() {
+        // 근거: 정책 10.5 제3항 (주는 월요일 시작)
+        // given
+        for (String date : List.of("2026-12-02", "2026-12-04", "2026-12-07", "2026-12-10")) {
+            setUser(newUser(), "ACTIVE", "USER", kstNoon(date), null);
+        }
+        setUser(newUser(), "ACTIVE", "USER", Instant.parse("2026-12-06T15:00:00Z"), null);
+
+        // when
+        TrendsRes res = trends(WEEK, "2026-12-02", "2026-12-10");
+
+        // then
+        assertThat(dates(res)).containsExactly("2026-12-02~2026-12-06", "2026-12-07~2026-12-10");
+        assertThat(res.buckets().get(0).signups()).as("12-02, 12-04").isEqualTo(2);
+        assertThat(res.buckets().get(1).signups()).as("12-07 0시(한국) 정각 기록, 12-07, 12-10").isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("STAT-12b: 월 버킷은 그 달 안의 여러 날 기록을 합하고, 달이 바뀌는 한국 자정 경계로 나눈다")
+    void monthBucketsSumDays() {
+        // 근거: 정책 10.5 제3항 (월 단위)
+        // given
+        for (String date : List.of("2026-11-25", "2026-11-30", "2026-12-01", "2026-12-05")) {
+            setUser(newUser(), "ACTIVE", "USER", kstNoon(date), null);
+        }
+        setUser(newUser(), "ACTIVE", "USER", Instant.parse("2026-11-30T14:59:59Z"), null);
+
+        // when
+        TrendsRes res = trends(MONTH, "2026-11-20", "2026-12-05");
+
+        // then
+        assertThat(dates(res)).containsExactly("2026-11-20~2026-11-30", "2026-12-01~2026-12-05");
+        assertThat(res.buckets().get(0).signups()).as("11-25, 11-30 낮, 11-30 23:59:59").isEqualTo(3);
+        assertThat(res.buckets().get(1).signups()).as("12-01, 12-05").isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("STAT-12: 월 버킷은 달력의 달로 나뉘고 양 끝은 범위에 맞춰 잘린다")
     void monthBuckets() {
         // 근거: 정책 10.5 제3항 (월 단위)

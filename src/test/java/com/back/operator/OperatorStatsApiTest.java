@@ -115,6 +115,18 @@ class OperatorStatsApiTest extends OperatorStatsTestSupport {
     }
 
     @Test
+    @DisplayName("STAT-17a: 기원전 같은 극단 연도는 서버 오류가 아니라 STATS_RANGE_INVALID")
+    void extremeYears() throws Exception {
+        // 근거: 정책 10.5 제3항 (고를 수 있는 기간의 한도)
+        // given: 픽스처 외에 따로 만드는 전제 없음 (지금 = NOW)
+
+        // when / then
+        for (String bad : List.of("?to=-999999999-01-01", "?from=-5000-01-01&to=-5000-01-01", "?from=-5000-01-01")) {
+            assertThat(code(trends(bad).andExpect(status().isBadRequest()))).as(bad).isEqualTo("STATS_RANGE_INVALID");
+        }
+    }
+
+    @Test
     @DisplayName("STAT-18: 값이 없거나 빈 값이면 오늘까지 30일, 일 단위. from이나 to 하나만 있으면 나머지를 채운다")
     void defaults() throws Exception {
         // 근거: 정책 10.5 제3항
