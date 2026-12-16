@@ -45,7 +45,7 @@ public class Handover extends BaseEntity {
         ASSIGNOR, RECEIVER, ADMIN
     }
 
-    @Schema(description = "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)")
+    @Schema(description = "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료, OPERATOR_CANCELLED: 운영자 취소 (정책 5.4, 5.5, 10.7 제4항)")
     public enum CancelReason {
         REJECTED, FORCED_REASSIGNMENT, EXPIRED,
         /** 운영자가 진행 중인 인계를 취소함 (정책 10.7 제4항). 사유 문장은 운영 기록에만 남긴다 */

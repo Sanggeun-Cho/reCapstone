@@ -65,7 +65,7 @@ public class HandoverCancellationImpl implements HandoverCancellation {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         Group group = groupRepository.findForUpdate(groupId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        spaceRepository.lockRow(spaceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        spaceRepository.findForUpdate(spaceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         Handover handover = handoverRepository.findForUpdate(handoverId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         handover.cancelByOperator(operatorId, clock.instant());

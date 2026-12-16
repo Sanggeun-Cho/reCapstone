@@ -15,11 +15,15 @@ import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLRestriction;
 
 @Getter
 @Entity
 @Table(name = "users")
+// 바뀐 열만 갱신한다. 이용자 요청(프로필 수정 등)이 운영자의 정지·2단계 인증 초기화보다 먼저 읽고 늦게 커밋해도
+// 그 열을 옛 값으로 덮지 않게 한다 (정책 10.8 제2항, 10.7 제6항)
+@DynamicUpdate
 @SQLRestriction(BaseEntity.NOT_DELETED)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseEntity {

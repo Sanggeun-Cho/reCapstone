@@ -83,7 +83,7 @@
               SELECT 'CANCELED', (h.ended_at AT TIME ZONE #{zone})::date
               FROM handover h
               WHERE h.deleted_at IS NULL AND h.status = 'CANCELED'
-                AND h.cancel_reason IN ('REJECTED', 'FORCED_REASSIGNMENT')
+                AND h.cancel_reason IN ('REJECTED', 'FORCED_REASSIGNMENT', 'OPERATOR_CANCELLED')
                 AND h.ended_at &gt;= #{rangeStart} AND h.ended_at &lt; #{rangeEnd}
               UNION ALL
               <!-- 만료는 읽을 때 판정한다(정책 5.5). 정리 전인 서명 단계 행도 기한이 지났으면 만료로 센다 -->
