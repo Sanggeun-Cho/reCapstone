@@ -222,9 +222,9 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     }
 
     @Test
-    @DisplayName("OPS-133: 인수자 차례인 H에 운영자 취소와 carol의 거부가 동시에 오면 하나만 성공하고 나머지는 409 HANDOVER_ENDED, 취소 사유는 성공한 쪽")
+    @DisplayName("OPS-133: 인수자 차례인 H에 운영자 취소와 carol의 거부가 동시에 오면 하나만 성공하고, 운영자가 이기면 carol 404 NOT_FOUND, carol이 이기면 운영자 409 HANDOVER_ENDED")
     void cancelRacingRejection() throws Exception {
-        // 근거: 정책 6.7 잠금 순서(그룹 → 스페이스 → 인계), 이슈 #44
+        // 근거: 정책 6.7 잠금 순서(그룹 → 스페이스 → 인계), OPS-125, 이슈 #44, #53
         // given
         long h = startByBob();
         signOk(BOB, h);
@@ -237,9 +237,10 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
 
         // then
         assertThat(outcomes).filteredOn(Outcome::succeeded).hasSize(1);
-        assertThat(outcomes).filteredOn(o -> !o.succeeded()).extracting(Outcome::error)
-                .containsExactly(ErrorCode.HANDOVER_ENDED);
         boolean operatorWon = outcomes.get(0).succeeded();
+        // 운영자가 먼저 커밋하면 carol은 인수자 권한을 잃어 스페이스 읽기 검사에서 404가 된다(OPS-125)
+        assertThat(outcomes).filteredOn(o -> !o.succeeded()).extracting(Outcome::error)
+                .containsExactly(operatorWon ? ErrorCode.NOT_FOUND : ErrorCode.HANDOVER_ENDED);
         assertThat(column(h, "cancel_reason")).isEqualTo(operatorWon ? "OPERATOR_CANCELLED" : "REJECTED");
         assertThat(operationLogCount("HANDOVER_CANCELLED")).isEqualTo(operatorWon ? 1 : 0);
     }
