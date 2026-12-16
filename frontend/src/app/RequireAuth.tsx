@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { ApiError } from '../api/client'
-import { ErrorState, LoadingState } from '../components/QueryState'
+import { Skeleton } from '../components/Notices'
+import { ErrorState } from '../components/QueryState'
 import { useMe } from './auth'
 
 /**
@@ -14,7 +15,8 @@ export function RequireAuth() {
   if (me.isPending) {
     return (
       <main>
-        <LoadingState label="로그인 상태를 확인하는 중" />
+        {/* 내 정보(/users/me)가 로그인 상태 확인을 겸한다. 불러오는 동안 막대로 자리를 잡는다 */}
+        <Skeleton label="내 정보를 불러오는 중" />
       </main>
     )
   }
