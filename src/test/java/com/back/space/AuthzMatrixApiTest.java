@@ -120,7 +120,7 @@ class AuthzMatrixApiTest extends GroupTestSupport {
     }
 
     @Test
-    @DisplayName("AUTHZ-02: 멤버 직접 추가, 그룹·스페이스 복구, 권한(RBAC) 부여 API는 없다")
+    @DisplayName("AUTHZ-02: 멤버 직접 추가, 운영자 외 그룹·스페이스 복구, 권한(RBAC) 부여 API는 없다")
     void apisNotProvided() throws Exception {
         String docs = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/v3/api-docs"))
@@ -128,8 +128,8 @@ class AuthzMatrixApiTest extends GroupTestSupport {
         Map<String, Map<String, Object>> paths = JsonPath.read(docs, "$.paths");
 
         assertThat(paths.get("/api/v1/groups/{groupId}/members")).doesNotContainKeys("post", "put");
-        // 휴지통 항목 복구(정책 8.5)는 담당자 기능이라 예외다. 그룹·스페이스 복구는 운영자 기능(S8)으로 남긴다
-        assertThat(paths.keySet()).noneMatch(path -> (path.contains("restore") && !path.contains("/trash/"))
+        // 휴지통 항목 복구(정책 8.5)는 담당자 기능이라 예외다. 그룹·스페이스 복구는 운영자 기능(정책 10.7)이라 운영자 경로만 있다
+        assertThat(paths.keySet()).noneMatch(path -> (path.contains("restore") && !path.contains("/trash/") && !path.startsWith("/api/v1/operator/"))
                 || path.contains("role")
                 || path.contains("permission") || path.contains("rbac"));
         assertThat(paths.keySet()).doesNotContain("/api/v1/users/{userId}");
