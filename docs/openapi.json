@@ -804,7 +804,7 @@
             "$ref" : "#/components/schemas/HandoverUserRes"
           },
           "reason" : {
-            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)",
+            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료, OPERATOR_CANCELLED: 운영자 취소 (정책 5.4, 5.5, 10.7 제4항)",
             "enum" : [ "REJECTED", "FORCED_REASSIGNMENT", "EXPIRED", "OPERATOR_CANCELLED" ],
             "type" : "string"
           },
@@ -1483,7 +1483,7 @@
             "$ref" : "#/components/schemas/HandoverUserRes"
           },
           "cancelReason" : {
-            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)",
+            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료, OPERATOR_CANCELLED: 운영자 취소 (정책 5.4, 5.5, 10.7 제4항)",
             "enum" : [ "REJECTED", "FORCED_REASSIGNMENT", "EXPIRED", "OPERATOR_CANCELLED" ],
             "type" : "string"
           },
@@ -1992,7 +1992,7 @@
             "$ref" : "#/components/schemas/GroupRecordedUserRef"
           },
           "cancelReason" : {
-            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)",
+            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료, OPERATOR_CANCELLED: 운영자 취소 (정책 5.4, 5.5, 10.7 제4항)",
             "enum" : [ "REJECTED", "FORCED_REASSIGNMENT", "EXPIRED", "OPERATOR_CANCELLED" ],
             "type" : "string"
           },
