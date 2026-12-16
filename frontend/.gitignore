@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.env
+.env.*
+# npm run gen:api 가 docs/openapi.json 에서 만든다
+src/api/schema.d.ts
