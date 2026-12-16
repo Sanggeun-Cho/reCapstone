@@ -3,6 +3,7 @@ package com.back.space.application;
 import com.back.chat.application.ChatHistoryResetter;
 import com.back.common.error.BusinessException;
 import com.back.common.error.ErrorCode;
+import com.back.common.text.NameRules;
 import com.back.group.api.GroupDto;
 import com.back.group.application.GroupAccessPolicy;
 import com.back.group.domain.Group;
@@ -36,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class SpaceServiceImpl implements SpaceService {
 
-    /** 운영자의 담당자 변경 이력에 남기는 사유. 운영자가 적은 사유는 운영 기록에만 둔다 (정책 10.6 제8항) */
+    /** 운영자의 담당자 변경 이력에 남기는 사유. 운영자가 적은 사유는 운영 기록에만 둔다 (정책 10.7 제8항) */
     static final String OPERATOR_REASON = "운영자 조치";
 
     private final SpaceRepository spaceRepository;
@@ -59,7 +60,7 @@ public class SpaceServiceImpl implements SpaceService {
     public SpaceDto.Res create(long userId, long groupId, SpaceDto.NameReq req) {
         // 그룹 삭제와 엇갈려 삭제된 그룹에 스페이스가 생기지 않도록 그룹 행을 잠근다
         groupAccessPolicy.checkAndLock(userId, groupId, GroupAccessPolicy.Action.MANAGE);
-        Space space = spaceRepository.save(new Space(groupId, req.name().strip()));
+        Space space = spaceRepository.save(new Space(groupId, NameRules.trim(req.name())));
         return toRes(space);
     }
 
@@ -77,7 +78,7 @@ public class SpaceServiceImpl implements SpaceService {
     public SpaceDto.Res rename(long userId, long spaceId, SpaceDto.NameReq req) {
         Space space = accessPolicy.checkAndLock(userId, spaceId, Action.MANAGE).space();
         requireNoHandover(spaceId);
-        space.rename(req.name().strip());
+        space.rename(NameRules.trim(req.name()));
         return toRes(space);
     }
 
@@ -140,7 +141,7 @@ public class SpaceServiceImpl implements SpaceService {
     }
 
     /**
-     * 담당자가 있는 스페이스의 긴급 재지정 (정책 3.3). OWNER와 운영자(정책 10.6 제5항)가 함께 쓴다. 행위자만 다르다.
+     * 담당자가 있는 스페이스의 긴급 재지정 (정책 3.3). OWNER와 운영자(정책 10.7 제5항)가 함께 쓴다. 행위자만 다르다.
      */
     private void reassignForcibly(Space space, long actorId, @Nullable Long to, String reason) {
         if (!space.hasAssignee()) {

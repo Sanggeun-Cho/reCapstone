@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
- * 운영자의 2단계 인증 초기화 (TEST_SPEC 10장 OPS-145~149a, 정책 10.6 제6항·제7항, 10.2 제6항, 이슈 #44).
+ * 운영자의 2단계 인증 초기화 (TEST_SPEC 10장 OPS-145~149a, 정책 10.7 제6항·제7항, 10.2 제6항, 이슈 #44).
  */
 class OperatorTwoFactorResetApiTest extends OperatorActionTestSupport {
 
@@ -48,7 +48,7 @@ class OperatorTwoFactorResetApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-145: bob(2단계 인증 켜짐, 세션 2개)을 초기화하면 204. TOTP 열 NULL, 복구 코드 무효, 두 세션 401, 안내 메일 1통, 비밀번호만으로 로그인, 운영 기록, 앱 안 알림 없음")
     void resetUserTwoFactor() throws Exception {
-        // 근거: 정책 10.6 제6항, 이슈 #44 "2단계 인증 초기화 후"
+        // 근거: 정책 10.7 제6항, 이슈 #44 "2단계 인증 초기화 후"
         // given
         bobTwoFactorOn();
         Cookie first = mfaSession(BOB, bobSecret);
@@ -107,7 +107,7 @@ class OperatorTwoFactorResetApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-147: 다른 운영자 op2를 초기화하면 204, op2 세션 401. op2는 다시 로그인해 등록 전까지 운영자 API 403, 재등록 뒤 201")
     void resetAnotherOperator() throws Exception {
-        // 근거: 정책 10.6 제6항, 10.2 제2항·제3항
+        // 근거: 정책 10.7 제6항, 10.2 제2항·제3항
         // given
         Cookie op2Old = mfaSession(OP2, op2Secret);
 
@@ -128,7 +128,7 @@ class OperatorTwoFactorResetApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-148: op1이 자기 계정을 초기화하면 409 OPERATOR_SELF_TARGET, 2단계 인증 그대로")
     void cannotResetSelf() throws Exception {
-        // 근거: 정책 10.6 제7항
+        // 근거: 정책 10.7 제7항
         // when / then
         resetTwoFactor(op1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPERATOR_SELF_TARGET"));
         assertThat(twoFactorEnabled(op1)).isTrue();

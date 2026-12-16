@@ -21,7 +21,7 @@ public interface SpaceService {
     SpaceDto.Res forceReassign(long userId, long spaceId, SpaceDto.ForcedReassignmentReq req);
 
     /**
-     * 운영자의 담당자 지정·비우기 (정책 10.6 제5항). 담당자가 있으면 긴급 재지정, 없으면 최초 지정·공석 충원과 같다.
+     * 운영자의 담당자 지정·비우기 (정책 10.7 제5항). 담당자가 있으면 긴급 재지정, 없으면 최초 지정·공석 충원과 같다.
      * 변경 이력의 실행자는 운영자이고 사유는 "운영자 조치"다. 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
      *
      * @param userId 새 담당자. null이면 비운다

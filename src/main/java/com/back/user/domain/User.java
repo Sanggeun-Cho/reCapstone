@@ -55,7 +55,7 @@ public class User extends BaseEntity {
 
     private Long totpLastStep;
 
-    /** 운영자가 정지한 시각. 인증 상태({@link #status})와 다른 축이다 (정책 10.7) */
+    /** 운영자가 정지한 시각. 인증 상태({@link #status})와 다른 축이다 (정책 10.8) */
     private Instant suspendedAt;
 
     /** 서명 차례·만료 임박 알림 메일을 받는다. 기본 켜짐 (정책 11.3 제2항) */
@@ -152,7 +152,7 @@ public class User extends BaseEntity {
         this.notificationMailEnabled = enabled;
     }
 
-    /** 정지된 계정인지 (정책 10.7). {@link #isActive()}는 인증 상태만 뜻하며 정지와 관계없다 */
+    /** 정지된 계정인지 (정책 10.8). {@link #isActive()}는 인증 상태만 뜻하며 정지와 관계없다 */
     public boolean isSuspended() {
         return suspendedAt != null;
     }

@@ -49,13 +49,15 @@ class SpaceApiTest extends GroupTestSupport {
     }
 
     /**
-     * 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F, 그리고 앞뒤 공백으로 지우지 않는
-     * NBSP(U+00A0)·NEL(U+0085)·U+202F 안쪽의 탭·줄바꿈
+     * 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F, 그리고 앞뒤에서 지우지 않는
+     * NEL(U+0085) 바로 안쪽의 탭
      */
     @ParameterizedTest
-    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb", "\\u00a0\\ta", "\\u0085\\na", "a\\n\\u202f"})
+    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb", "\\u0085\\ta", "a\\t\\u0085"})
     @DisplayName("SPC-01e: 스페이스 이름 중간에 제어 문자가 있으면 만들기·이름 변경 모두 400, 이름은 그대로")
     void controlCharacterName(String jsonEscaped) throws Exception {
+        // 근거: 정책 3.1, 2.1 제1항 (지운 뒤 안쪽에 제어 문자가 남으면 쓸 수 없다)
+        // given: 스페이스 s(이름 "S")  when: 이름에 제어 문자를 넣어 만들기·이름 변경  then: 400, 이름 그대로
         post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"" + jsonEscaped + "\""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
@@ -66,13 +68,52 @@ class SpaceApiTest extends GroupTestSupport {
     }
 
     @Test
-    @DisplayName("SPC-01e: 앞뒤 공백으로 지우지 않는 NBSP를 붙여 51자가 되면 400(500 아님)")
-    void nbspMakes51Characters() throws Exception {
-        for (String name : List.of("\\u00a0" + "a".repeat(50), "a".repeat(50) + "\\u00a0")) {
-            post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"" + name + "\""))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
-        }
+    @DisplayName("SPC-01f: 앞뒤에 NBSP·U+FEFF·U+3000·U+2028을 붙인 이름은 지우고 저장하고, 지우는 문자만이면 400")
+    void unicodeWhitespaceIsStripped() throws Exception {
+        // 근거: 정책 3.1, 2.1 제1항, DESIGN_REVIEW 6.20
+        // given: 그룹 g, 스페이스 s, OWNER alice
+        String before = "\\u00a0\\ufeff\\u3000\\u2028";
+        String after = "\\u2028\\u3000\\ufeff\\u00a0";
+
+        // when / then: 앞뒤를 지우고 저장
+        post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"" + before + "팀A" + after + "\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("팀A"));
+        patch("/api/v1/spaces/" + s, ALICE, body("\"name\":\"" + after + "새 이름" + before + "\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("새 이름"));
+        // 지우는 문자만이면 400
+        String only = "\\u00a0\\u3000\\ufeff";
+        post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"" + only + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/spaces/" + s, ALICE, body("\"name\":\"" + only + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        get("/api/v1/spaces/" + s, ALICE).andExpect(jsonPath("$.name").value("새 이름"));
+    }
+
+    @Test
+    @DisplayName("SPC-01g: 본문 50자 + 앞뒤 NBSP는 저장 50자, 본문 51자 + 앞뒤 NBSP는 400(500 아님)")
+    void lengthIsCountedAfterStripping() throws Exception {
+        // 근거: 정책 3.1, 2.1 제1항 (지운 뒤 50자를 넘으면 쓸 수 없다)
+        // given
+        String body50 = "a".repeat(50);
+
+        // when / then: 50자는 만들기·이름 변경 모두 성공
+        post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"\\u00a0" + body50 + "\\u00a0\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(body50));
+        patch("/api/v1/spaces/" + s, ALICE, body("\"name\":\"\\u00a0" + body50 + "\\u00a0\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(body50));
+        // 51자는 400
+        post("/api/v1/groups/" + g + "/spaces", ALICE, body("\"name\":\"\\u00a0" + body50 + "a\\u00a0\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/spaces/" + s, ALICE, body("\"name\":\"\\u00a0" + body50 + "a\\u00a0\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
 
     @Test

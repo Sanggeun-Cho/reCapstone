@@ -15,14 +15,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 진행 중인 인계 취소 (TEST_SPEC 10장 OPS-125~133, 정책 10.6 제4항, 5.4, 5.6, 이슈 #44).
+ * 운영자의 진행 중인 인계 취소 (TEST_SPEC 10장 OPS-125~133, 정책 10.7 제4항, 5.4, 5.6, 이슈 #44).
  */
 class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
 
     @Test
     @DisplayName("OPS-125: 인계자 차례인 H를 취소하면 204. CANCELED/OPERATOR_CANCELLED/canceled_by op1, 잠금 풀림, carol은 S 404, 운영 기록, bob·carol·alice에게 HANDOVER_CANCELLED")
     void cancelOngoingHandover() throws Exception {
-        // 근거: 정책 10.6 제4항, 5.4 제3항·제4항, 11.1
+        // 근거: 정책 10.7 제4항, 5.4 제3항·제4항, 11.1
         // given
         long h = startByBob();
         clearNotifications();
@@ -48,7 +48,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-126: 운영자가 취소한 H의 상세는 cancellation {reason: OPERATOR_CANCELLED, by: null, rejectionReason: null}, 목록은 cancelReason OPERATOR_CANCELLED. op1 이름·사유 없음")
     void operatorIsHiddenInHandoverRecord() throws Exception {
-        // 근거: 정책 10.6 제8항, 5.6 제1항
+        // 근거: 정책 10.7 제8항, 5.6 제1항
         // given
         long h = startByBob();
         cancelHandover(h).andExpect(status().isNoContent());
@@ -74,7 +74,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-127: 인수자 차례인 H를 취소하면 204")
     void cancelReceiverTurn() throws Exception {
-        // 근거: 정책 10.6 제4항
+        // 근거: 정책 10.7 제4항
         // given
         long h = startByBob();
         signOk(BOB, h);
@@ -87,7 +87,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-127: 관리자 차례인 H를 취소하면 204")
     void cancelAdminTurn() throws Exception {
-        // 근거: 정책 10.6 제4항
+        // 근거: 정책 10.7 제4항
         // given
         long h = toAdminTurn();
 
@@ -118,7 +118,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-128: 완료된 H / 거부로 취소된 H는 409 HANDOVER_ENDED, 운영 기록 없음")
     void endedHandoversCannotBeCancelled() throws Exception {
-        // 근거: 정책 10.6 제4항, 이슈 #44 "기한 지난 인계의 강제 취소"
+        // 근거: 정책 10.7 제4항, 이슈 #44 "기한 지난 인계의 강제 취소"
         // given
         long completed = completeByBob();
 
@@ -154,7 +154,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-129: 기한 D − 1초에 취소하면 204")
     void cancelJustBeforeExpiry() throws Exception {
-        // 근거: 정책 5.5 제4항, 10.6 제4항
+        // 근거: 정책 5.5 제4항, 10.7 제4항
         // given
         long h = startByBob();
         requestAt(expiresAt(h).minusSeconds(1));
@@ -194,7 +194,7 @@ class OperatorHandoverCancelApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-131: 정지된 bob 차례인 H도 취소된다(204). bob 알림은 쌓이고 메일 할 일은 없다")
     void cancelSuspendedAssignorTurn() throws Exception {
-        // 근거: 정책 10.7 제5항·제6항
+        // 근거: 정책 10.8 제5항·제6항
         // given
         long h = startByBob();
         suspendRow(bob);

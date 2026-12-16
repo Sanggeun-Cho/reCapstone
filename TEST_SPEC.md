@@ -95,6 +95,7 @@
 > 인계 진행 중의 쓰기 잠금(409)은 HO-30~34에서 따로 검증한다.
 > 그룹·스페이스와 스페이스 안의 파일·문서·인계·챗봇 행: 볼 수 없는 대상(속하지 않은 그룹, 관계없는 스페이스와 그 안의 자료)은 404, 볼 수 있지만 권한이 없는 행위는 403이다 ([`정책.md`](./정책.md) 4.3 제5항). 회원정보 행은 그룹·스페이스가 대상이 아니므로 403을 유지한다.
 > 챗봇 행은 챗봇 픽스처(인계 진행 중인 carol)가 필요해 별도 테스트(`ChatAuthzMatrixApiTest`)에서 확인한다.
+> 운영자 조회(`/api/v1/operator/**`의 GET)는 10장 OPS-70~99가 다룬다.
 
 | 기능 | anon | mallory(그룹 밖) | dave(같은 그룹, 무관) | carol(인수자) | bob(담당자) | alice(OWNER) |
 |---|---|---|---|---|---|---|
@@ -142,7 +143,12 @@
 |---|---|---|---|---|
 | GRP-01 | I | alice 로그인 | 그룹 생성 `{name}` | 201. owner=alice, created_by=alice, alice는 G 멤버, `group_member_history`에 JOINED 1건. 스페이스 없음 (⚠️ as-is: 그룹과 스페이스 1개 이상을 한 번에 생성) |
 | GRP-02 | A | – | 이름이 공백이거나 길이 초과 | 400 |
-| GRP-02c | A | – | 그룹 생성·이름 변경에서 이름 중간에 탭(U+0009), 줄바꿈(U+000A), U+0000, U+001F, U+007F가 있음, 또는 앞뒤 공백으로 지우지 않는 문자(NBSP U+00A0, NEL U+0085, U+202F) 안쪽에 탭·줄바꿈이 있음 / NBSP를 붙여 51자 / 앞뒤에만 탭·줄바꿈이 있음 | 400 `INVALID_INPUT` (정책 2.1 제1항, DESIGN_REVIEW 6.16) / 400 `INVALID_INPUT`(500 아님) / 201·200, 앞뒤 공백을 지운 이름 (기존 규칙) |
+| GRP-02c | A | – | 그룹 생성·이름 변경에서 이름 중간에 탭(U+0009), 줄바꿈(U+000A), U+0000, U+001F, U+007F가 있음 / NEL(U+0085) 바로 안쪽에 탭이 있음 | 400 `INVALID_INPUT`, 이름은 그대로 (정책 2.1 제1항, DESIGN_REVIEW 6.16·6.20) |
+| GRP-02d | A | – | 그룹 생성·이름 변경에서 앞뒤에 NBSP, U+FEFF, U+3000, U+2028, U+202F, 탭, 줄바꿈을 섞어 붙인 "팀A" | 201·200, 저장된 이름 "팀A" (정책 2.1 제1항, DESIGN_REVIEW 6.20) |
+| GRP-02e | A | – | 이름이 지우는 문자만으로 됨(NBSP + U+3000 + 탭) | 400 `INVALID_INPUT` |
+| GRP-02f | A | – | 본문 50자 + 앞뒤 NBSP / 본문 51자 + 앞뒤 NBSP | 201, 저장 50자 / 400 `INVALID_INPUT`(500 아님) |
+| GRP-02g | A | – | 앞이나 뒤에 NEL(U+0085)이 붙은 "팀A", 앞에 U+001F가 붙은 "팀A"(Java `strip()`은 지우지만 JS `trim()`은 지우지 않음) / 가운데에 NEL이 있는 "팀\u0085A" | 400 `INVALID_INPUT` / 201(기존 동작 유지) |
+| GRP-02h | U | – | 이름 정리 함수에 위 집합의 각 문자를 앞뒤에 붙임 / U+0085·U+200B·U+001C~U+001F | 각 문자 모두 지워짐 / 그대로 남음 |
 | GRP-04 | – | (삭제) | – | 그룹을 단독으로 만들므로 "스페이스 생성 중 일부 실패" 롤백 케이스가 없어짐 |
 | GRP-05 | I | G에 스페이스 2개, 대기 중인 초대 1건 | alice가 그룹 이름 입력과 본인 재확인 후 삭제 | 204. 그룹 행에만 `deleted_at`. 이후 G와 그 스페이스는 모든 사용자에게 404이고 목록에서 사라짐. 대기 중인 초대는 수락할 수 없음 |
 | GRP-05a | A | – | 그룹 이름 불일치 / 재확인 없음·틀림 | 400 `GROUP_NAME_MISMATCH` / 400 `REAUTH_FAILED`. 삭제되지 않음 |
@@ -184,7 +190,9 @@
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | SPC-01 | A | – | alice가 스페이스 생성 `{name}` | 201. 담당자 없음. `spaceCode` 없음 (⚠️ as-is: 서버가 UUID `spaceCode` 발급) |
-| SPC-01e | A | – | 스페이스 생성·이름 변경에서 이름 중간에 탭, 줄바꿈, U+0000, U+001F, U+007F가 있음, 또는 NBSP·NEL·U+202F 안쪽에 탭·줄바꿈이 있음 / NBSP를 붙여 51자 | 400 `INVALID_INPUT` (정책 3.1, 500 아님). 이름은 바뀌지 않음 |
+| SPC-01e | A | – | 스페이스 생성·이름 변경에서 이름 중간에 탭, 줄바꿈, U+0000, U+001F, U+007F가 있음 / NEL(U+0085) 바로 안쪽에 탭이 있음 | 400 `INVALID_INPUT`, 이름은 그대로 (정책 3.1, DESIGN_REVIEW 6.20) |
+| SPC-01f | A | – | 앞뒤에 NBSP·U+FEFF·U+3000·U+2028을 붙인 이름 / 지우는 문자만으로 된 이름 | 201·200, 앞뒤를 지운 이름 저장 / 400 `INVALID_INPUT` |
+| SPC-01g | A | – | 본문 50자 + 앞뒤 NBSP / 본문 51자 + 앞뒤 NBSP | 201, 저장 50자 / 400 `INVALID_INPUT`(500 아님) |
 | SPC-02 | I | 진행 중 인계 있음 | 스페이스 이름 변경, 삭제 요청 | 409 `HANDOVER_IN_PROGRESS` (S5) (⚠️ as-is 400) |
 | SPC-03 | I | – | 스페이스 삭제 완료 | 스페이스 행에만 `deleted_at`. 하위 자료는 스페이스 상태로 판정 (SDEL, PURGE) |
 | SPC-04 | A | bob이 S·S2 담당자, bob→carol 인계가 S에서 진행 중(`ASSIGNOR_TURN`) | bob / carol이 대시보드 내 스페이스 조회(`page` 생략) | 200, `page=1`. bob: S2, S 순서(id 내림차순), 둘 다 `myRole=ASSIGNEE`, S의 `ongoingHandover`={id, `ASSIGNOR_TURN`, 시작+14일}, S2는 null. carol: S 하나, `myRole=RECEIVER`, `assignee`=bob, `group`={G id, 이름}. 응답은 `{content, page=1, size=7, totalElements, totalPages=1}` |
@@ -917,8 +925,90 @@
 | OPS-64 | I | 새 그룹 G2 대상(`GROUP`) 행, G의 스페이스 S 대상(`SPACE`) 행(`OperationRecorder`로 직접 기록). G2 삭제, S는 삭제 요청·승인으로 따로 삭제, 30일 경과 | 영구 삭제 작업 실행 | G2와 S는 영구 삭제되고 운영 기록 두 행은 남음(대상 번호 그대로). 그룹 삭제 경로와 스페이스 단독 삭제 경로를 모두 지남 |
 | OPS-65 | I | 운영 기록이 있는 운영자 `op1` | 같은 날 영구 삭제 작업 실행 | 운영 기록·운영자 계정 그대로 (FK와 정리 작업이 충돌하지 않음) |
 
+### 운영 조회
+L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상세, L3 그룹 목록, L4 그룹 상세, L5 그룹 멤버 이력, L6 스페이스 상세, L7 담당자 변경 이력, L8 인계 목록, L9 스페이스 인계 목록, L10 인계 상세, L11 지워진 대화 기록, L12 운영 기록.
+
+픽스처는 0장과 S8-a(`op1` 확인 세션, `op0`)를 따르고, 테스트 안에서 `op2`(운영자, 2단계 인증 켜짐, S8-a `OperatorTestSupport.createOperator`)를 만든다. 시각은 `MutableClock`이고 이력을 쌓을 때마다 1초씩 넘긴다(정렬 단정이 시각 동률에 기대지 않게). 보관 중인 그룹·스페이스는 기존 삭제 API(그룹 삭제, 스페이스 삭제 요청·승인)로 만든다. 정상 경로로 만들 수 없는 상태를 DB에 직접 넣지 않는다.
+- "G 보관": alice가 G를 삭제(이름·재확인)한 상태
+- "S2 따로 삭제": G에 S2(담당자 없음)를 만들고 alice가 삭제 요청(단독 삭제)한 상태
+
+#### 권한 공통
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-70 | A | – | anon / op1 로그인 1단계만 마친 세션이 L1~L12 각각 | 모두 401 `UNAUTHENTICATED` |
+| OPS-71 | A | alice(OWNER), bob(2단계 인증 켜고 로그인) | L1~L12 각각 | 모두 403 `ACCESS_DENIED` (G의 OWNER여도) |
+| OPS-72 | A | op0 세션(등록 전) | L1~L12 각각 | 모두 403 `OPERATOR_TWO_FACTOR_REQUIRED` |
+| OPS-73 | I | bob의 id, op0의 id, 인증 대기 운영자(운영자 추가 직후)의 id | `OperatorQueryService`의 12개 메서드를 각각 직접 호출 | 메서드마다 bob·인증 대기 운영자 403 `ACCESS_DENIED`, op0 403 `OPERATOR_TWO_FACTOR_REQUIRED` (`OperatorGuard`) |
+| OPS-74 | I | op1 확인 세션 | L1, L4, L12 호출 전후 | `operation_log` 행 수 그대로 (조회는 기록하지 않음) |
+| OPS-74a | A | op1 확인 세션 | L1·L3·L5·L7·L8·L9·L11·L12 각각 `size=0` / `size=101` / `page=0` / `size=1` / `size=100` / `page=999` | 400 `INVALID_INPUT` ×3 / 200 ×2 / 200 빈 `content`, `totalElements` 그대로 |
+
+#### 회원
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, createdAt}`. p는 `status: PENDING`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
+| OPS-76 | A | 위 | L1 `q=BOB` / `q=ob@` / `q=밥`(bob 이름이 "김밥") / `q=   ` / `q`=100자 | 대소문자 무시로 bob 1건 / bob 1건 / bob 1건 / 전체 (공백만은 없음과 같음) / 200 |
+| OPS-76a | A | 위 | L1·L3 `q`에 NUL 문자 | 400 `INVALID_INPUT` (DB가 NUL을 못 받아도 500이 아니다) |
+| OPS-77 | A | 이름이 `50%_할인\`인 계정 x, 이름 `500할인`인 y | L1 `q=50%_` / `q=\` | x만 / x만 (와일드카드·이스케이프 문자가 글자 그대로) |
+| OPS-78 | A | 위 | L1 `role=OPERATOR` / `role=ADMIN` / `q` 101자 | op1·op0만 / 400 `INVALID_INPUT` ×2 |
+| OPS-79 | A | mallory 탈퇴 | L1 `q=mallory` / L2 mallory | 0건 / 200 `withdrawnAt` 있음, `groups: []`, `assignedSpaces: []` (그룹에 속한 적 없음) |
+| OPS-79a | A | G 보관(alice OWNER, S3 담당 alice) → alice 탈퇴 | L2 alice | 200 `withdrawnAt` 있음, `groups`에 G(`owner: true, archived: true`), `assignedSpaces`에 S3(`archived: true`) (DB에 남은 그대로) |
+| OPS-79b | A | 인증 대기 이용자 p 24시간 경과 → 같은 이메일로 다시 가입(옛 계정 치워짐) / 운영자 추가 뒤 같은 이메일로 다시 추가(옛 대기 운영자 치워짐) | L2 옛 계정 id ×2 | 404 `NOT_FOUND` ×2 (치워진 인증 대기 계정은 탈퇴가 아님) |
+| OPS-79c | A | 인증 대기 이용자 p, 24시간 경과(아직 치워지지 않음) | L1 `q=p의 이메일` / L2 p | 1건 `status: PENDING` / 200 `status: PENDING`, `withdrawnAt: null` |
+| OPS-80 | A | bob(G 멤버, S 담당자, 2단계 인증 켜짐), G2(bob이 OWNER, 보관 중), G5(bob 멤버)의 S9(bob 담당, 따로 삭제) | L2 bob | 200. `groups`에 G(`owner: false, archived: false`), G2(`owner: true, archived: true`), G5(`archived: false`), `assignedSpaces`에 S(`groupId: G, archived: false`)·S9(`archived: true`), `workPhone`·`status: ACTIVE`·`twoFactorEnabled: true`. 응답에 `passwordHash`·`totpSecret`·`recoveryCodes`·`loginFailures`·`notificationMailEnabled` 같은 필드 없음 |
+| OPS-81 | A | – | L2 없는 id | 404 `NOT_FOUND` |
+
+#### 그룹·스페이스·이력
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-82 | A | G 활성, G2 보관 중(이름 `가나다 보관`), G3 활성(이름 `가나다`) | L3 기본 / `state=ACTIVE` / `state=ARCHIVED` / `q=가나` / `q=가나&state=ARCHIVED` / `q=%` / `state=DELETED` / `q` 101자 | 셋 다 / G·G3 / G2 / G2·G3 / G2 / 0건 / 400 / 400. 행마다 `owner`, `memberCount`, `spaceCount`, `deletedAt`(G2만) |
+| OPS-83 | A | G에 S(담당 bob), S2 따로 삭제, S3(담당자 없음). alice가 OWNER를 bob에게 양도 | L4 G / L3 G 행 | 200. `owner: bob`, `creator: alice`(정책 2.2), `members` 4명(가입 순, 행마다 `email`·`workPhone`·`withdrawn: false`, bob `owner: true`), `spaces` S·S2·S3 id 순, S2만 `deletedAt` 있음, G `deletedAt: null`, `restoreDeadline: null`, `ownerWithdrawn: false` / `spaceCount = 2` |
+| OPS-84 | A | G 보관(시각 T) | L4 G / L3 `state=ARCHIVED` | 200 `deletedAt = T`, `restoreDeadline = T + 30일`, `ownerWithdrawn: false`, 스페이스 S의 `deletedAt: null` / G의 `spaceCount`는 보관 전과 같음 |
+| OPS-85 | A | G 보관 → alice 탈퇴 | L4 G | 200 `ownerWithdrawn: true`, `owner: {id: alice, name, withdrawn: true}`, `members`의 alice `withdrawn: true` |
+| OPS-86 | A | G 보관 T → T + 30일 + 1초(정리 작업 전) / → 영구 삭제 작업 실행 | L4 G, L6 S, L5 G | 200(`restoreDeadline` 지남) ×3 / 404 `NOT_FOUND` ×3 |
+| OPS-87 | A | ① G 활성, S 진행 중 인계 H(bob→carol, 기한 D) | L6 S / L4 G | `ongoingHandover {id: H, status: ASSIGNOR_TURN, expiresAt: D}`, `deletedAt: null`, `group.deletedAt: null` / S 행에 같은 `ongoingHandover` |
+| OPS-87a | A | ①에서 시각을 D로 넘김(정리 작업 전) | L6 S / L4 G | 둘 다 `ongoingHandover: null` (읽을 때 판정) |
+| OPS-87b | A | ② H 거부로 취소 → S2 따로 삭제(T2) → G 보관(T3) | L6 S / L6 S2 | S: `group.deletedAt = T3`, `deletedAt: null`, `restoreDeadline: null` / S2: `deletedAt = T2`, `restoreDeadline = T2 + 30일`, `group.deletedAt = T3` |
+| OPS-88 | A | G에서 mallory 초대·가입, dave 제거(사이마다 1초), G 보관 | L5 G(`size=2`) | 200 기존 형식(`HistoryRes`), dave 제거 → mallory 가입 순(최근 순) 2건, `totalElements` 맞음. 보관 중이어도 보임 |
+| OPS-89 | A | S 담당자 bob → 1초 뒤 긴급 재지정 carol(사유 "퇴사") → G 보관 | L7 S | 200 기존 형식(`AssignmentChangeRes`), `FORCED`(사유 "퇴사"), `INITIAL` 순 |
+| OPS-89a | A | – | L4·L5 없는 그룹 id / L6·L7·L9·L11 없는 스페이스 id / L10 없는 인계 id | 모두 404 `NOT_FOUND` |
+
+#### 인계
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-90 | A | S 진행 중 인계 H1(기한 D1), 다른 그룹 G2의 S4 진행 중 H2(기한 D2 < D1), S5의 완료 인계 H3 | L8 기본 | 200 H2, H1 순(기한 이른 순), 행마다 `group`, `space`, `assignor`, `receiver`, `expiresAt`, `archived: false`, `cancelReason: null`. H3 없음 |
+| OPS-91 | A | 위 + 시각이 D1 지남(정리 작업 전) | L8 기본 / `state=ALL` / L10 H1 | H1 없음 / H1이 `status: CANCELED`, `cancelReason: EXPIRED`, `endedAt = D1` / 상세도 같은 판정 |
+| OPS-91a | A | 위 | L8 `state=COMPLETED` / `state=ongoing` | 400 `INVALID_INPUT` ×2 |
+| OPS-91b | A | S5(G3)의 거부로 취소된 인계 H4 → G3 보관 | L8 `state=ALL` / 기본 | H4가 `archived: true`로 보임 / H4 없음 |
+| OPS-91c | A | S6(G, 담당 bob)의 거부로 취소된 인계 H5 → S6만 따로 삭제 | L8 `state=ALL` / 기본 | H5가 `archived: true`로 보임 / H5 없음 (그룹은 그대로여도 스페이스가 삭제되면 보관 중) |
+| OPS-92 | A | S에서 인계 시작(인수인계서 모듈 2개, 첨부 1) → bob 서명 → carol 거부 | L9 S / L10 그 인계 | 기존 `SummaryRes`·`DetailRes`와 필드가 같고, 스냅샷 모듈 2개·첨부 이름·위치·크기 포함. 운영자는 인계 당사자가 아니어도 200 |
+| OPS-92a | A | OPS-92 뒤 G 보관 | L9 S / L10 그 인계 | 200 둘 다(보관 중 대상도 보임, OWNER id를 보관 그룹에서 읽음) |
+| OPS-93 | A | OPS-92 뒤 G 보관 → 30일 → 영구 삭제 작업 | L10 그 인계 / L9 S | 404 `NOT_FOUND` ×2 |
+
+#### 지워진 대화 기록
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-94 | A | bob이 S에서 질문 2개(모델 스텁, 출처: 1번은 파일 f1, 2번은 bob의 작성 중 문서 모듈 m1) → 긴급 재지정으로 carol 담당(시각 T) → carol 질문 1개 | L11 S | 200. bob의 2건만(id 내림차순), 행마다 `user {bob}`, `question`, `answer`, `askedAt`, `resetAt = T`. 2번 `sources: [{type: DOCUMENT, documentId: bob 문서(지금은 "인계 없이 종료" 고정), title, moduleId: m1}]`, 1번 `sources: [{type: FILE, itemId: f1, name: "f1 이름"}]`. carol의 현재 대화 없음 |
+| OPS-94a | A | OPS-94 뒤 carol이 f1을 휴지통으로 → 영구 삭제 / carol에게서 dave로 다시 긴급 재지정(bob 문서가 가장 최근 고정 문서가 아니게 됨) | L11 S | f1 출처는 `{type: FILE, itemId: f1, name: null}`, bob 문서 출처는 제목 그대로 (참고 범위와 관계없이 풀림) |
+| OPS-94b | A | `sources` JSON이 깨진 지워진 대화 행(SRC-05와 같은 방식으로 만듦) | L11 S | 200, 그 행 `sources: null`, 다른 행은 정상 |
+| OPS-95 | A | OPS-94 | L11 `userId=carol` / `userId=bob` / `userId=없는 id` / `userId=abc` | 0건 / 2건 / 0건 / 400 `INVALID_INPUT` |
+| OPS-96 | A | OPS-94에서 T + 90일 − 1초 / T + 90일 (정리 작업은 돌리지 않음) | L11 S | 2건 / 0건 (정리 작업이 늦어도 90일 넘긴 기록은 안 보임) |
+| OPS-97 | A | OPS-94(T + 1일) 뒤 bob 탈퇴 / 그 뒤 G 보관 | L11 S | 2건, `user.withdrawn: true` (탈퇴해도 보관 유지, 6.3 제3항) / 2건 (보관 중 스페이스도) |
+
+#### 운영 기록
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-98 | A | op2 생성. op1이 운영자 추가 2번(시각 T1, T2), 테스트 지원 코드로 op2의 `OPERATOR_ADDED`/`GROUP`/G 기록 1행(T3, V8 CHECK가 허용하는 값) | L12 기본 / `operatorId=op1` / `targetType=GROUP&targetId=G` / `targetType=GROUP` / `action=OPERATOR_ADDED` / `from=T2&to=T3` / `from=T2` / `to=T2` / `from=T2&to=T2` / `operatorId=없는 id` | 3건 최근 순 / 2건 / 1건 / 1건 / 3건 / 2건(양 끝 포함) / 2건 / 2건 / 1건 / 0건. 행마다 `operator {id, name, withdrawn}`, `action`, `targetType`, `targetId`, `reason`, `occurredAt` |
+| OPS-99 | A | 위 | `targetId=G`만 / `from=T3&to=T1` / `action=NOPE` / `targetType=NOPE` / `from=어제` | 400 `INVALID_INPUT` ×5 |
+| OPS-99c | A | 위 | L12 `from=+300000-01-01T00:00:00Z` / `to=-5000-01-01T00:00:00Z` | 400 `INVALID_INPUT` ×2 (DB 시각 범위 밖이라도 500이 아니다) |
+| OPS-99b | A | 지원 코드로 `occurred_at`이 지금 − 365일 정각인 행 A, − 365일 + 1초인 행 B(정리 작업 전) | L12 기본 | B만 보임 (1년이 지난 기록은 정리 전이라도 안 보임, OPS-63과 같은 경계) |
+
+#### 쿼리 수
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-99a | I | 목록마다 대상 2건 / 12건(그룹·사람·상태를 섞음. L2는 소속 그룹·담당 스페이스 2 → 12, L4는 멤버·스페이스 2 → 12, L11은 메시지마다 다른 파일·문서 출처) | L1~L5, L7~L9, L11, L12의 SQL 실행 수 (`QueryCounter`, HIS-09 방식) | 목록마다 2건일 때와 12건일 때 같음 (NFR-04) |
+
 ### 운영 통계
-> 기준: [`정책.md`](./정책.md) 10.5. 지금 = `2026-12-11T03:00:00Z`(한국 12-11 12:00, `MutableClock`). 숫자는 테스트가 만든 행만 있는 깨끗한 DB 기준이며, 픽스처 계정이 미리 있으면 실행 전 값과의 차이로 단정한다.
+> 기준: [`정책.md`](./정책.md) 10.6. 지금 = `2026-12-11T03:00:00Z`(한국 12-11 12:00, `MutableClock`). 숫자는 테스트가 만든 행만 있는 깨끗한 DB 기준이며, 픽스처 계정이 미리 있으면 실행 전 값과의 차이로 단정한다.
 
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
@@ -953,7 +1043,7 @@
 
 ### 운영 변경·회원 정지 (S8-b2)
 
-> 기준: [`정책.md`](./정책.md) 10.6, 10.7, 2.6 제2항, 3.2, 3.3, 5.4, 5.6, 7.2 제5항, 10.2 제6항, 11.1, 11.3. 결정 배경은 `DESIGN_REVIEW.md` 6.20.
+> 기준: [`정책.md`](./정책.md) 10.7, 10.8, 2.6 제2항, 3.2, 3.3, 5.4, 5.6, 7.2 제5항, 10.2 제6항, 11.1, 11.3. 결정 배경은 `DESIGN_REVIEW.md` 6.21.
 픽스처: `TEST_SPEC.md` 0장 + S8-a(`op1` 확인 세션, `op0`). 추가로 `op2`(운영자, 2단계 인증 켜짐). 시각은 `MutableClock`, 메일은 GreenMail. 알림은 `notification` 행으로 확인한다. "올바른 요청"은 `{reason: "운영 조치", reauth: {code: 지금 구간 코드}}`.
 
 #### 공통 (A, I)
@@ -999,7 +1089,7 @@
 | OPS-128 | A | H 완료 / H 거부로 취소 / H 만료 정리 완료(`EXPIRED`) | C3 | 409 `HANDOVER_ENDED` / 409 `HANDOVER_ENDED` / 409 `HANDOVER_EXPIRED`. 운영 기록 없음 |
 | OPS-129 | A | H 기한 `D`, 시각 D − 1초 / D 정각(정리 작업 미실행) | C3 | 204 / 409 `HANDOVER_EXPIRED`이고 H 행은 바뀌지 않음(거부 API EXP-02처럼 롤백), 운영 기록 없음 |
 | OPS-130 | A | OPS-125 뒤 | bob이 같은 인수자로 인계 다시 시작 | 201 (5.4 제5항) |
-| OPS-131 | A | bob 정지 상태에서 H(`ASSIGNOR_TURN`) | C3 | 204 (정지자 차례 인계 취소, 10.7 제5항). bob 알림은 쌓임, 메일 없음 |
+| OPS-131 | A | bob 정지 상태에서 H(`ASSIGNOR_TURN`) | C3 | 204 (정지자 차례 인계 취소, 10.8 제5항). bob 알림은 쌓임, 메일 없음 |
 | OPS-132 | A | G 보관 직전 상태를 만들 수 없으므로 S2(따로 삭제)에 대해 DB로 진행 중 인계 행을 넣음 | C3 그 인계 | 404 `NOT_FOUND` |
 | OPS-133 | I | H `RECEIVER_TURN` | C3와 carol의 거부를 동시에 / C3 두 번 동시 | 하나만 성공, 나머지 409 `HANDOVER_ENDED`. 취소 사유는 성공한 쪽, 운영 기록은 C3가 성공했을 때만 1행 |
 

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영자의 보관 스페이스 복구 (정책 10.6 제3항). 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
+ * 운영자의 보관 스페이스 복구 (정책 10.7 제3항). 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
  * 스페이스 자신이 삭제되어 있고 그룹이 활성일 때만 복구한다. 담당자는 그대로 돌아온다(보관 중 이탈·탈퇴로 비워졌으면 없음).
  */
 @Component

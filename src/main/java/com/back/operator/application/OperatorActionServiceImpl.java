@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영자의 변경 작업 (정책 10.6, 10.7). 모든 작업이 같은 순서를 따른다:
+ * 운영자의 변경 작업 (정책 10.7, 10.8). 모든 작업이 같은 순서를 따른다:
  * 운영자 판정({@link OperatorGuard}) → 본인 재확인 → 대상 잠금·존재(404) → 상태 규칙(409) → 변경 → 운영 기록 → 커밋 뒤 이벤트.
  * 재확인이 대상 확인보다 먼저라 재확인 없이 대상의 존재를 떠볼 수 없다. 실제 변경은 각 기능 패키지의 메서드가 하고,
  * 운영 기록이 실패하면 변경과 알림(같은 트랜잭션의 행)이 함께 롤백된다. 세션 종료와 메일은 커밋 뒤에 한다.

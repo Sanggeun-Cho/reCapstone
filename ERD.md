@@ -395,7 +395,7 @@ erDiagram
     }
 ```
 
-- `users.suspended_at`: 정지(정책 10.7). `status`(`PENDING`/`ACTIVE`)와 다른 축이라 열로 둔다. `ck_users_suspended_active`가 인증 대기 계정의 정지를 막는다.
+- `users.suspended_at`: 정지(정책 10.8). `status`(`PENDING`/`ACTIVE`)와 다른 축이라 열로 둔다. `ck_users_suspended_active`가 인증 대기 계정의 정지를 막는다.
 - `handover.cancel_reason`: V6에서 이름 없이 열에 붙었던 CHECK를 지우고 `ck_handover_cancel_reason`으로 다시 만들며 `OPERATOR_CANCELLED`를 더한다. `ck_handover_rejection`(거부만 사유 문장)은 그대로다.
 - `operation_log.action`: `GROUP_RESTORED`, `SPACE_RESTORED`, `HANDOVER_CANCELLED`, `ASSIGNEE_CHANGED`, `TWO_FACTOR_RESET`, `USER_SUSPENDED`, `USER_UNSUSPENDED`를 더한다.
 - `notification.type`: `GROUP_RESTORED`, `SPACE_RESTORED`, `ASSIGNEE_CHANGED_BY_OPERATOR`, `ASSIGNEE_SUSPENDED`를 더한다(메일 없음).

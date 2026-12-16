@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 운영자의 변경 작업과 회원 정지 (정책 10.6, 10.7). 모두 운영자(2단계 인증 확인 세션)와 본인 재확인이 필요하고 운영 기록을 남긴다.
+ * 운영자의 변경 작업과 회원 정지 (정책 10.7, 10.8). 모두 운영자(2단계 인증 확인 세션)와 본인 재확인이 필요하고 운영 기록을 남긴다.
  */
 @Tag(name = ApiTags.OPERATOR)
 @RestController
@@ -35,7 +35,7 @@ public class OperatorActionController {
 
     @Operation(summary = "보관 중인 그룹 복구", description = COMMON
             + "보관 기간(30일) 안의 그룹을 되살린다. 함께 숨었던 스페이스는 돌아오고, 따로 삭제한 스페이스와 무효가 된 초대·삭제 요청은 "
-            + "돌아오지 않는다 · 보관 중에 OWNER가 탈퇴한 그룹은 복구하지 않는다 · 멤버에게 알린다 · 정책 10.6 제2항")
+            + "돌아오지 않는다 · 보관 중에 OWNER가 탈퇴한 그룹은 복구하지 않는다 · 멤버에게 알린다 · 정책 10.7 제2항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.NOT_ARCHIVED, ErrorCode.RESTORE_PERIOD_ENDED, ErrorCode.RESTORE_OWNER_WITHDRAWN})
     @PostMapping("/groups/{groupId}/restore")
@@ -47,7 +47,7 @@ public class OperatorActionController {
 
     @Operation(summary = "보관 중인 스페이스 복구", description = COMMON
             + "따로 삭제한 스페이스를 보관 기간(30일) 안에 되살린다. 그룹이 보관 중이면 그룹을 먼저 복구한다 · "
-            + "OWNER와 담당자에게 알린다 · 정책 10.6 제3항")
+            + "OWNER와 담당자에게 알린다 · 정책 10.7 제3항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.NOT_ARCHIVED, ErrorCode.RESTORE_PERIOD_ENDED, ErrorCode.GROUP_ARCHIVED})
     @PostMapping("/spaces/{spaceId}/restore")
@@ -59,7 +59,7 @@ public class OperatorActionController {
 
     @Operation(summary = "진행 중인 인계 취소", description = COMMON
             + "인계 기록에는 \"운영자 취소\"로 남고 운영자 이름·사유는 보이지 않는다 · 인계자·인수자·OWNER에게 알린다 · "
-            + "끝났거나 기한이 지난 인계는 취소할 수 없다 · 정책 10.6 제4항")
+            + "끝났거나 기한이 지난 인계는 취소할 수 없다 · 정책 10.7 제4항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.HANDOVER_ENDED, ErrorCode.HANDOVER_EXPIRED})
     @PostMapping("/handovers/{handoverId}/cancellation")
@@ -71,7 +71,7 @@ public class OperatorActionController {
 
     @Operation(summary = "스페이스 담당자 지정·비우기", description = COMMON
             + "userId가 null이면 비운다 · 담당자가 있으면 긴급 재지정과 같은 효과(진행 중인 인계 취소, 인수인계서 고정, 대화 기록 리셋), "
-            + "없으면 최초 지정·공석 충원 · 변경 이력에는 \"운영자\"와 사유 \"운영자 조치\"로 남는다 · 정책 10.6 제5항")
+            + "없으면 최초 지정·공석 충원 · 변경 이력에는 \"운영자\"와 사유 \"운영자 조치\"로 남는다 · 정책 10.7 제5항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.NOT_GROUP_MEMBER})
     @PutMapping("/spaces/{spaceId}/assignee")
@@ -82,7 +82,7 @@ public class OperatorActionController {
 
     @Operation(summary = "2단계 인증 초기화", description = COMMON
             + "이용자와 다른 운영자가 대상이며 자기 계정은 안 된다 · 그 계정의 모든 세션을 종료하고 보안 안내 메일을 보낸다 · "
-            + "정책 10.6 제6항·제7항")
+            + "정책 10.7 제6항·제7항")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.OPERATOR_SELF_TARGET, ErrorCode.TWO_FACTOR_NOT_ENABLED})
     @PostMapping("/users/{userId}/two-factor/reset")
@@ -94,7 +94,7 @@ public class OperatorActionController {
 
     @Operation(summary = "회원 정지", description = COMMON
             + "기한 없이 정지하고 모든 세션을 종료한다. 그룹·스페이스의 지위와 자료는 그대로다 · 정지된 사람이 담당자인 스페이스의 "
-            + "OWNER에게 알린다 · 다른 운영자 계정도 정지할 수 있고 자기 계정은 안 된다 · 정책 10.7")
+            + "OWNER에게 알린다 · 다른 운영자 계정도 정지할 수 있고 자기 계정은 안 된다 · 정책 10.8")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.OPERATOR_SELF_TARGET, ErrorCode.ALREADY_SUSPENDED, ErrorCode.ACCOUNT_NOT_ACTIVE})
     @PostMapping("/users/{userId}/suspension")
@@ -104,7 +104,7 @@ public class OperatorActionController {
         actionService.suspend(user.userId(), userId, req);
     }
 
-    @Operation(summary = "회원 정지 해제", description = COMMON + "해제하면 정지 전과 같이 쓸 수 있다. 해제는 알리지 않는다 · 정책 10.7")
+    @Operation(summary = "회원 정지 해제", description = COMMON + "해제하면 정지 전과 같이 쓸 수 있다. 해제는 알리지 않는다 · 정책 10.8")
     @ApiErrors({ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED, ErrorCode.REAUTH_FAILED, ErrorCode.ACCOUNT_LOCKED,
             ErrorCode.NOT_SUSPENDED})
     @PostMapping("/users/{userId}/suspension/release")

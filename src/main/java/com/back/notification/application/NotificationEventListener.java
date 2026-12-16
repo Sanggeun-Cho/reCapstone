@@ -140,7 +140,7 @@ public class NotificationEventListener {
         publish(NotificationType.SPACE_DELETION_EXPIRED, null, Scope.space(event.groupId(), event.spaceId()), to.map);
     }
 
-    // --- 운영자 조치 (정책 11.1, 10.6, 10.7) ---
+    // --- 운영자 조치 (정책 11.1, 10.7, 10.8) ---
 
     @EventListener
     public void on(GroupEvents.Restored event) {

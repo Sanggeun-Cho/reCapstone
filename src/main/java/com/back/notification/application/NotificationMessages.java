@@ -88,7 +88,7 @@ public class NotificationMessages {
             case HANDOVER_CANCELLED -> "'%s' 스페이스 인계가 %s 취소되었습니다. 필요하면 담당자가 인계를 다시 시작할 수 있습니다."
                     .formatted(f.spaceName(), cancelReason(f.cancelReason()));
             case HANDOVER_EXPIRING -> expiring(f.spaceName(), deadlineOf(f));
-            // 운영자 조치. 운영자 이름과 운영자가 적은 사유는 넣지 않는다 (정책 10.6 제8항)
+            // 운영자 조치. 운영자 이름과 운영자가 적은 사유는 넣지 않는다 (정책 10.7 제8항)
             case GROUP_RESTORED -> "'%s' 그룹이 운영자에 의해 복구되었습니다. 그룹 화면에서 확인해 주세요."
                     .formatted(f.groupName());
             case SPACE_RESTORED -> "'%s' 그룹의 '%s' 스페이스가 운영자에 의해 복구되었습니다."

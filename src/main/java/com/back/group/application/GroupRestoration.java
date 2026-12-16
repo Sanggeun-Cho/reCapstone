@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영자의 보관 그룹 복구 (정책 10.6 제2항, 2.6). 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
+ * 운영자의 보관 그룹 복구 (정책 10.7 제2항, 2.6). 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
  * 그룹 행의 {@code deleted_at}만 지운다. 함께 숨었던 스페이스는 행을 바꾸지 않았으므로 저절로 돌아오고,
  * 따로 삭제한 스페이스와 그룹 삭제 때 무효가 된 초대·삭제 요청은 돌아오지 않는다.
  */

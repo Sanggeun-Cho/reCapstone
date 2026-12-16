@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 보관 중인 그룹·스페이스의 복구 (TEST_SPEC 10장 OPS-110~123, 정책 10.6 제2항·제3항, 2.6, 이슈 #44).
+ * 보관 중인 그룹·스페이스의 복구 (TEST_SPEC 10장 OPS-110~123, 정책 10.7 제2항·제3항, 2.6, 이슈 #44).
  */
 class OperatorRestoreApiTest extends OperatorActionTestSupport {
 
@@ -69,7 +69,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-110: 보관 10일째 G를 복구하면 204. 멤버·OWNER·스페이스가 돌아오고, 초대·삭제 요청은 돌아오지 않는다. 운영 기록 1행, 멤버 4명에게 GROUP_RESTORED")
     void restoreGroup() throws Exception {
-        // 근거: 정책 10.6 제2항, 2.6 제3항, 11.1
+        // 근거: 정책 10.7 제2항, 2.6 제3항, 11.1
         // given
         invite(ALICE, g, MALLORY);
         requestDeletionOk(ALICE, s);
@@ -117,7 +117,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-111: 그룹 삭제 전에 따로 삭제한 S2는 그룹을 복구해도 삭제 상태(deleted_at = 그때) 그대로다")
     void separatelyDeletedSpaceStaysDeleted() throws Exception {
-        // 근거: 정책 2.6 제3항, 10.6 제2항
+        // 근거: 정책 2.6 제3항, 10.7 제2항
         // given
         Instant t1 = deleteS2Alone();
         clock.advance(Duration.ofDays(1));
@@ -164,7 +164,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-113: 보관 중에 OWNER alice가 탈퇴한 G는 409 RESTORE_OWNER_WITHDRAWN. G 보관 그대로, 운영 기록 없음")
     void ownerWithdrawnGroupIsNotRestored() throws Exception {
-        // 근거: 정책 2.6 제5항, 10.6 제2항
+        // 근거: 정책 2.6 제5항, 10.7 제2항
         // given
         deleteGroupOk(g, "G");
         withdraw(ALICE).andExpect(status().is2xxSuccessful());
@@ -230,7 +230,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-116: 활성 G를 C1, 활성 S를 C2로 복구하면 409 NOT_ARCHIVED ×2")
     void activeTargetsAreNotArchived() throws Exception {
-        // 근거: 정책 10.6 제2항·제3항
+        // 근거: 정책 10.7 제2항·제3항
         // when / then
         restoreGroup(g).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_ARCHIVED"));
         restoreSpace(s).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_ARCHIVED"));
@@ -242,7 +242,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-117: 따로 삭제한 S2(담당 carol)를 30일 − 1초에 복구하면 204. 담당자 carol, 승인된 삭제 요청 APPROVED 그대로, alice·carol에게 SPACE_RESTORED")
     void restoreSpace() throws Exception {
-        // 근거: 정책 10.6 제3항, 11.1
+        // 근거: 정책 10.7 제3항, 11.1
         // given
         Instant t = deleteS2WithCarol();
         clearNotifications();
@@ -283,7 +283,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-118: 그룹이 보관 중이면 따로 삭제한 S2 / 함께 숨은 S / 기한이 지난 S2 모두 409 GROUP_ARCHIVED (그룹 보관이 먼저)")
     void groupMustBeRestoredFirst() throws Exception {
-        // 근거: 정책 10.6 제3항, 이슈 #44 "409 검사 순서" C2
+        // 근거: 정책 10.7 제3항, 이슈 #44 "409 검사 순서" C2
         // given
         Instant t = deleteS2Alone();
         deleteGroupOk(g, "G");
@@ -299,7 +299,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-119: 따로 삭제한 S2의 담당 carol이 그룹에서 나간 뒤 복구하면 204, 담당자 없음, alice에게만 SPACE_RESTORED")
     void leftAssigneeIsNotRestored() throws Exception {
-        // 근거: 정책 10.6 제3항, 2.3 (이탈 때 보관 스페이스 담당을 비움)
+        // 근거: 정책 10.7 제3항, 2.3 (이탈 때 보관 스페이스 담당을 비움)
         // given
         deleteS2WithCarol();
         leaveOk(CAROL, g);
@@ -317,7 +317,7 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-120: 따로 삭제한 S2를 정확히 30일에 복구하면 409 RESTORE_PERIOD_ENDED")
     void spaceRetentionEnded() throws Exception {
-        // 근거: 정책 2.6 제1항, 10.6 제3항
+        // 근거: 정책 2.6 제1항, 10.7 제3항
         // given
         Instant t = deleteS2Alone();
         requestAt(t.plus(RETENTION));

@@ -44,7 +44,7 @@ public abstract class OperatorActionTestSupport extends NotificationTestSupport 
     protected static final String OP0 = "op0@example.com";
     protected static final String OP2 = "op2@example.com";
     protected static final String REASON = "운영 조치";
-    /** 운영자 경로의 담당자 변경 이력 사유 (정책 10.6 제8항) */
+    /** 운영자 경로의 담당자 변경 이력 사유 (정책 10.7 제8항) */
     protected static final String OPERATOR_ACTION_REASON = "운영자 조치";
 
     @Autowired

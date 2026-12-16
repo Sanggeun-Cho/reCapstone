@@ -19,7 +19,7 @@ public class OperatorGuard {
 
     /**
      * 활성 운영자가 아니거나 정지된 운영자이면 {@code ACCESS_DENIED}, 2단계 인증이 꺼져 있으면 {@code OPERATOR_TWO_FACTOR_REQUIRED}.
-     * 정지된 운영자는 세션이 끊기지만, 정지 직전에 시작한 요청도 여기서 막는다 (정책 10.7 제7항).
+     * 정지된 운영자는 세션이 끊기지만, 정지 직전에 시작한 요청도 여기서 막는다 (정책 10.8 제7항).
      */
     public User check(long operatorId) {
         User operator = userRepository.findById(operatorId)

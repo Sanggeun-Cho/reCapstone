@@ -25,7 +25,7 @@ public enum NotificationType {
     HANDOVER_COMPLETED(false),
     HANDOVER_CANCELLED(false),
     HANDOVER_EXPIRING(true),
-    // 운영자 조치 (정책 11.1, 10.6, 10.7). 메일 없음
+    // 운영자 조치 (정책 11.1, 10.7, 10.8). 메일 없음
     GROUP_RESTORED(false),
     SPACE_RESTORED(false),
     ASSIGNEE_CHANGED_BY_OPERATOR(false),

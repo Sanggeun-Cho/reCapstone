@@ -24,7 +24,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 회원 정지·해제 (TEST_SPEC 10장 OPS-150~165, 정책 10.7, 7.2 제5항, 11.1 제4항, 11.3 제5항, 이슈 #44).
+ * 회원 정지·해제 (TEST_SPEC 10장 OPS-150~165, 정책 10.8, 7.2 제5항, 11.1 제4항, 11.3 제5항, 이슈 #44).
  */
 class OperatorSuspensionApiTest extends OperatorActionTestSupport {
 
@@ -49,7 +49,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-150: 세션 2개인 bob을 정지하면 204. suspended_at = 지금, status ACTIVE, 멤버·담당자 그대로, 두 세션 401, 운영 기록, alice에게 ASSIGNEE_SUSPENDED(S, bob 이름 없음), bob 알림 없음")
     void suspendUser() throws Exception {
-        // 근거: 정책 10.7 제1항~제4항, 이슈 #44 "정지 알림"
+        // 근거: 정책 10.8 제1항~제4항, 이슈 #44 "정지 알림"
         // given
         Cookie first = loginCookie(BOB);
         Cookie second = loginCookie(BOB);
@@ -138,7 +138,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-153: 정지를 해제하면 204, bob은 로그인해 S 파일 목록을 본다. suspended_at NULL, 운영 기록 USER_UNSUSPENDED, 해제 알림 없음")
     void releaseSuspension() throws Exception {
-        // 근거: 정책 10.7 제1항·제3항
+        // 근거: 정책 10.8 제1항·제3항
         // given
         suspendOk(bob);
         clearNotifications();
@@ -158,7 +158,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-154: 정지 상태 충돌 — 이미 정지 / 정지 아님 해제 / 인증 대기 정지·해제 / 탈퇴자 / 자기 해제")
     void suspensionStateConflicts() throws Exception {
-        // 근거: 정책 10.7 제1항, 이슈 #44 "409 검사 순서" C6·C7
+        // 근거: 정책 10.8 제1항, 이슈 #44 "409 검사 순서" C6·C7
         // given
         suspendOk(bob);
         long pending = createPendingUser("pending@example.com");
@@ -178,7 +178,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-155: op1이 자기 계정을 정지하면 409 OPERATOR_SELF_TARGET")
     void cannotSuspendSelf() throws Exception {
-        // 근거: 정책 10.6 제7항
+        // 근거: 정책 10.7 제7항
         // when / then
         suspend(op1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPERATOR_SELF_TARGET"));
         assertThat(suspendedAt(op1)).isNull();
@@ -187,7 +187,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-156: 다른 운영자 op2를 정지하면 204, op2 세션 401, 로그인 403 ACCOUNT_SUSPENDED, 운영자 추가 직접 호출 403 ACCESS_DENIED")
     void suspendAnotherOperator() throws Exception {
-        // 근거: 정책 10.7 제7항, 이슈 #44 "운영자 해제"
+        // 근거: 정책 10.8 제7항, 이슈 #44 "운영자 해제"
         // given
         Cookie first = mfaSession(OP2, op2Secret);
         Cookie second = mfaSession(OP2, op2Secret);
@@ -208,7 +208,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-156a: 정지를 해제한 op2는 다시 로그인·2단계 인증을 거쳐 운영자 API를 쓴다 (204 / 200 / 201)")
     void releasedOperatorWorksAgain() throws Exception {
-        // 근거: 정책 10.7 제3항
+        // 근거: 정책 10.8 제3항
         // given
         suspend(op2).andExpect(status().isNoContent());
 
@@ -223,7 +223,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-157: bob이 여러 스페이스 담당이면 활성 그룹의 다른 OWNER에게만 알린다(G의 S → alice, G2의 S5 → carol). 본인 OWNER·보관 그룹·삭제 스페이스는 없음")
     void suspensionNoticeTargets() throws Exception {
-        // 근거: 정책 10.7 제4항, 이슈 #44 "정지 알림"
+        // 근거: 정책 10.8 제4항, 이슈 #44 "정지 알림"
         // given
         long g2 = createGroup(carol, "G2");
         join(g2, carol, bob);
@@ -289,7 +289,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-158: 인수자 carol이 정지돼도 H는 RECEIVER_TURN 그대로다. 만료 임박 알림은 쌓이되 메일 할 일은 없고, 기한이 지나면 EXPIRED로 취소된다")
     void suspensionDoesNotChangeHandover() throws Exception {
-        // 근거: 정책 10.7 제5항·제6항, 11.3 제5항
+        // 근거: 정책 10.8 제5항·제6항, 11.3 제5항
         // given
         long h = startByBob();
         signOk(BOB, h);
@@ -315,7 +315,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-159: 정지된 carol에게 서명 차례가 오면 앱 안 알림 1개, notification_mail 행 없음")
     void suspendedSignerGetsNoMailJob() throws Exception {
-        // 근거: 정책 10.7 제6항, 11.3 제5항
+        // 근거: 정책 10.8 제6항, 11.3 제5항
         // given
         long h = startByBob();
         suspendRow(carol);
@@ -350,7 +350,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-161: 정지된 bob의 비밀번호 재설정 요청은 같은 응답(202), 재설정 204, 로그인은 403 ACCOUNT_SUSPENDED")
     void passwordResetDoesNotLiftSuspension() throws Exception {
-        // 근거: 정책 7.6 제3항, 10.7 제2항, 이슈 #44 "정지 계정의 비밀번호 재설정"
+        // 근거: 정책 7.6 제3항, 10.8 제2항, 이슈 #44 "정지 계정의 비밀번호 재설정"
         // given
         suspendOk(bob);
         greenMail.purgeEmailFromAllMailboxes();
@@ -370,7 +370,7 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-162: 정지된 bob에 대한 그룹 작업(G2 초대 201, S 긴급 재지정 bob → carol 200)은 그대로 된다")
     void groupActionsOnSuspendedUser() throws Exception {
-        // 근거: 정책 10.7 제3항, 이슈 #44 확인 필요 9
+        // 근거: 정책 10.8 제3항, 이슈 #44 확인 필요 9
         // given
         long g2 = createGroup(alice, "G2");
         suspendOk(bob);

@@ -724,7 +724,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?U)\\p{javaWhitespace}*[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F])?\\p{javaWhitespace}*",
+            "pattern" : "[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085])?[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*",
             "type" : "string"
           }
         },
@@ -1774,10 +1774,363 @@
           }
         }
       },
+      "OperatorArchivedSourceRes" : {
+        "description" : "읽을 수 없는 과거 기록은 없음",
+        "properties" : {
+          "documentId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "moduleId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "FILE: 파일, DOCUMENT: 인수인계서 모듈",
+            "enum" : [ "FILE", "DOCUMENT" ],
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorAssignedSpaceRef" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "groupId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorChatArchiveRes" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "askedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "resetAt" : {
+            "description" : "화면에서 지워진 시각",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sources" : {
+            "description" : "읽을 수 없는 과거 기록은 없음",
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorArchivedSourceRes"
+            },
+            "type" : "array"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          }
+        }
+      },
+      "OperatorGroupDetailRes" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "creator" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorMemberRow"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "ownerWithdrawn" : {
+            "description" : "보관 중에 OWNER가 탈퇴해 복구할 수 없음 (정책 2.6 제5항)",
+            "type" : "boolean"
+          },
+          "restoreDeadline" : {
+            "description" : "복구할 수 있는 마지막 시각(삭제 시각 + 보관 기간). 지났어도 영구 삭제 전이면 보인다",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "spaces" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorGroupSpaceRow"
+            },
+            "type" : "array"
+          }
+        }
+      },
+      "OperatorGroupRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "memberCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "spaceCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "OperatorGroupSpaceRow" : {
+        "properties" : {
+          "assignee" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ongoingHandover" : {
+            "$ref" : "#/components/schemas/OperatorOngoingHandoverRef"
+          }
+        }
+      },
+      "OperatorHandoverRow" : {
+        "properties" : {
+          "archived" : {
+            "description" : "그룹이나 스페이스가 보관 중",
+            "type" : "boolean"
+          },
+          "assignor" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "cancelReason" : {
+            "description" : "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)",
+            "enum" : [ "REJECTED", "FORCED_REASSIGNMENT", "EXPIRED" ],
+            "type" : "string"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "group" : {
+            "$ref" : "#/components/schemas/OperatorNamedRef"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "receiver" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "space" : {
+            "$ref" : "#/components/schemas/OperatorNamedRef"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "ASSIGNOR_TURN: 인계자 차례, RECEIVER_TURN: 인수자 차례, ADMIN_TURN: 관리자 차례, COMPLETED: 완료, CANCELED: 취소 (정책 5.3, 5.4)",
+            "enum" : [ "ASSIGNOR_TURN", "RECEIVER_TURN", "ADMIN_TURN", "COMPLETED", "CANCELED" ],
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorMemberRow" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "joinedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "type" : "boolean"
+          },
+          "userId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withdrawn" : {
+            "type" : "boolean"
+          },
+          "workPhone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorNamedRef" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorOngoingHandoverRef" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "ASSIGNOR_TURN: 인계자 차례, RECEIVER_TURN: 인수자 차례, ADMIN_TURN: 관리자 차례, COMPLETED: 완료, CANCELED: 취소 (정책 5.3, 5.4)",
+            "enum" : [ "ASSIGNOR_TURN", "RECEIVER_TURN", "ADMIN_TURN", "COMPLETED", "CANCELED" ],
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorOperationLogRes" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "OPERATOR_BOOTSTRAPPED", "OPERATOR_ADDED" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "operator" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "targetId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetType" : {
+            "enum" : [ "USER", "GROUP", "SPACE", "HANDOVER" ],
+            "type" : "string"
+          }
+        }
+      },
       "OperatorReauthCode" : {
         "description" : "본인 재확인. 인증 앱 코드나 복구 코드 (정책 10.2 제5항)",
         "properties" : {
           "code" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorSpaceDetailRes" : {
+        "properties" : {
+          "assignee" : {
+            "$ref" : "#/components/schemas/GroupRecordedUserRef"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "group" : {
+            "$ref" : "#/components/schemas/OperatorSpaceGroupRef"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ongoingHandover" : {
+            "$ref" : "#/components/schemas/OperatorOngoingHandoverRef"
+          },
+          "restoreDeadline" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorSpaceGroupRef" : {
+        "properties" : {
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
             "type" : "string"
           }
         }
@@ -1959,6 +2312,105 @@
           }
         }
       },
+      "OperatorUserDetailRes" : {
+        "properties" : {
+          "assignedSpaces" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorAssignedSpaceRef"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorUserGroupRef"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "USER: 이용자, OPERATOR: 운영자 (운영 전용 계정, 정책 10.1)",
+            "enum" : [ "USER", "OPERATOR" ],
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "PENDING: 가입했지만 이메일 인증 전, ACTIVE: 이용 가능 (정책 7.1)",
+            "enum" : [ "PENDING", "ACTIVE" ],
+            "type" : "string"
+          },
+          "twoFactorEnabled" : {
+            "type" : "boolean"
+          },
+          "withdrawnAt" : {
+            "description" : "탈퇴한 시각. 탈퇴하지 않았으면 없음",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "workPhone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OperatorUserGroupRef" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "OperatorUserRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "USER: 이용자, OPERATOR: 운영자 (운영 전용 계정, 정책 10.1)",
+            "enum" : [ "USER", "OPERATOR" ],
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "PENDING: 가입했지만 이메일 인증 전, ACTIVE: 이용 가능 (정책 7.1)",
+            "enum" : [ "PENDING", "ACTIVE" ],
+            "type" : "string"
+          },
+          "twoFactorEnabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PageCursorResChatMessageRes" : {
         "properties" : {
           "items" : {
@@ -2001,11 +2453,193 @@
           }
         }
       },
+      "PagePageResGroupHistoryRes" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GroupHistoryRes"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
       "PagePageResHandoverSummaryRes" : {
         "properties" : {
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/HandoverSummaryRes"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResOperatorChatArchiveRes" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorChatArchiveRes"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResOperatorGroupRow" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorGroupRow"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResOperatorHandoverRow" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorHandoverRow"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResOperatorOperationLogRes" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorOperationLogRes"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResOperatorUserRow" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OperatorUserRow"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "PagePageResSpaceAssignmentChangeRes" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SpaceAssignmentChangeRes"
             },
             "type" : "array"
           },
@@ -2329,7 +2963,7 @@
         "properties" : {
           "name" : {
             "minLength" : 1,
-            "pattern" : "(?U)\\p{javaWhitespace}*[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F])?\\p{javaWhitespace}*",
+            "pattern" : "[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085](?:[^\\x00-\\x1F\\x7F]{0,48}[^\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\x00-\\x1F\\x7F\\u0085])?[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*",
             "type" : "string"
           }
         },
@@ -8151,6 +8785,969 @@
         "tags" : [ "알림" ]
       }
     },
+    "/api/v1/operator/groups" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 이름 일부로 찾는다 · 번호 내림차순 · 정책 10.6",
+        "operationId" : "groups",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "default" : "ALL",
+            "enum" : [ "ACTIVE", "ARCHIVED", "ALL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResOperatorGroupRow"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "그룹 목록",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/groups/{groupId}" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 그룹 포함 · 멤버 전부와 스페이스 전부, 복구 기한 · 정책 10.6, 2.6",
+        "operationId" : "group",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorGroupDetailRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "그룹 상세",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/groups/{groupId}/member-history" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.6, 2.3",
+        "operationId" : "memberHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResGroupHistoryRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "그룹 멤버 이력",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/handovers" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · ONGOING: 진행 중인 인계를 기한 이른 순 · ALL: 모든 인계를 최근 순, 보관 중인 대상 포함 · 기한이 지난 인계는 취소(기한 만료)로 보인다 · 정책 10.6, 5.5",
+        "operationId" : "handovers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "default" : "ONGOING",
+            "enum" : [ "ONGOING", "ALL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResOperatorHandoverRow"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "인계 목록",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/handovers/{handoverId}" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 상세와 같은 형식, 스냅샷 포함 · 정책 10.6, 5.6",
+        "operationId" : "handover",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "handoverId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverDetailRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "인계 기록 상세",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/operation-logs" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 운영자·작업·대상·기간(양 끝 포함)으로 거른다 · 대상 번호는 대상 종류와 함께만 · 보관 기간(1년)이 지난 기록은 빠진다 · 최근 순 · 정책 10.4, 10.6",
+        "operationId" : "operationLogs",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "operatorId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "OPERATOR_BOOTSTRAPPED", "OPERATOR_ADDED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetType",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "USER", "GROUP", "SPACE", "HANDOVER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResOperatorOperationLogRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "운영 기록",
+        "tags" : [ "운영" ]
+      }
+    },
     "/api/v1/operator/operators" : {
       "post" : {
         "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 본인 재확인 필요 · 추가한 이메일로 비밀번호 설정 링크(24시간, 한 번)를 보내고 운영 기록을 남긴다 · 비밀번호를 정하기 전의 운영자를 같은 이메일로 다시 추가하면 이전 계정을 치우고 새로 만든다 · 정책 10.3",
@@ -8340,6 +9937,673 @@
           }
         },
         "summary" : "운영자 추가",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/spaces/{spaceId}" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 보관 중인 스페이스 포함 · 담당자와 진행 중인 인계 · 정책 10.6",
+        "operationId" : "space",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorSpaceDetailRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "스페이스 상세",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/spaces/{spaceId}/assignment-changes" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 최근 순 · 정책 10.6, 3.2",
+        "operationId" : "assignmentChanges_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResSpaceAssignmentChangeRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "담당자 변경 이력",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/spaces/{spaceId}/chat-archives" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 담당자가 바뀌어 지워진 대화 기록만, 지워진 때부터 90일 · 질문 최근 순 · 정책 10.6, 6.3 제3항",
+        "operationId" : "chatArchives",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "userId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResOperatorChatArchiveRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "지워진 대화 기록",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/spaces/{spaceId}/handovers" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 인계 기록 목록과 같은 형식 · 정책 10.6, 5.6",
+        "operationId" : "spaceHandovers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "spaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResHandoverSummaryRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "스페이스의 인계 기록",
         "tags" : [ "운영" ]
       }
     },
@@ -8614,6 +10878,313 @@
           }
         },
         "summary" : "운영 추이",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/users" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 이메일·이름 일부로 찾는다(대소문자 무시) · 탈퇴한 계정은 빠진다 · 번호 내림차순 · 정책 10.6, 7.7 제3항",
+        "operationId" : "users",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "description" : "USER: 이용자, OPERATOR: 운영자 (운영 전용 계정, 정책 10.1)",
+            "enum" : [ "USER", "OPERATOR" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePageResOperatorUserRow"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "회원 목록",
+        "tags" : [ "운영" ]
+      }
+    },
+    "/api/v1/operator/users/{userId}" : {
+      "get" : {
+        "description" : "호출: 운영자(2단계 인증 확인을 마친 세션) · 탈퇴한 계정도 보인다 · 소속 그룹과 맡은 스페이스 · 정책 10.6",
+        "operationId" : "user",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorUserDetailRes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INVALID_INPUT" : {
+                    "summary" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INVALID_INPUT",
+                      "detail" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "UNAUTHENTICATED" : {
+                    "summary" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "UNAUTHENTICATED",
+                      "detail" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.",
+                      "status" : 401,
+                      "title" : "Unauthorized",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "ACCESS_DENIED" : {
+                    "summary" : "이 작업을 할 권한이 없습니다.",
+                    "value" : {
+                      "code" : "ACCESS_DENIED",
+                      "detail" : "이 작업을 할 권한이 없습니다.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "OPERATOR_TWO_FACTOR_REQUIRED" : {
+                    "summary" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                    "value" : {
+                      "code" : "OPERATOR_TWO_FACTOR_REQUIRED",
+                      "detail" : "운영자 계정은 2단계 인증을 등록해야 쓸 수 있습니다. 인증 앱으로 2단계 인증을 먼저 등록해 주세요.",
+                      "status" : 403,
+                      "title" : "Forbidden",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "code에 따라 다음 중 하나: OPERATOR_TWO_FACTOR_REQUIRED, ACCESS_DENIED"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "NOT_FOUND" : {
+                    "summary" : "찾는 대상이 없거나 볼 수 없습니다.",
+                    "value" : {
+                      "code" : "NOT_FOUND",
+                      "detail" : "찾는 대상이 없거나 볼 수 없습니다.",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "찾는 대상이 없거나 볼 수 없습니다."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "INTERNAL_ERROR" : {
+                    "summary" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                    "value" : {
+                      "code" : "INTERNAL_ERROR",
+                      "detail" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+                      "status" : 500,
+                      "title" : "Internal Server Error",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "summary" : "회원 상세",
         "tags" : [ "운영" ]
       }
     },
@@ -16889,7 +19460,7 @@
     "description" : "담당자의 챗봇 질문, 대화 기록, 자료 반영 상태 (정책 제6장)",
     "name" : "챗봇"
   }, {
-    "description" : "운영자 추가, 운영 통계 (정책 제10장)",
+    "description" : "운영자 추가, 운영 조회, 운영 통계 (정책 제10장)",
     "name" : "운영"
   }, {
     "description" : "알림 목록, 안 읽은 수, 읽음 표시 (정책 제11장). 알림 메일 설정은 회원 API에 있다",

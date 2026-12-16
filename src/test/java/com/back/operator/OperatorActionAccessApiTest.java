@@ -42,7 +42,7 @@ class OperatorActionAccessApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-100: 비로그인 / bob / alice(OWNER)가 C1~C7을 부르면 401 / 403 ACCESS_DENIED / 403 ACCESS_DENIED, 아무 변경 없음")
     void nonOperatorsAreRejected() throws Exception {
-        // 근거: 정책 10.1, 10.6 제1항
+        // 근거: 정책 10.1, 10.7 제1항
         // given
         archiveGroupRow(g, clock.instant());
 
@@ -142,7 +142,7 @@ class OperatorActionAccessApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-103: C1·C4의 사유가 없음·공백·탭뿐·501자면 400 INVALID_INPUT(실패 횟수 0), 500자면 204·200")
     void reasonIsValidated() throws Exception {
-        // 근거: 정책 10.6 제1항, OperatorDto.REASON_MAX
+        // 근거: 정책 10.7 제1항, OperatorDto.REASON_MAX
         // given
         archiveGroupRow(g, clock.instant());
         String code = "\"reauth\":{\"code\":\"" + wrongCode(op1Secret) + "\"}";
@@ -195,7 +195,7 @@ class OperatorActionAccessApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-105: bob / op0 / 정지된 op2의 id로 C1~C7 서비스를 직접 부르면 403 ACCESS_DENIED / OPERATOR_TWO_FACTOR_REQUIRED / ACCESS_DENIED")
     void serviceGuardsEveryAction() {
-        // 근거: 정책 10.2 제3항, 10.7 제7항 (서비스 계층 판정 OperatorGuard)
+        // 근거: 정책 10.2 제3항, 10.8 제7항 (서비스 계층 판정 OperatorGuard)
         // given
         archiveGroupRow(g, clock.instant());
         suspendRow(op2);

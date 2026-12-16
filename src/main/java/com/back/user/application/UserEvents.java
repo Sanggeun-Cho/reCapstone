@@ -23,13 +23,13 @@ public final class UserEvents {
     }
 
     /**
-     * 운영자의 정지 (정책 10.7 제2항). 커밋 뒤 모든 세션을 종료하고, 같은 트랜잭션에서 담당 스페이스의 OWNER에게 알린다(제4항).
+     * 운영자의 정지 (정책 10.8 제2항). 커밋 뒤 모든 세션을 종료하고, 같은 트랜잭션에서 담당 스페이스의 OWNER에게 알린다(제4항).
      */
     public record Suspended(long userId, long operatorId) {
     }
 
     /**
-     * 운영자의 2단계 인증 초기화 (정책 10.6 제6항). 커밋 뒤 모든 세션을 종료한다.
+     * 운영자의 2단계 인증 초기화 (정책 10.7 제6항). 커밋 뒤 모든 세션을 종료한다.
      */
     public record TwoFactorReset(long userId) {
     }

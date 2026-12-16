@@ -48,7 +48,7 @@ public class Handover extends BaseEntity {
     @Schema(description = "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)")
     public enum CancelReason {
         REJECTED, FORCED_REASSIGNMENT, EXPIRED,
-        /** 운영자가 진행 중인 인계를 취소함 (정책 10.6 제4항). 사유 문장은 운영 기록에만 남긴다 */
+        /** 운영자가 진행 중인 인계를 취소함 (정책 10.7 제4항). 사유 문장은 운영 기록에만 남긴다 */
         OPERATOR_CANCELLED
     }
 
@@ -161,7 +161,7 @@ public class Handover extends BaseEntity {
     }
 
     /**
-     * 운영자가 취소한다 (정책 10.6 제4항). 끝났거나 기한이 지난 인계는 거부와 같은 순서(끝남 → 기한)로 409다.
+     * 운영자가 취소한다 (정책 10.7 제4항). 끝났거나 기한이 지난 인계는 거부와 같은 순서(끝남 → 기한)로 409다.
      */
     public void cancelByOperator(long operatorId, Instant now) {
         requireOngoing(now);

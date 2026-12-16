@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 운영자의 스페이스 담당자 지정·비우기 (TEST_SPEC 10장 OPS-135~139c, 정책 10.6 제5항, 3.2, 3.3, 이슈 #44).
+ * 운영자의 스페이스 담당자 지정·비우기 (TEST_SPEC 10장 OPS-135~139c, 정책 10.7 제5항, 3.2, 3.3, 이슈 #44).
  */
 class OperatorAssigneeApiTest extends OperatorActionTestSupport {
 
@@ -44,7 +44,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-135: 담당 bob·진행 중 H인 S의 담당자를 dave로 바꾸면 긴급 재지정과 같은 효과(H 취소, 문서 고정, 대화 기록 리셋), 변경 이력 actor op1·사유 '운영자 조치', 알림")
     void changeAssigneeActsLikeForcedReassignment() throws Exception {
-        // 근거: 정책 10.6 제5항·제8항, 3.3, 11.1, 6.17 긴급 재지정 알림 규칙
+        // 근거: 정책 10.7 제5항·제8항, 3.3, 11.1, 6.17 긴급 재지정 알림 규칙
         // given
         long h = bobWithOngoingHandover();
 
@@ -76,7 +76,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-135a: 운영자 담당자 변경으로 취소된 H의 상세는 cancellation {reason: FORCED_REASSIGNMENT, by: null}")
     void operatorHiddenInForcedCancellation() throws Exception {
-        // 근거: 정책 10.6 제8항
+        // 근거: 정책 10.7 제8항
         // given
         long h = bobWithOngoingHandover();
         changeAssignee(s, dave).andExpect(status().isOk());
@@ -93,7 +93,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-136: 담당 bob·alice의 삭제 요청 대기인 S를 비우면 200 assignee null, FORCED to null, 삭제 요청 INVALIDATED, bob UNASSIGNED·alice ASSIGNEE_CHANGED_BY_OPERATOR")
     void clearAssigneeInvalidatesDeletionRequest() throws Exception {
-        // 근거: 정책 10.6 제5항, 3.3, 3.4
+        // 근거: 정책 10.7 제5항, 3.3, 3.4
         // given
         requestDeletionOk(ALICE, s);
         clearNotifications();
@@ -114,7 +114,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-136: 진행 중 H가 있는 S를 비우면 H 취소, bob 문서 '인계 없이 종료', bob 대화 기록 리셋")
     void clearAssigneeCancelsHandover() throws Exception {
-        // 근거: 정책 10.6 제5항, 3.3
+        // 근거: 정책 10.7 제5항, 3.3
         // given
         long h = bobWithOngoingHandover();
 
@@ -178,7 +178,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-138: 지금 담당자와 같은 사람 / 그룹 밖 mallory / 담당자 없는 S2 비우기는 400 INVALID_INPUT / NOT_GROUP_MEMBER / INVALID_INPUT, 운영 기록 없음")
     void invalidAssigneeChanges() throws Exception {
-        // 근거: 정책 10.6 제5항 (새 담당자는 그 그룹의 멤버)
+        // 근거: 정책 10.7 제5항 (새 담당자는 그 그룹의 멤버)
         // when / then
         changeAssignee(s, bob).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         changeAssignee(s, mallory).andExpect(status().isBadRequest())
@@ -218,7 +218,7 @@ class OperatorAssigneeApiTest extends OperatorActionTestSupport {
     @Test
     @DisplayName("OPS-139a: 운영자 변경 뒤 이전 담당자 bob은 변경 이력 404, alice에게는 actor {name: '운영자', withdrawn: false}, reason '운영자 조치'. 알림에 op1 이름·사유 없음")
     void operatorNameHiddenInHistoryAndNotifications() throws Exception {
-        // 근거: 정책 10.6 제8항, 7.7 제2항
+        // 근거: 정책 10.7 제8항, 7.7 제2항
         // given
         bobWithOngoingHandover();
         changeAssignee(s, dave).andExpect(status().isOk());

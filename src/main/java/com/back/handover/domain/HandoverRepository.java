@@ -125,7 +125,7 @@ public interface HandoverRepository extends JpaRepository<Handover, Long> {
 
         Boolean getWithdrawn();
 
-        /** 운영자 계정인지. 이용자에게는 운영자 이름을 보이지 않는다 (정책 10.6 제8항) */
+        /** 운영자 계정인지. 이용자에게는 운영자 이름을 보이지 않는다 (정책 10.7 제8항) */
         Boolean getOperator();
     }
 }

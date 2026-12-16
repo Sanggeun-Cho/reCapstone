@@ -55,7 +55,7 @@ public abstract class BaseEntity {
     }
 
     /**
-     * soft delete를 되돌린다 (운영자 복구, 정책 10.6 제2항·제3항). 감사 필드는 다른 변경과 같이 찍힌다.
+     * soft delete를 되돌린다 (운영자 복구, 정책 10.7 제2항·제3항). 감사 필드는 다른 변경과 같이 찍힌다.
      */
     protected void restore() {
         deletedAt = null;
