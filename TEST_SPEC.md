@@ -1079,6 +1079,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-122 | I | G 보관 T, T + 30일 − 1ms에 C1이 그룹 잠금을 쥔 채 멈춤(테스트 지원 래치) | 시각을 T + 30일로 넘겨 영구 삭제 작업 시작 → C1 커밋 → 작업 끝 | C1 204, G와 S는 남음(정리 작업이 잠금 뒤 기한을 다시 확인). 복구된 그룹이 지워지지 않음 |
 | OPS-122a | I | G 보관 T, T + 30일 + 1초 | 영구 삭제 작업과 C1을 동시에 | C1은 409 `RESTORE_PERIOD_ENDED` 또는 404 `NOT_FOUND`이고 204는 나오지 않음. G는 영구 삭제됨 |
 | OPS-123 | I | G 보관, alice의 탈퇴 트랜잭션이 `users` 갱신 뒤 커밋 전에 멈춤(래치) | C1 G 시작 → alice 탈퇴 커밋 | C1 409 `RESTORE_OWNER_WITHDRAWN` (탈퇴 커밋을 기다린 뒤 판정). 교착 없음 |
+| OPS-123a | I | G 보관, C1 G가 그룹 잠금과 alice `users` 행 `FOR SHARE`를 쥔 채 커밋 전에 멈춤(래치) | alice 탈퇴 시작 → C1 커밋 | 탈퇴는 복구 커밋을 기다린 뒤 409 `WITHDRAWAL_BLOCKED`. G 활성, alice 탈퇴 안 됨 (탈퇴가 `users` 행을 먼저 `FOR UPDATE`로 잠금) |
 
 #### ② 인계 강제 취소 (A, I)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
@@ -1089,6 +1090,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-128 | A | H 완료 / H 거부로 취소 / H 만료 정리 완료(`EXPIRED`) | C3 | 409 `HANDOVER_ENDED` / 409 `HANDOVER_ENDED` / 409 `HANDOVER_EXPIRED`. 운영 기록 없음 |
 | OPS-129 | A | H 기한 `D`, 시각 D − 1초 / D 정각(정리 작업 미실행) | C3 | 204 / 409 `HANDOVER_EXPIRED`이고 H 행은 바뀌지 않음(거부 API EXP-02처럼 롤백), 운영 기록 없음 |
 | OPS-130 | A | OPS-125 뒤 | bob이 같은 인수자로 인계 다시 시작 | 201 (5.4 제5항) |
+| OPS-130a | I | `cancel_reason = OPERATOR_CANCELLED`로 취소된 인계 1건 | 운영 통계 추이(일 단위) | 그 날의 `handoversCanceled` = 1 (정책 10.5 제1항) |
 | OPS-131 | A | bob 정지 상태에서 H(`ASSIGNOR_TURN`) | C3 | 204 (정지자 차례 인계 취소, 10.8 제5항). bob 알림은 쌓임, 메일 없음 |
 | OPS-132 | A | G 보관 직전 상태를 만들 수 없으므로 S2(따로 삭제)에 대해 DB로 진행 중 인계 행을 넣음 | C3 그 인계 | 404 `NOT_FOUND` |
 | OPS-133 | I | H `RECEIVER_TURN` | C3와 carol의 거부를 동시에 / C3 두 번 동시 | 하나만 성공, 나머지 409 `HANDOVER_ENDED`. 취소 사유는 성공한 쪽, 운영 기록은 C3가 성공했을 때만 1행 |
@@ -1139,6 +1141,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-163 | I | bob 정지 상태 | 이메일 인증 재발송·인증 토큰 사용 경로, 가입, 운영자 추가를 bob 이메일로 | 재발송 메일 없음, 가입 409 `EMAIL_DUPLICATED`, 운영자 추가 409 `OPERATOR_EMAIL_IN_USE`. bob `status`·`suspended_at` 그대로(정지가 인증 대기로 오인되지 않음) |
 | OPS-164 | I | – | SQL로 `status = 'PENDING'`이고 `suspended_at` 있는 행 INSERT | DB CHECK 위반 |
 | OPS-165 | I | bob | C6·C7을 두 스레드가 동시에 / C6 두 번 동시 / C6과 bob 탈퇴 동시 | 최종 상태와 운영 기록이 일치(C6 두 번이면 하나 204·하나 409, 기록 1행). 탈퇴와 겹치면 하나는 성공하고 다른 쪽은 404 또는 탈퇴 성공, 500 없음 |
+| OPS-165a | I | bob의 프로필 수정 트랜잭션이 bob을 읽은 뒤 커밋 전에 멈춤(래치) | C6 bob → 프로필 수정 커밋 | `suspended_at` 유지, 이름은 새 값 (바뀐 열만 갱신) |
 
 #### 마이그레이션 (I)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
