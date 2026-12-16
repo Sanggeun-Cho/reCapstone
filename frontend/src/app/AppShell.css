@@ -25,22 +25,6 @@
   text-decoration: none;
 }
 
-/* 인계점의 표지: 서류 끝에 찍는 도장. 이 화면에서 유일하게 기울어진 요소다 */
-.shell__seal {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--color-walnut);
-  border: 2px solid var(--color-walnut);
-  border-radius: var(--radius-seal);
-  box-shadow: inset 0 0 0 2px var(--color-paper), inset 0 0 0 3px var(--color-walnut);
-  transform: rotate(-8deg);
-}
-
 .shell__brand-name {
   font-family: var(--font-display);
   font-size: var(--text-lg);

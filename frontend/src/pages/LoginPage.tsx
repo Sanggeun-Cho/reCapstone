@@ -1,3 +1,4 @@
+import { Seal } from '../components/Seal'
 import { Placeholder } from './Placeholder'
 import './LoginPage.css'
 
@@ -6,6 +7,7 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <div className="sheet login-page__sheet">
+        <Seal size="md" />
         <Placeholder title="로그인" issue="FE-1 (#56)" />
       </div>
     </main>

@@ -5,5 +5,8 @@
   padding: var(--space-5);
 }
 .login-page__sheet {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
   width: min(100%, 26rem);
 }

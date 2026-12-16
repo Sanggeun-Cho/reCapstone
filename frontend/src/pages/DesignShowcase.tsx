@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ErrorState, LoadingState } from '../components/QueryState'
 import { ApiError } from '../api/client'
+import { Seal } from '../components/Seal'
 import './DesignShowcase.css'
 
 const PAPER_COLORS: Swatch[] = [
@@ -36,9 +37,7 @@ export function DesignShowcase() {
   return (
     <main className="showcase">
       <header className="showcase__header">
-        <span className="showcase__seal" aria-hidden="true">
-          인
-        </span>
+        <Seal size="lg" />
         <div>
           <h1 className="showcase__title">인계점 디자인 값</h1>
           <p className="showcase__lead">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Seal } from '../components/Seal'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMe } from './auth'
 import './AppShell.css'
@@ -54,9 +55,7 @@ export function AppShell() {
           </button>
         )}
         <Link to="/" className="shell__brand">
-          <span className="shell__seal" aria-hidden="true">
-            인
-          </span>
+          <Seal size="sm" />
           <span className="shell__brand-name">인계점</span>
         </Link>
         <div className="shell__header-actions">
