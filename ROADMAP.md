@@ -35,11 +35,27 @@
 | **S4 인수인계서** | 문서 작성·수정, 모듈 스키마, 파일 첨부 | ✅ D-5 문서 단위·모듈(10종)·고정, ✅ D-4 첨부·제외·누락 파일, ✅ "인계 후 연락처" 모듈 없음, ✅ PDF·시스템 폴더 없음 | 정책 확정 ([#16](https://github.com/Sanggeun-Cho/reCapstone/issues/16)) | DOC-*, MOD-*, VAL-*, ATT-*, EXC-*, CHK-*, CL-*, IMP-*, DEL-*, FRZ-*, SNAP-*, TXT-*, EVT-*, CONC-*, AUTHZ 인수인계서 행 |
 | **S5 인계 절차** | 시작, 잠금, 서명, 거부, 완료, 스냅샷 | ✅ D-3(6.2, 6.12), ✅ 서명 시 본인 재확인(S1), ✅ 스냅샷·PDF 제외(S4), ✅ 인수자 수락 없음, ✅ 관리자 = 서명 차례의 OWNER, ✅ 기한 14일, ✅ 인계 기록 조회 | 정책 확정 (#18) | HO-*, EXP-*, HIS-*, AUTHZ 인계 기록 행 |
 | **S6 챗봇** | 임베딩 파이프라인, 질문·답변, 기록, 스페이스 격리 | ✅ D-7 지식 범위·대화 기록·동기화(아웃박스), ✅ LLM: 로컬 Ollama + OpenAI 호환, ✅ 질문 권한(담당자), ✅ 대화 기록 리셋·90일 보관 | 정책 확정 (#22) | CHAT-*, CTX-*, SRC-*, KNW-*, JOB-*, RCN-*, HIST-*, RST-*, PRG-*, PRM-*, LLM-*, AUTHZ 챗봇 행 |
-| **S7 목록·알림** | S7-a 목록(대시보드·프로필 내 스페이스, 내 서명 차례), S7-b 알림 | ✅ D-12 페이징(S0), ✅ 목록 대상·페이징(6.14), ✅ 알림 수단·대상·메일(6.17) | S7-a 완료 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b 정책 확정 ([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39)), 목록 정렬([#40](https://github.com/Sanggeun-Cho/reCapstone/issues/40)) | SPC-04~07, TURN-*, NTF-*, SORT-* |
-| **S8-a 운영자 계정과 운영 기록** | 운영자 역할, 첫 실행 때 운영자 생성(환경변수), 운영자 2단계 인증 강제, 운영자 추가, 추가 전용 운영 기록 | ✅ D-8 일부: 운영 전용 계정·2단계 인증 필수·운영 기록(6.15) | 정책 확정 ([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)) | OPS-01~65, USER-01 |
-| **S8-b1 운영 조회** | 회원 검색·상세, 그룹·스페이스(보관 중 포함), 멤버·담당자 변경 이력, 인계 진행 상황·기록, 지워진 대화 기록(90일), 운영 기록 | ✅ D-8 일부: 운영자 조회 범위(6.18) | 정책 확정 (#43) | OPS-70~99 |
-| **S8-b2 운영 변경·회원 정지** | 보관 중인 그룹·스페이스 복구(OWNER가 탈퇴한 보관 그룹은 막음, 정책 2.6 제5항), 진행 중 인계 강제 취소, 담당자 지정·비우기, 2단계 인증 초기화, 회원 정지·해제 | ✅ D-8 나머지: 변경 세부 규칙·정지 규칙(6.21) | 정책 확정 (#44) | OPS-100~169 |
-| **S8-c 통계** | 운영 통계: 현황 카드(이용자·운영자·그룹·스페이스·인계·파일·자료 반영), 기간별 추이(가입·탈퇴·인계·챗봇 질문) | ✅ 통계 항목·형태(6.19) | 정책 확정 ([#42](https://github.com/Sanggeun-Cho/reCapstone/issues/42)) | STAT-* |
+| **S7 목록·알림** | S7-a 목록(대시보드·프로필 내 스페이스, 내 서명 차례), S7-b 알림 | ✅ D-12 페이징(S0), ✅ 목록 대상·페이징(6.14), ✅ 알림 수단·대상·메일(6.17) | ✅ 완료: S7-a ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), S7-b ([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39), PR #45), 목록 정렬 ([#40](https://github.com/Sanggeun-Cho/reCapstone/issues/40), PR #41), 이름 공백 정리 (#50, PR #51) | SPC-04~07, TURN-*, NTF-*, SORT-* |
+| **S8-a 운영자 계정과 운영 기록** | 운영자 역할, 첫 실행 때 운영자 생성(환경변수), 운영자 2단계 인증 강제, 운영자 추가, 추가 전용 운영 기록 | ✅ D-8 일부: 운영 전용 계정·2단계 인증 필수·운영 기록(6.15) | ✅ 완료 ([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25), PR #38) | OPS-01~65, USER-01 |
+| **S8-b1 운영 조회** | 회원 검색·상세, 그룹·스페이스(보관 중 포함), 멤버·담당자 변경 이력, 인계 진행 상황·기록, 지워진 대화 기록(90일), 운영 기록 | ✅ D-8 일부: 운영자 조회 범위(6.18) | ✅ 완료 (#43, PR #49) | OPS-70~99 |
+| **S8-b2 운영 변경·회원 정지** | 보관 중인 그룹·스페이스 복구(OWNER가 탈퇴한 보관 그룹은 막음, 정책 2.6 제5항), 진행 중 인계 강제 취소, 담당자 지정·비우기, 2단계 인증 초기화, 회원 정지·해제 | ✅ D-8 나머지: 변경 세부 규칙·정지 규칙(6.21) | ✅ 완료 (#44, PR #52, 후속 #53 PR #54) | OPS-100~169 |
+| **S8-c 통계** | 운영 통계: 현황 카드(이용자·운영자·그룹·스페이스·인계·파일·자료 반영), 기간별 추이(가입·탈퇴·인계·챗봇 질문) | ✅ 통계 항목·형태(6.19) | ✅ 완료 ([#42](https://github.com/Sanggeun-Cho/reCapstone/issues/42), PR #48) | STAT-* |
+
+### 프론트엔드 슬라이스 (FE)
+백엔드 API가 모두 머지된 뒤 `frontend/`에 React + Vite + TypeScript로 만든다. 화면 구조와 디자인 방향은 `docs/intent/프론트-화면-구조.md`를 따른다. FE-0이 토대이고, 나머지는 모두 FE-0에 의존한다. FE PR은 상근님이 화면을 보고 머지한다.
+
+| 슬라이스 | 범위 | 상태 |
+|---|---|---|
+| **FE-0 기반** | 프로젝트 설정, API 클라이언트(세션 쿠키·CSRF·오류 응답), 오류 메시지 매핑, 라우팅·인증 보호, 앱 틀, 디자인 값·쇼케이스, 모바일 편집 가드 | 구현 중 ([#55](https://github.com/Sanggeun-Cho/reCapstone/issues/55)) |
+| **FE-1 인증·회원** | 가입, 메일 인증, 로그인, 2단계 인증, 내 정보 | 이슈 발행 ([#56](https://github.com/Sanggeun-Cho/reCapstone/issues/56)) |
+| **FE-2 대시보드·알림** | 첫 화면 요약, 알림 목록 | 이슈 발행 ([#57](https://github.com/Sanggeun-Cho/reCapstone/issues/57)) |
+| **FE-3 그룹·초대·멤버** | 그룹, 초대, 멤버 | 이슈 발행 ([#58](https://github.com/Sanggeun-Cho/reCapstone/issues/58)) |
+| **FE-4 스페이스·파일** | 스페이스, 파일, 휴지통, 삭제 요청, 담당자 | 이슈 발행 ([#59](https://github.com/Sanggeun-Cho/reCapstone/issues/59)) |
+| **FE-5 인수인계서 편집기** | 모듈 목록과 폼, 첨부, 미리보기 | 이슈 발행 ([#60](https://github.com/Sanggeun-Cho/reCapstone/issues/60)) |
+| **FE-6 완성 문서 화면** | 공문서 형식 읽기 화면과 인쇄 | 이슈 발행 ([#61](https://github.com/Sanggeun-Cho/reCapstone/issues/61)) |
+| **FE-7 인계 진행** | 시작, 서명·거부, 인계 기록, 핵심 흐름 E2E | 이슈 발행 ([#62](https://github.com/Sanggeun-Cho/reCapstone/issues/62)) |
+| **FE-8 챗봇** | 질문·답변과 근거 링크 | 이슈 발행 ([#63](https://github.com/Sanggeun-Cho/reCapstone/issues/63)) |
+| **FE-9 운영자 화면** | `/admin` | 이슈 발행 ([#64](https://github.com/Sanggeun-Cho/reCapstone/issues/64)) |
 
 ## 3. 범위에서 제외
 | 항목 | 이유 |
@@ -56,5 +72,5 @@
 | 인수인계서 PDF | S4 결정 (정책 9.5) | 베타에서 뺐다. 필요해지면 고정 문서·인계 스냅샷으로 서버에서 만든다 |
 
 ## 4. 현재 위치
-- 논의: S4~S6은 이슈 발행 완료(#16, #18, #22). S7-a 이슈 발행([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)), **S8-a 운영자 계정** 이슈 발행([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25)), **S7-b 알림** 이슈 발행([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39)), S8-b 운영자 조회·변경·정지 논의
-- 구현: S7-a 목록 ([#36](https://github.com/Sanggeun-Cho/reCapstone/issues/36)) 완료, S8-a 운영자 계정 ([#25](https://github.com/Sanggeun-Cho/reCapstone/issues/25), PR #38) 완료 예정 → **S7-b 알림** ([#39](https://github.com/Sanggeun-Cho/reCapstone/issues/39)), **목록 정렬** ([#40](https://github.com/Sanggeun-Cho/reCapstone/issues/40))
+- 백엔드: S0~S8 구현 완료(S7·S8: PR #38 #41 #45 #48 #49 #51 #52 #54).
+- 프론트엔드: FE-0~FE-9 이슈 발행(#55~#64). 구현: **FE-0 기반** ([#55](https://github.com/Sanggeun-Cho/reCapstone/issues/55))

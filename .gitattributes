@@ -1,3 +1,5 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+# 프론트 파일은 LF로 둔다. CI(리눅스)에서 다시 만든 schema.d.ts와 줄바꿈 차이로 어긋나지 않게 한다 (#55)
+frontend/** text=auto eol=lf
