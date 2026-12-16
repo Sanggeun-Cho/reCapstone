@@ -1,0 +1,13 @@
+.edit-guard {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin: var(--space-6) auto;
+}
+.edit-guard__title {
+  font-size: var(--text-xl);
+}
+.edit-guard__body {
+  color: var(--color-ink-soft);
+}

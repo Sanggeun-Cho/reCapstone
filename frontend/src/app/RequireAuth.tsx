@@ -1,4 +1,22 @@
-// Red 단계 자리. Green에서 구현한다.
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { ApiError } from '../api/client'
+import { ErrorState, LoadingState } from '../components/QueryState'
+import { useMe } from './auth'
+
+/**
+ * 로그인이 필요한 경로를 감싼다.
+ * 401이면 /login으로 보내고, 그 밖의 오류(서버 장애 등)는 로그아웃으로 오해하지 않게 오류와 "다시 시도"를 보여 준다.
+ */
 export function RequireAuth() {
-  return null
+  const me = useMe()
+  const location = useLocation()
+
+  if (me.isPending) return <LoadingState label="로그인 상태를 확인하는 중" />
+  if (me.isError) {
+    if (me.error instanceof ApiError && me.error.status === 401) {
+      return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+    }
+    return <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+  }
+  return <Outlet />
 }

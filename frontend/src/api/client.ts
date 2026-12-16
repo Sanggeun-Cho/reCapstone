@@ -1,4 +1,10 @@
-// Red 단계 자리. Green에서 구현한다.
+// 백엔드 REST API 호출 진입점.
+// - 세션 쿠키를 함께 보낸다(credentials: include).
+// - 변경 요청(POST/PUT/PATCH/DELETE)에는 CSRF 토큰을 헤더로 붙인다.
+//   백엔드는 Spring Security spa() 방식이다. GET /auth/csrf가 XSRF-TOKEN 쿠키를 내려 주고,
+//   응답 본문으로 헤더 이름과 쿠키 이름을 알려 준다. 쿠키 값을 그 헤더로 보낸다.
+// - 오류 응답(ProblemDetail)은 ApiError로 바꿔 던진다.
+
 export interface FieldError {
   field: string
   message: string
@@ -30,9 +36,116 @@ export interface ApiClient {
   delete<T>(path: string): Promise<T>
 }
 
-export function createApiClient(_options: { baseUrl: string }): ApiClient {
-  const notYet = () => Promise.reject(new Error('구현 전'))
-  return { get: notYet, post: notYet, put: notYet, patch: notYet, delete: notYet }
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+interface CsrfNames {
+  headerName: string
+  cookieName: string
+}
+
+const CSRF_PATH = '/auth/csrf'
+
+export function createApiClient(options: { baseUrl: string }): ApiClient {
+  let csrfNames: CsrfNames | null = null
+
+  const url = (path: string) => new URL(options.baseUrl + path, window.location.href).toString()
+
+  async function fetchCsrf(): Promise<CsrfNames> {
+    const response = await fetch(url(CSRF_PATH), { credentials: 'include', headers: { Accept: 'application/json' } })
+    if (!response.ok) throw await toApiError(response)
+    csrfNames = (await response.json()) as CsrfNames
+    return csrfNames
+  }
+
+  // 이미 받은 이름이 있고 쿠키도 남아 있으면 그대로 쓴다.
+  // 로그인 등으로 쿠키 값이 바뀌어도 매번 쿠키에서 읽으므로 새 값이 나간다.
+  async function csrfHeader(forceRefresh: boolean): Promise<[string, string]> {
+    let names = csrfNames
+    let token = names ? readCookie(names.cookieName) : undefined
+    if (forceRefresh || !names || !token) {
+      names = await fetchCsrf()
+      token = readCookie(names.cookieName)
+    }
+    return [names.headerName, token ?? '']
+  }
+
+  async function send<T>(method: Method, path: string, body: unknown, retried: boolean): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (method !== 'GET') {
+      const [name, value] = await csrfHeader(retried)
+      headers[name] = value
+    }
+
+    const response = await fetch(url(path), {
+      method,
+      credentials: 'include',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+    if (!response.ok) {
+      const error = await toApiError(response)
+      // 토큰이 만료되었거나 세션이 바뀌어 거부되면 토큰을 다시 받아 한 번만 재시도한다.
+      if (method !== 'GET' && !retried && error.status === 403 && error.code === 'CSRF_INVALID') {
+        return send<T>(method, path, body, true)
+      }
+      throw error
+    }
+    return parseBody<T>(response)
+  }
+
+  return {
+    get: (path) => send('GET', path, undefined, false),
+    post: (path, body) => send('POST', path, body, false),
+    put: (path, body) => send('PUT', path, body, false),
+    patch: (path, body) => send('PATCH', path, body, false),
+    delete: (path) => send('DELETE', path, undefined, false),
+  }
+}
+
+async function parseBody<T>(response: Response): Promise<T> {
+  const text = await response.text()
+  if (!text) return undefined as T
+  return JSON.parse(text) as T
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const problem = await readJson(response)
+  if (!isRecord(problem)) return new ApiError(response.status, undefined, undefined, [], problem)
+  return new ApiError(
+    response.status,
+    typeof problem.code === 'string' ? problem.code : undefined,
+    typeof problem.detail === 'string' ? problem.detail : undefined,
+    Array.isArray(problem.errors) ? problem.errors.filter(isFieldError) : [],
+    problem,
+  )
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json()
+  } catch {
+    // 본문이 JSON이 아니면(프록시 오류 페이지 등) 상태 코드만으로 ApiError를 만든다.
+    return undefined
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isFieldError(value: unknown): value is FieldError {
+  return isRecord(value) && typeof value.field === 'string' && typeof value.message === 'string'
+}
+
+function readCookie(name: string): string | undefined {
+  for (const pair of document.cookie.split(';')) {
+    const index = pair.indexOf('=')
+    if (index < 0) continue
+    if (pair.slice(0, index).trim() === name) return decodeURIComponent(pair.slice(index + 1).trim())
+  }
+  return undefined
 }
 
 export const api = createApiClient({ baseUrl: '/api/v1' })

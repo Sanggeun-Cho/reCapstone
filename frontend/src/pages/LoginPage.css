@@ -1,0 +1,9 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+.login-page__sheet {
+  width: min(100%, 26rem);
+}

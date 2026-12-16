@@ -1,0 +1,201 @@
+.showcase {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-6) var(--space-8);
+}
+
+.showcase__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+/* 쇼케이스 표제 옆의 큰 도장. 앱 헤더 도장과 같은 모양을 크게 찍었다 */
+.showcase__seal {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--color-walnut);
+  border: 3px solid var(--color-walnut);
+  border-radius: var(--radius-seal);
+  box-shadow: inset 0 0 0 4px var(--color-paper), inset 0 0 0 6px var(--color-walnut);
+  transform: rotate(-8deg);
+}
+
+.showcase__title {
+  font-size: var(--text-3xl);
+  margin-bottom: var(--space-3);
+}
+
+.showcase__lead {
+  max-width: var(--measure);
+  color: var(--color-ink-soft);
+  font-size: var(--text-lg);
+}
+
+.showcase__section {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-7);
+}
+.showcase__section > h2 {
+  font-size: var(--text-xl);
+}
+
+.showcase__note {
+  max-width: var(--measure);
+  color: var(--color-ink-soft);
+}
+
+.showcase__subhead {
+  font-size: var(--text-md);
+  margin-top: var(--space-2);
+}
+
+.showcase__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase__swatch {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.showcase__chip {
+  display: block;
+  height: 4rem;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-control);
+}
+
+.showcase__swatch-name {
+  font-weight: 600;
+}
+
+.showcase__swatch-code,
+.showcase__scale-meta code {
+  font-family: inherit;
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+
+.showcase__swatch-use {
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+}
+
+.showcase__fonts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.showcase__font-name {
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+  margin-bottom: var(--space-2);
+}
+
+.showcase__font-sample {
+  font-size: var(--text-xl);
+}
+.showcase__font-sample--display {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.showcase__scale {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase__scale-row {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.showcase__scale-meta {
+  display: grid;
+  font-size: var(--text-sm);
+}
+
+.showcase__scale-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.showcase__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.showcase__inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-5);
+}
+
+.showcase__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.showcase__card-meta {
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+  margin-bottom: var(--space-2);
+}
+
+.showcase__card-action {
+  margin-top: var(--space-4);
+}
+
+.showcase .state {
+  padding: 0;
+}
+.showcase .state--error {
+  padding: var(--space-4);
+}
+
+@media (max-width: 767.98px) {
+  .showcase {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+  .showcase__header {
+    flex-direction: column;
+  }
+  .showcase__seal {
+    width: 4rem;
+    height: 4rem;
+    font-size: 1.9rem;
+  }
+  .showcase__scale-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+}

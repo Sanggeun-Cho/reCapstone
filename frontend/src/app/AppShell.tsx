@@ -1,6 +1,103 @@
-import { Outlet } from 'react-router'
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { useMe } from './auth'
+import './AppShell.css'
 
-// Red 단계 자리. Green에서 구현한다.
+const NAV_ITEMS = [
+  { to: '/', label: '대시보드', end: true },
+  { to: '/groups', label: '그룹', end: false },
+  { to: '/notifications', label: '알림', end: false },
+] as const
+
+/** 헤더 + 사이드바 + 본문. 모바일 폭에서는 사이드바를 접고 햄버거 버튼으로 연다. */
 export function AppShell() {
-  return <Outlet />
+  const isMobile = useIsMobile()
+  const { pathname } = useLocation()
+  // 메뉴를 연 경로를 기억한다. 다른 경로로 옮기면 저절로 닫힌 상태가 된다.
+  const [openedAt, setOpenedAt] = useState<string | null>(null)
+  const menuOpen = isMobile && openedAt === pathname
+  const showNav = !isMobile || menuOpen
+
+  return (
+    <div className="shell">
+      <header className="shell__header">
+        {isMobile && (
+          <button
+            type="button"
+            className="button button--quiet shell__menu-button"
+            aria-expanded={menuOpen}
+            aria-controls="main-nav"
+            onClick={() => setOpenedAt(menuOpen ? null : pathname)}
+          >
+            <MenuIcon open={menuOpen} />
+            <span className="visually-hidden">{menuOpen ? '메뉴 닫기' : '메뉴 열기'}</span>
+          </button>
+        )}
+        <Link to="/" className="shell__brand">
+          <span className="shell__seal" aria-hidden="true">
+            인
+          </span>
+          <span className="shell__brand-name">인계점</span>
+        </Link>
+        <div className="shell__header-actions">
+          <Link to="/notifications" className="button button--quiet shell__bell">
+            <BellIcon />
+            <span className="visually-hidden">안 읽은 알림 보기</span>
+          </Link>
+          <MyMenu />
+        </div>
+      </header>
+
+      <div className="shell__body">
+        {showNav && (
+          <nav id="main-nav" className={menuOpen ? 'shell__nav shell__nav--drawer' : 'shell__nav'} aria-label="주 메뉴">
+            <ul className="shell__nav-list">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} end={item.end} className="shell__nav-link">
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <main className="shell__main">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}
+
+/** 내 메뉴 자리. 펼침 메뉴(내 정보, 로그아웃)는 FE-1이 채운다. */
+function MyMenu() {
+  const { data: me } = useMe()
+  const name = me?.name ?? ''
+  return (
+    <span className="shell__me">
+      <span className="shell__avatar" aria-hidden="true">
+        {name.slice(0, 1)}
+      </span>
+      <span className="shell__me-name">{name}</span>
+    </span>
+  )
+}
+
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}
+    </svg>
+  )
+}
+
+function BellIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </svg>
+  )
 }
