@@ -58,13 +58,15 @@ class GroupApiTest extends GroupTestSupport {
     }
 
     /**
-     * 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F, 그리고 앞뒤 공백으로 지우지 않는
-     * NBSP(U+00A0)·NEL(U+0085)·U+202F 안쪽의 탭·줄바꿈
+     * 값은 JSON 이스케이프 그대로 요청 본문에 넣는다: 탭, 줄바꿈, U+0000, U+001F, U+007F, 그리고 앞뒤에서 지우지 않는
+     * NEL(U+0085) 바로 안쪽의 탭
      */
     @ParameterizedTest
-    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb", "\\u00a0\\ta", "\\u0085\\na", "a\\n\\u202f"})
+    @ValueSource(strings = {"a\\tb", "a\\nb", "a\\u0000b", "a\\u001fb", "a\\u007fb", "\\u0085\\ta", "a\\t\\u0085"})
     @DisplayName("GRP-02c: 그룹 이름 중간에 제어 문자가 있으면 만들기·이름 변경 모두 400, 이름은 그대로")
     void controlCharacterName(String jsonEscaped) throws Exception {
+        // 근거: 정책 2.1 제1항 (지운 뒤 안쪽에 제어 문자가 남으면 쓸 수 없다)
+        // given: 그룹 g(이름 "G")  when: 이름에 제어 문자를 넣어 만들기·이름 변경  then: 400, 이름 그대로
         post("/api/v1/groups", CAROL, body("\"name\":\"" + jsonEscaped + "\""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
@@ -75,24 +77,83 @@ class GroupApiTest extends GroupTestSupport {
     }
 
     @Test
-    @DisplayName("GRP-02c: 앞뒤 공백으로 지우지 않는 NBSP를 붙여 51자가 되면 400(500 아님)")
-    void nbspMakes51Characters() throws Exception {
-        for (String name : List.of("\\u00a0" + "a".repeat(50), "a".repeat(50) + "\\u00a0")) {
+    @DisplayName("GRP-02d: 앞뒤에 NBSP·U+FEFF·U+3000·U+2028·U+202F·탭·줄바꿈을 섞어 붙인 이름은 지우고 저장한다")
+    void surroundingUnicodeWhitespaceIsStripped() throws Exception {
+        // 근거: 정책 2.1 제1항, DESIGN_REVIEW 6.20
+        // given: 그룹 g, OWNER alice
+        String mixedBefore = "\\u00a0\\ufeff\\u3000\\u2028\\u202f\\t\\n";
+        String mixedAfter = "\\n\\t\\u202f\\u2028\\u3000\\ufeff\\u00a0";
+
+        // when / then
+        post("/api/v1/groups", CAROL, body("\"name\":\"" + mixedBefore + "팀A" + mixedAfter + "\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("팀A"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"" + mixedAfter + "새 이름" + mixedBefore + "\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("새 이름"));
+        get("/api/v1/groups/" + g, ALICE).andExpect(jsonPath("$.name").value("새 이름"));
+    }
+
+    @Test
+    @DisplayName("GRP-02e: 지우는 문자만으로 된 이름은 400")
+    void onlyTrimmedCharacters() throws Exception {
+        // 근거: 정책 2.1 제1항 (지운 뒤 빈 이름이면 쓸 수 없다)
+        // given: 그룹 g, OWNER alice
+        String only = "\\u00a0\\u3000\\t";
+
+        // when / then
+        post("/api/v1/groups", CAROL, body("\"name\":\"" + only + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"" + only + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        get("/api/v1/groups/" + g, ALICE).andExpect(jsonPath("$.name").value("G"));
+    }
+
+    @Test
+    @DisplayName("GRP-02f: 본문 50자 + 앞뒤 NBSP는 저장 50자, 본문 51자 + 앞뒤 NBSP는 400(500 아님)")
+    void lengthIsCountedAfterStripping() throws Exception {
+        // 근거: 정책 2.1 제1항 (지운 뒤 50자를 넘으면 쓸 수 없다)
+        // given
+        String body50 = "a".repeat(50);
+
+        // when / then: 50자는 만들기·이름 변경 모두 성공
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\u00a0" + body50 + "\\u00a0\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(body50));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"\\u00a0" + body50 + "\\u00a0\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(body50));
+        // 51자는 400
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\u00a0" + body50 + "a\\u00a0\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"\\u00a0" + body50 + "a\\u00a0\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("GRP-02g: 앞이나 뒤에 NEL(U+0085)·앞에 U+001F가 붙은 이름은 400, 가운데 NEL은 기존처럼 허용")
+    void nelIsNotStripped() throws Exception {
+        // 근거: 정책 2.1 제1항, DESIGN_REVIEW 6.20 (NEL은 JS trim()이 지우지 않으므로 지우지 않는다)
+        // given: 그룹 g, OWNER alice
+
+        // when / then: 앞·뒤 NEL은 400
+        for (String name : List.of("\\u0085팀A", "팀A\\u0085")) {
             post("/api/v1/groups", CAROL, body("\"name\":\"" + name + "\""))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         }
-    }
-
-    @Test
-    @DisplayName("GRP-02c: 앞뒤에만 탭·줄바꿈이 있는 이름은 지금처럼 지우고 저장한다")
-    void surroundingControlWhitespaceIsStripped() throws Exception {
-        post("/api/v1/groups", CAROL, body("\"name\":\"\\t앞뒤\\n\""))
+        // 앞에 U+001F가 붙으면 400: Java strip()은 지우지만 JS trim()은 지우지 않으므로 남은 제어 문자다
+        post("/api/v1/groups", CAROL, body("\"name\":\"\\u001f팀A\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        // 가운데 NEL은 201, 그대로 저장
+        post("/api/v1/groups", CAROL, body("\"name\":\"팀\\u0085A\""))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.name").value("앞뒤"));
-        patch("/api/v1/groups/" + g, ALICE, body("\"name\":\"\\n새 이름\\t\""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("새 이름"));
+                .andExpect(jsonPath("$.name").value("팀" + (char) 0x85 + "A"));
     }
 
     @Test

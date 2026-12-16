@@ -5,6 +5,7 @@ import com.back.common.api.CursorToken;
 import com.back.group.domain.Group;
 import com.back.group.domain.GroupMemberHistory;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.back.common.text.NameRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -12,23 +13,9 @@ import java.time.Instant;
 
 public final class GroupDto {
 
-    /**
-     * 앞뒤 공백을 뺀 길이가 1~50자이고 제어 문자(U+0000~U+001F, U+007F)가 없는 이름 (정책 2.1 제1항, 3.1).
-     * <ul>
-     *   <li>앞뒤로 받는 공백은 서비스가 지우는 공백과 같아야 한다. 서비스는 {@code strip()}({@link Character#isWhitespace})으로
-     *       지우므로 앞뒤는 {@code \p{javaWhitespace}}로 본다. 다르면 검증을 통과한 문자가 지워지지 않고 남아 길이가 50자를 넘거나
-     *       (DB 오류 500) 안쪽의 제어 문자가 저장된다.</li>
-     *   <li>첫 글자와 끝 글자는 유니코드 공백({@code (?U)\s}: NBSP U+00A0, NEL U+0085 등)도 아니어야 한다. 이런 문자는
-     *       {@code strip()}이 지우지 않으므로, 앞뒤에 오면 받지 않는다. 공백뿐인 이름(전각 공백 등)도 그래서 400이다.</li>
-     *   <li>제어 문자를 막는 것은 이름 순 커서({@code CursorToken})와 규칙을 맞추기 위해서다 (DESIGN_REVIEW 6.16).
-     *       앞뒤의 탭·줄바꿈은 공백이라 지우고 받는다.</li>
-     * </ul>
-     */
-    public static final String NAME_PATTERN = "(?U)\\p{javaWhitespace}*"
-            + "[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F]"
-            + "(?:[^\\x00-\\x1F\\x7F]{0,48}[^\\s\\p{javaWhitespace}\\x00-\\x1F\\x7F])?"
-            + "\\p{javaWhitespace}*";
-    public static final String NAME_MESSAGE = "앞뒤 공백을 뺀 1~50자이고 줄바꿈·탭 같은 제어 문자가 없어야 합니다.";
+    /** 이름 검증 규칙은 {@link NameRules#PATTERN}이다. 서비스가 {@link NameRules#trim}으로 지우는 문자와 같은 집합을 쓴다. */
+    public static final String NAME_PATTERN = NameRules.PATTERN;
+    public static final String NAME_MESSAGE = NameRules.MESSAGE;
 
     /** 증빙 보관 기간이 끝나 이름을 지운 탈퇴자의 이름 자리에 남기는 값 (정책 7.9, 영구 삭제 작업). */
     public static final String WITHDRAWN_USER_NAME = "탈퇴한 사용자";
