@@ -207,4 +207,87 @@ describe('API 클라이언트', () => {
     // then
     expect(result).toBeUndefined()
   })
+
+  it('CSRF_INVALID가 아닌 403(ACCESS_DENIED)은 토큰을 다시 받거나 재시도하지 않는다', async () => {
+    // 근거: 이슈 #55 범위 "403 CSRF_INVALID일 때만 재시도" (Gemini PR 리뷰에서 더한 실패 경로)
+    // given
+    const csrfCalls = { count: 0 }
+    let postCount = 0
+    server.use(
+      csrfHandler(['token-1'], csrfCalls),
+      http.post(`${BASE}/groups`, () => {
+        postCount += 1
+        return problem(403, 'ACCESS_DENIED', '이 작업을 할 권한이 없습니다.')
+      }),
+    )
+    const client = createApiClient({ baseUrl: BASE })
+
+    // when
+    const error = await client.post('/groups', {}).catch((e: unknown) => e)
+
+    // then
+    expect((error as ApiError).code).toBe('ACCESS_DENIED')
+    expect(postCount).toBe(1)
+    expect(csrfCalls.count).toBe(1)
+  })
+
+  it.each(['put', 'patch', 'delete'] as const)('%s 요청에도 CSRF 토큰 헤더를 붙인다', async (method) => {
+    // 근거: 이슈 #55 범위 "변경 요청(POST/PUT/PATCH/DELETE)에 CSRF 토큰 헤더 자동 첨부" (Gemini PR 리뷰에서 더함)
+    // given
+    const csrfCalls = { count: 0 }
+    let sentToken: string | null = null
+    server.use(
+      csrfHandler(['token-1'], csrfCalls),
+      http[method](`${BASE}/items/1`, ({ request }) => {
+        sentToken = request.headers.get(CSRF_HEADER)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const client = createApiClient({ baseUrl: BASE })
+
+    // when
+    await (method === 'delete' ? client.delete('/items/1') : client[method]('/items/1', { name: 'a' }))
+
+    // then
+    expect(sentToken).toBe('token-1')
+    expect(csrfCalls.count).toBe(1)
+  })
+
+  it('토큰이 없을 때 변경 요청이 동시에 나가도 토큰 발급은 한 번만 호출한다', async () => {
+    // 근거: 이슈 #55 테스트 명세 FE0-02의 동시 요청 경우 (Gemini PR 리뷰에서 더한 동시성 경로)
+    // given
+    const csrfCalls = { count: 0 }
+    server.use(
+      csrfHandler(['token-1', 'token-2'], csrfCalls),
+      http.post(`${BASE}/groups`, () => HttpResponse.json({ id: 1 }, { status: 201 })),
+    )
+    const client = createApiClient({ baseUrl: BASE })
+
+    // when
+    await Promise.all([client.post('/groups', {}), client.post('/groups', {})])
+
+    // then
+    expect(csrfCalls.count).toBe(1)
+  })
+
+  it('CSRF 발급 응답에 헤더·쿠키 이름이 없으면 변경 요청을 보내지 않고 실패한다', async () => {
+    // 근거: 이슈 #55 범위 "CSRF 토큰 자동 첨부" (비정상 응답 방어, Gemini PR 리뷰에서 더한 실패 경로)
+    // given
+    let postCount = 0
+    server.use(
+      http.get(`${BASE}/auth/csrf`, () => HttpResponse.json({})),
+      http.post(`${BASE}/groups`, () => {
+        postCount += 1
+        return HttpResponse.json({ id: 1 }, { status: 201 })
+      }),
+    )
+    const client = createApiClient({ baseUrl: BASE })
+
+    // when
+    const error = await client.post('/groups', {}).catch((e: unknown) => e)
+
+    // then
+    expect(error).toBeInstanceOf(ApiError)
+    expect(postCount).toBe(0)
+  })
 })

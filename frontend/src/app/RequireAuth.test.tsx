@@ -42,4 +42,17 @@ describe('인증 보호 경로', () => {
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/groups')
   })
+
+  it('401로 /login에 보낼 때 원래 가려던 경로를 state.from에 담는다', async () => {
+    // 근거: 이슈 #55 범위 "401이면 /login으로" (로그인 뒤 돌아갈 곳, FE-1이 씀. Gemini PR 리뷰에서 더함)
+    // given
+    server.use(http.get(ME, () => problem(401, 'UNAUTHENTICATED', '로그인이 필요합니다.')))
+
+    // when
+    const { router } = renderRoutes(routes, '/spaces/7?tab=files')
+    await screen.findByRole('heading', { name: '로그인' })
+
+    // then
+    expect(router.state.location.state).toEqual({ from: '/spaces/7?tab=files' })
+  })
 })

@@ -74,4 +74,11 @@ describe('오류 코드 → 한국어 메시지', () => {
     expect(codes.length).toBeGreaterThan(0)
     expect(missing).toEqual([])
   })
+
+  it('프로토타입 이름(toString 등)이나 공백뿐인 detail은 공통 문구로 대체한다', () => {
+    // 근거: 이슈 #55 범위 "매핑에 없는 코드는 detail 또는 공통 문구" (Gemini PR 리뷰에서 더한 경계값)
+    // given / when / then
+    expect(getErrorMessage('toString')).toBe(FALLBACK_MESSAGE)
+    expect(getErrorMessage('constructor', '   ')).toBe(FALLBACK_MESSAGE)
+  })
 })
