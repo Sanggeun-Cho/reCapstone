@@ -39,7 +39,9 @@ public class HandoverDetails {
         addIfPresent(userIds, currentSignerId);
         addIfPresent(userIds, handover.getAdminSignerId());
         addIfPresent(userIds, handover.getCanceledBy());
+        // 운영자(운영자 취소, 운영자의 담당자 변경으로 인한 긴급 재지정)는 이름을 보이지 않고 취소자를 비운다 (정책 10.6 제8항)
         Map<Long, HandoverDto.UserRes> users = handoverRepository.findPeople(userIds).stream()
+                .filter(person -> !Boolean.TRUE.equals(person.getOperator()))
                 .collect(Collectors.toMap(Person::getId,
                         person -> new HandoverDto.UserRes(person.getId(), person.getName(), person.getWithdrawn()),
                         (a, b) -> a));

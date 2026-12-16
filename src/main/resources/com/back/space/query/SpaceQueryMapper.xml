@@ -141,7 +141,9 @@
                c.to_user_id,
                t.name AS to_user_name, coalesce(t.deleted_at IS NOT NULL, FALSE) AS to_user_withdrawn,
                c.actor_id,
-               a.name AS actor_name, a.deleted_at IS NOT NULL AS actor_withdrawn,
+               <!-- 운영자 계정이 한 변경은 이름 대신 "운영자"로 보인다 (정책 10.6 제8항) -->
+               CASE WHEN a.role = 'OPERATOR' THEN '운영자' ELSE a.name END AS actor_name,
+               a.deleted_at IS NOT NULL AND a.role &lt;&gt; 'OPERATOR' AS actor_withdrawn,
                c.reason,
                c.occurred_at
         FROM assignment_change c

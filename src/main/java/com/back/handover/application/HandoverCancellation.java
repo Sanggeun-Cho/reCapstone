@@ -13,4 +13,11 @@ public interface HandoverCancellation {
      */
     void cancelForForcedReassignment(long spaceId, long actorId, long previousAssigneeId,
             @Nullable Long newAssigneeId);
+
+    /**
+     * 운영자의 인계 취소 (정책 10.6 제4항). 그룹 → 스페이스 → 인계 순서로 잠근다(6.7). 보관 중인 그룹·스페이스의 인계는 404다.
+     * 끝난 인계는 409 {@code HANDOVER_ENDED}, 기한이 지난 인계는 409 {@code HANDOVER_EXPIRED}다.
+     * 운영자 판정·재확인·운영 기록은 호출자가 같은 트랜잭션에서 한다.
+     */
+    void cancelByOperator(long handoverId, long operatorId);
 }

@@ -39,12 +39,16 @@ public class PurgeServiceImpl implements PurgeService {
         Instant cutoff = clock.instant().minus(properties.retention());
         em.createNativeQuery("SELECT set_config('app.purge', 'on', true)").getSingleResult();
 
-        List<Long> groupIds = ids("SELECT id FROM groups WHERE deleted_at <= :cutoff", cutoff);
+        // 대상 행을 그룹 → 스페이스 순으로 잠근다(6.7 잠금 순서). 운영자 복구가 그 행을 쥐고 있으면 커밋을 기다린 뒤
+        // PostgreSQL이 조건(deleted_at <= cutoff)을 새 값으로 다시 확인하므로, 기한 직전에 복구된 행은 지우지 않는다 (이슈 #44)
+        List<Long> groupIds = ids("SELECT id FROM groups WHERE deleted_at <= :cutoff ORDER BY id FOR UPDATE", cutoff);
         // 그룹을 지우면 그 그룹의 스페이스도 함께 지운다. 따로 삭제된 스페이스는 자기 보관 기간을 따른다 (정책 2.6 제3항)
-        List<Long> spaceIds = ids("""
-                SELECT id FROM space
-                WHERE deleted_at <= :cutoff OR group_id IN (SELECT id FROM groups WHERE deleted_at <= :cutoff)
-                """, cutoff);
+        List<Long> spaceIds = groupIds.isEmpty()
+                ? ids("SELECT id FROM space WHERE deleted_at <= :cutoff ORDER BY id FOR UPDATE", cutoff)
+                : ids("""
+                        SELECT id FROM space WHERE deleted_at <= :cutoff OR group_id IN (:groupIds)
+                        ORDER BY id FOR UPDATE
+                        """, cutoff, groupIds);
 
         if (!spaceIds.isEmpty()) {
             // 챗봇 데이터는 space_id 일반 FK라 파일·문서·스페이스 행보다 먼저 지운다 (정책 6.2 제3항, 6.3 제3항)
@@ -115,10 +119,17 @@ public class PurgeServiceImpl implements PurgeService {
                 .executeUpdate();
     }
 
-    @SuppressWarnings("unchecked")
     private List<Long> ids(String sql, Instant cutoff) {
-        return ((List<Number>) em.createNativeQuery(sql).setParameter("cutoff", cutoff).getResultList())
-                .stream()
+        return ids(em.createNativeQuery(sql).setParameter("cutoff", cutoff));
+    }
+
+    private List<Long> ids(String sql, Instant cutoff, List<Long> groupIds) {
+        return ids(em.createNativeQuery(sql).setParameter("cutoff", cutoff).setParameter("groupIds", groupIds));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Long> ids(jakarta.persistence.Query query) {
+        return ((List<Number>) query.getResultList()).stream()
                 .map(Number::longValue)
                 .toList();
     }

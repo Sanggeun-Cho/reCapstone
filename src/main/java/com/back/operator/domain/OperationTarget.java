@@ -16,4 +16,8 @@ public record OperationTarget(OperationTargetType type, long id) {
     public static OperationTarget space(long spaceId) {
         return new OperationTarget(OperationTargetType.SPACE, spaceId);
     }
+
+    public static OperationTarget handover(long handoverId) {
+        return new OperationTarget(OperationTargetType.HANDOVER, handoverId);
+    }
 }

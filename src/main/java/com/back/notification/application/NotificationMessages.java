@@ -28,7 +28,8 @@ public class NotificationMessages {
     /**
      * 문구의 재료. 이름은 {@link #person}으로 탈퇴 표시를 붙인 값이다.
      *
-     * @param cancelReason 인계 취소 사유 ({@code REJECTED}, {@code FORCED_REASSIGNMENT}, {@code EXPIRED})
+     * @param cancelReason 인계 취소 사유 ({@code REJECTED}, {@code FORCED_REASSIGNMENT}, {@code EXPIRED},
+     *                     {@code OPERATOR_CANCELLED})
      */
     public record Facts(@Nullable String groupName, @Nullable String spaceName, @Nullable String actorName,
             @Nullable String assignorName, @Nullable String receiverName, @Nullable Instant deadline,
@@ -87,6 +88,17 @@ public class NotificationMessages {
             case HANDOVER_CANCELLED -> "'%s' 스페이스 인계가 %s 취소되었습니다. 필요하면 담당자가 인계를 다시 시작할 수 있습니다."
                     .formatted(f.spaceName(), cancelReason(f.cancelReason()));
             case HANDOVER_EXPIRING -> expiring(f.spaceName(), deadlineOf(f));
+            // 운영자 조치. 운영자 이름과 운영자가 적은 사유는 넣지 않는다 (정책 10.6 제8항)
+            case GROUP_RESTORED -> "'%s' 그룹이 운영자에 의해 복구되었습니다. 그룹 화면에서 확인해 주세요."
+                    .formatted(f.groupName());
+            case SPACE_RESTORED -> "'%s' 그룹의 '%s' 스페이스가 운영자에 의해 복구되었습니다."
+                    .formatted(f.groupName(), f.spaceName());
+            // 문구는 읽을 때 만들므로 새 담당자 이름을 넣지 않는다(그 뒤 담당자가 또 바뀌면 틀린 이름이 된다)
+            case ASSIGNEE_CHANGED_BY_OPERATOR -> "운영자가 '%s' 스페이스의 담당자를 바꿨습니다. 변경 이력에서 확인해 주세요."
+                    .formatted(f.spaceName());
+            // 같은 이유로 정지된 사람의 이름을 넣지 않는다
+            case ASSIGNEE_SUSPENDED -> "'%s' 스페이스 담당자의 계정이 운영자에 의해 정지되었습니다. 필요하면 긴급 재지정으로 담당자를 바꿔 주세요."
+                    .formatted(f.spaceName());
         };
     }
 
@@ -114,6 +126,7 @@ public class NotificationMessages {
             case "REJECTED" -> "거부로";
             case "FORCED_REASSIGNMENT" -> "긴급 재지정으로";
             case "EXPIRED" -> "기한 만료로";
+            case "OPERATOR_CANCELLED" -> "운영자 취소로";
             default -> "";
         };
     }

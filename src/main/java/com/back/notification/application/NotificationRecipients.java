@@ -21,10 +21,14 @@ public class NotificationRecipients {
         return userRepository.findById(userId).filter(NotificationRecipients::active).isPresent();
     }
 
-    /** 알림 메일을 보낼 수 있다: 받을 수 있고 메일 설정이 켜져 있다 (정책 11.3 제2항) */
+    /**
+     * 알림 메일을 보낼 수 있다: 받을 수 있고 메일 설정이 켜져 있으며 정지되지 않았다 (정책 11.3 제2항·제5항, 10.7 제6항).
+     * 메일 할 일을 만들 때와 보내기 직전에 모두 이 판정을 쓴다.
+     */
     public boolean canMail(long userId) {
         return userRepository.findById(userId)
                 .filter(NotificationRecipients::active)
+                .filter(user -> !user.isSuspended())
                 .filter(User::isNotificationMailEnabled)
                 .isPresent();
     }

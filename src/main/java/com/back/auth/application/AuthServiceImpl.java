@@ -58,6 +58,10 @@ public class AuthServiceImpl implements AuthService {
         if (!user.isActive()) {
             throw new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
+        // 정지도 비밀번호가 맞은 뒤에만 알려 준다. 실패 횟수는 늘리지 않는다 (정책 7.2 제5항)
+        if (user.isSuspended()) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
         if (user.isTwoFactorEnabled()) {
             return new LoginResult(user.getId(), true, false, null);
         }
@@ -72,6 +76,14 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .filter(User::isActive)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MFA_SESSION_EXPIRED));
+        // 1단계만 마친 세션은 사용자 인덱스에 없어 정지·2단계 인증 초기화의 세션 종료에서 빠진다.
+        // 코드를 확인하기 전에 막아, 실패 횟수와 복구 코드를 쓰지 않게 한다 (이슈 #44 "2단계 로그인 중인 세션")
+        if (user.isSuspended()) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
+        if (!user.isTwoFactorEnabled()) {
+            throw new BusinessException(ErrorCode.MFA_SESSION_EXPIRED);
+        }
         if (!twoFactorService.verifySecondFactor(user, code)) {
             throw loginAttempts.recordFailure(userId, ErrorCode.INVALID_MFA_CODE);
         }

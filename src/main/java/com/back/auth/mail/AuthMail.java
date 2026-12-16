@@ -7,8 +7,6 @@ public sealed interface AuthMail {
 
     String to();
 
-    String token();
-
     record EmailVerification(String to, String token) implements AuthMail {
     }
 
@@ -17,5 +15,12 @@ public sealed interface AuthMail {
 
     /** 추가된 운영자의 비밀번호 설정 링크 (정책 10.3 제2항) */
     record OperatorSetup(String to, String token) implements AuthMail {
+    }
+
+    /**
+     * 운영자가 2단계 인증을 초기화했다는 보안 안내 (정책 10.6 제6항). 링크가 없다.
+     * 알림 메일 설정이나 정지와 관계없이 보낸다.
+     */
+    record TwoFactorResetNotice(String to) implements AuthMail {
     }
 }

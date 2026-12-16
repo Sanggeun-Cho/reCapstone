@@ -65,4 +65,10 @@ public class Space extends BaseEntity {
     public void delete(Instant at) {
         softDelete(at);
     }
+
+    /** 운영자가 보관 중인 스페이스를 복구한다 (정책 10.6). 기한·대상 판정은 호출자가 한다 */
+    @Override
+    public void restore() {
+        super.restore();
+    }
 }

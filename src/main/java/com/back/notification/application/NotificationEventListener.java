@@ -12,6 +12,7 @@ import com.back.notification.domain.NotificationType;
 import com.back.space.event.SpaceEvents;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
@@ -137,6 +138,41 @@ public class NotificationEventListener {
             to.add(event.counterpartId(), SPACE);
         }
         publish(NotificationType.SPACE_DELETION_EXPIRED, null, Scope.space(event.groupId(), event.spaceId()), to.map);
+    }
+
+    // --- 운영자 조치 (정책 11.1, 10.6, 10.7) ---
+
+    @EventListener
+    public void on(GroupEvents.Restored event) {
+        Recipients to = recipients();
+        event.memberIds().forEach(memberId -> to.add(memberId, GROUP));
+        publish(NotificationType.GROUP_RESTORED, event.operatorId(), Scope.group(event.groupId()), to.map);
+    }
+
+    @EventListener
+    public void on(SpaceEvents.Restored event) {
+        Recipients to = recipients().add(event.ownerId(), SPACE);
+        if (event.assigneeId() != null) {
+            to.add(event.assigneeId(), SPACE);
+        }
+        publish(NotificationType.SPACE_RESTORED, event.operatorId(), Scope.space(event.groupId(), event.spaceId()),
+                to.map);
+    }
+
+    @EventListener
+    public void on(SpaceEvents.AssigneeChangedByOperator event) {
+        // OWNER가 이전·새 담당자이면 해제·지정 알림만 받는다(한 사람에 한 번, 정책 11.1 제2항)
+        if (Objects.equals(event.ownerId(), event.previousId()) || Objects.equals(event.ownerId(), event.newId())) {
+            return;
+        }
+        publish(NotificationType.ASSIGNEE_CHANGED_BY_OPERATOR, event.operatorId(),
+                Scope.space(event.groupId(), event.spaceId()), Map.of(event.ownerId(), SPACE));
+    }
+
+    @EventListener
+    public void on(SpaceEvents.AssigneeSuspended event) {
+        publish(NotificationType.ASSIGNEE_SUSPENDED, event.operatorId(), Scope.space(event.groupId(), event.spaceId()),
+                Map.of(event.ownerId(), SPACE));
     }
 
     // --- 인계 ---

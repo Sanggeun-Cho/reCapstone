@@ -18,6 +18,7 @@ import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -107,6 +108,13 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
         String trimmed = code.strip();
         return trimmed.matches("\\d{" + Totp.DIGITS + "}") ? verifyTotp(user, trimmed) : useRecoveryCode(user, trimmed);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void resetByOperator(User user) {
+        user.disableTwoFactor();
+        discardRecoveryCodes(user.getId(), clock.instant());
     }
 
     private boolean verifyTotp(User user, String code) {

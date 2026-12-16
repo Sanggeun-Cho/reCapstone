@@ -23,7 +23,9 @@
                    ELSE FALSE
                END AS masked,
                g.name AS group_name, s.name AS space_name,
-               a.name AS actor_name, a.deleted_at IS NOT NULL AS actor_withdrawn,
+               <!-- 행위자가 운영자 계정이면 이름 대신 "운영자"로 쓴다 (정책 10.6 제8항) -->
+               CASE WHEN a.role = 'OPERATOR' THEN '운영자' ELSE a.name END AS actor_name,
+               a.deleted_at IS NOT NULL AND a.role &lt;&gt; 'OPERATOR' AS actor_withdrawn,
                ha.name AS assignor_name, ha.deleted_at IS NOT NULL AS assignor_withdrawn,
                hr.name AS receiver_name, hr.deleted_at IS NOT NULL AS receiver_withdrawn,
                h.expires_at, h.cancel_reason,
