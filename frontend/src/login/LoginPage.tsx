@@ -13,7 +13,9 @@ import { MfaStep, type LoginResult } from './MfaStep'
 /** 로그인 뒤 돌아갈 경로. 같은 사이트 안의 경로만 받는다(//로 시작하는 외부 주소 차단). */
 function safeFrom(state: unknown): string | undefined {
   const from = (state as { from?: unknown } | null)?.from
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : undefined
+  // 같은 사이트 안의 경로만: /로 시작하고 //·\\·제어 문자가 없어야 한다
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//') || from.includes('\\')) return undefined
+  return [...from].some((char) => char.charCodeAt(0) < 32) ? undefined : from
 }
 
 function noticeOf(state: unknown): string | undefined {
@@ -28,7 +30,7 @@ export function LoginPage() {
   const queryClient = useQueryClient()
   // 로그인 화면이 열렸다는 것은 로그인 상태가 아니라는 뜻이다. 이전 사용자의 서버 데이터를 남기지 않는다
   useEffect(() => {
-    queryClient.removeQueries()
+    queryClient.clear()
   }, [queryClient])
   const [step, setStep] = useState<'credentials' | 'mfa'>('credentials')
   const [email, setEmail] = useState('')
@@ -51,7 +53,11 @@ export function LoginPage() {
   const login = useMutation({
     mutationFn: () => api.post<LoginResult>('/auth/login', { email: email.trim(), password }),
     onSuccess: (result) => {
-      if (result.mfaRequired) setStep('mfa')
+      if (result.mfaRequired) {
+        // 비밀번호 확인이 끝났으니 화면 상태에서 지운다
+        setPassword('')
+        setStep('mfa')
+      }
       else finish(result)
     },
     onError: (error) => {
@@ -110,7 +116,17 @@ export function LoginPage() {
             )}
           </FormAlert>
         )}
-        <Field label="이메일" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <Field
+          label="이메일"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value)
+            // 잠금은 계정 단위라 다른 이메일로 바꾸면 버튼을 다시 연다
+            setLockedUntil(null)
+          }}
+        />
         <Field
           label="비밀번호"
           type="password"

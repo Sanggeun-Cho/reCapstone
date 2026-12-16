@@ -5,7 +5,7 @@ import { meQueryKey, useMe, type Me } from '../app/auth'
 import { ErrorState } from '../components/QueryState'
 import { Field } from '../components/Field'
 import { FormAlert, FormStatus, Skeleton } from '../components/Notices'
-import { errorText, fieldErrorsOf, hasNoFieldErrors } from '../lib/formErrors'
+import { errorText, fieldErrorsOf, needsAlert } from '../lib/formErrors'
 import { MeTabs } from './MeTabs'
 
 /** 내 정보: 이름과 업무 전화번호 수정, 알림 메일 설정. 이메일은 바꿀 수 없다(정책 7.1). */
@@ -22,7 +22,7 @@ export function ProfilePage() {
       ) : (
         <>
           <ProfileForm me={me.data} />
-          <NotificationSetting me={me.data} />
+          {me.data.role !== 'OPERATOR' && <NotificationSetting me={me.data} />}
         </>
       )}
     </section>
@@ -46,7 +46,7 @@ function ProfileForm({ me }: { me: Me }) {
   const fields = fieldErrorsOf(save.error)
   return (
     <form className="form me-section" onSubmit={submit} noValidate>
-      {save.error && hasNoFieldErrors(save.error) && <FormAlert>{errorText(save.error)}</FormAlert>}
+      {needsAlert(save.error, ['name', 'workPhone']) && <FormAlert>{errorText(save.error)}</FormAlert>}
       <Field label="이메일" value={me.email ?? ''} readOnly hint="이메일은 바꿀 수 없어요." />
       <Field label="이름" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} error={fields.name} />
       <Field
@@ -91,6 +91,7 @@ function NotificationSetting({ me }: { me: Me }) {
         <input
           type="checkbox"
           checked={me.notificationMailEnabled ?? false}
+          disabled={toggle.isPending}
           onChange={(event) => toggle.mutate(event.target.checked)}
         />
         알림 메일 받기

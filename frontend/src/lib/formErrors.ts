@@ -25,9 +25,14 @@ export function fieldErrorsOf(error: unknown): Record<string, string> {
   return result
 }
 
-/** 필드 오류가 하나도 없는 오류(화면 위쪽 알림으로 보여야 하는 것)인지. */
-export function hasNoFieldErrors(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.fieldErrors.length === 0
+/**
+ * 화면 위쪽 알림으로 보여야 하는 오류인지. 필드 오류가 없거나, 이 화면에 입력 칸이 없는 필드의 오류가 섞여 있으면 true.
+ * (칸이 없는 필드의 오류를 알림으로도 안 보이면 사용자가 아무 안내도 못 받는다)
+ */
+export function needsAlert(error: unknown, shownFields: readonly string[]): boolean {
+  if (!error) return false
+  if (!(error instanceof ApiError) || error.fieldErrors.length === 0) return true
+  return error.fieldErrors.some((item) => !shownFields.includes(item.field))
 }
 
 export { FALLBACK_MESSAGE }

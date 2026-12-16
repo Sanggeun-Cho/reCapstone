@@ -7,8 +7,9 @@ import type { components } from '../api/schema'
 import { AuthCard } from '../components/AuthCard'
 import { Field } from '../components/Field'
 import { FormAlert, FormStatus } from '../components/Notices'
-import { fieldErrorsOf, hasNoFieldErrors } from '../lib/formErrors'
+import { fieldErrorsOf, needsAlert } from '../lib/formErrors'
 
+const SHOWN = ['name', 'email', 'password', 'workPhone']
 type SignupReq = components['schemas']['UserSignupReq']
 
 /** 가입. 성공하면 인증 메일 안내로 바뀐다(이메일 인증을 마쳐야 로그인할 수 있다, 정책 7.1). */
@@ -16,6 +17,8 @@ export function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', workPhone: '' })
   const signup = useMutation({
     mutationFn: (body: SignupReq) => api.post('/users', body),
+    // 가입이 끝나면 비밀번호를 화면 상태에 남기지 않는다
+    onSuccess: () => setForm((prev) => ({ ...prev, password: '' })),
   })
 
   function submit(event: FormEvent) {
@@ -51,7 +54,7 @@ export function SignupPage() {
   return (
     <AuthCard title="가입하기">
       <form className="form" onSubmit={submit} noValidate>
-        {error && hasNoFieldErrors(error) && code !== 'EMAIL_DUPLICATED' && (
+        {needsAlert(error, SHOWN) && code !== 'EMAIL_DUPLICATED' && (
           <FormAlert>
             {messageOf(error)}
             {pending && (

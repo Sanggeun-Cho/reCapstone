@@ -24,7 +24,7 @@ export function Field({ label, error, hint, className, ...inputProps }: Props) {
         aria-describedby={note ? noteId : undefined}
       />
       {note && (
-        <p id={noteId} className={error ? 'field__error' : 'field__hint'}>
+        <p id={noteId} className={error ? 'field__error' : 'field__hint'} aria-live={error ? 'polite' : undefined}>
           {note}
         </p>
       )}

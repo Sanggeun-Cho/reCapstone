@@ -103,6 +103,7 @@ function MyMenu() {
   const name = me?.name ?? ''
   const location = useLocation()
   const endSession = useEndSession()
+  const wrap = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [seenKey, setSeenKey] = useState(location.key)
   if (seenKey !== location.key) {
@@ -123,13 +124,20 @@ function MyMenu() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false)
     }
+    const onPointerDown = (event: MouseEvent) => {
+      if (!wrap.current?.contains(event.target as Node)) setOpen(false)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onPointerDown)
+    }
   }, [open])
 
   return (
-    <div className="shell__me-wrap">
-      <button type="button" className="button button--quiet shell__me" aria-expanded={open} aria-controls="my-menu" onClick={() => setOpen(!open)}>
+    <div ref={wrap} className="shell__me-wrap">
+      <button type="button" className="button button--quiet shell__me" aria-label={`${name} 내 메뉴`} aria-expanded={open} aria-controls={open ? 'my-menu' : undefined} onClick={() => setOpen(!open)}>
         <span className="shell__avatar" aria-hidden="true">
           {name.slice(0, 1)}
         </span>

@@ -1,13 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { ApiError, api } from '../api/client'
 import { messageOf } from '../api/errorMessages'
 import { Field } from '../components/Field'
 import { FormAlert, FormStatus } from '../components/Notices'
-import { errorText, fieldErrorsOf, hasNoFieldErrors } from '../lib/formErrors'
+import { sessionsKey } from './sessionsKey'
+import { errorText, fieldErrorsOf, needsAlert } from '../lib/formErrors'
 
 /** 비밀번호 변경. 성공하면 현재 기기를 뺀 다른 기기는 서버가 로그아웃시킨다(정책 7.6). */
 export function PasswordChange() {
+  const queryClient = useQueryClient()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const change = useMutation({
@@ -15,6 +17,7 @@ export function PasswordChange() {
     onSuccess: () => {
       setCurrent('')
       setNext('')
+      void queryClient.invalidateQueries({ queryKey: sessionsKey })
     },
   })
 
@@ -29,7 +32,7 @@ export function PasswordChange() {
   if (mismatch) fields.currentPassword = messageOf(error)
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {error && hasNoFieldErrors(error) && !mismatch && <FormAlert>{errorText(error)}</FormAlert>}
+      {needsAlert(error, ['currentPassword', 'newPassword']) && !mismatch && <FormAlert>{errorText(error)}</FormAlert>}
       <Field
         label="현재 비밀번호"
         type="password"

@@ -29,6 +29,8 @@ export function TwoFactorSetup({ onEnabled }: { onEnabled: () => void }) {
         <button type="button" className="button button--primary" onClick={() => {
             // 복구 코드는 한 번만 보여 준다. 확인을 누르면 화면에서 지우고 완료를 알린다
             setDone(true)
+            start.reset()
+            enable.reset()
             onEnabled()
           }}
         >
@@ -59,7 +61,8 @@ export function TwoFactorSetup({ onEnabled }: { onEnabled: () => void }) {
     <form className="form" onSubmit={submit} noValidate>
       <p>
         인증 앱(Google Authenticator 등)에 아래 비밀키를 등록하세요. 같은 기기에 앱이 있다면{' '}
-        <a href={start.data.otpauthUri}>인증 앱에서 열기</a>로 바로 등록할 수 있어요.
+        {start.data.otpauthUri?.startsWith('otpauth://') && <a href={start.data.otpauthUri}>인증 앱에서 열기</a>}
+        로 바로 등록할 수 있어요.
       </p>
       <p className="secret">{start.data.secret}</p>
       {enable.isError && <FormAlert>{errorText(enable.error)}</FormAlert>}

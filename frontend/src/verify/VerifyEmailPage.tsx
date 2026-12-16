@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { AuthCard } from '../components/AuthCard'
 import { FormAlert, FormStatus } from '../components/Notices'
@@ -10,8 +10,13 @@ import { ResendVerificationForm } from './ResendVerificationForm'
 /** 메일 링크(?token=)로 이메일을 인증한다. token 없이 오면 인증 메일 다시 받기 폼만 보인다. */
 export function VerifyEmailPage() {
   const [params] = useSearchParams()
-  const token = params.get('token')
+  const navigate = useNavigate()
   const location = useLocation()
+  // token은 처음 한 번만 읽고 주소창에서는 지운다. 공백뿐이면 없는 것으로 본다
+  const [token] = useState(() => params.get('token')?.trim() || null)
+  useEffect(() => {
+    if (params.has('token')) void navigate({ pathname: location.pathname }, { replace: true })
+  }, [params, navigate, location.pathname])
   const initialEmail = typeof (location.state as { email?: unknown } | null)?.email === 'string' ? (location.state as { email: string }).email : ''
   const verify = useMutation({
     mutationFn: (value: string) => api.post('/auth/email-verification', { token: value }),

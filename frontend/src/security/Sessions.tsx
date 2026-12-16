@@ -5,10 +5,10 @@ import { FormAlert, Skeleton } from '../components/Notices'
 import { ErrorState } from '../components/QueryState'
 import { formatKst } from '../lib/format'
 import { errorText } from '../lib/formErrors'
+import { sessionsKey } from './sessionsKey'
 
 type Session = components['schemas']['SessionDetailRes']
 
-const sessionsKey = ['auth', 'sessions'] as const
 
 /** 로그인한 기기 목록. 현재 기기는 "이 기기"로 표시하고, 다른 기기는 하나씩 또는 한꺼번에 종료한다(정책 7.4). */
 export function Sessions() {
@@ -19,7 +19,11 @@ export function Sessions() {
     mutationFn: (id: string) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`),
     onSuccess: refresh,
   })
-  const endOthers = useMutation({ mutationFn: () => api.delete('/auth/sessions'), onSuccess: refresh })
+  const endOthers = useMutation({
+    mutationFn: () => api.delete('/auth/sessions'),
+    onSuccess: refresh,
+  })
+  const busy = endOne.isPending || endOthers.isPending
 
   if (sessions.isPending) return <Skeleton label="로그인한 기기를 불러오는 중" />
   if (sessions.isError) return <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />
@@ -37,15 +41,20 @@ export function Sessions() {
                 {session.device}
                 {session.current && <span className="badge">이 기기</span>}
               </span>
+              {session.createdAt && <span>로그인 {formatKst(session.createdAt)}</span>}
               {session.lastUsedAt && <span>마지막 사용 {formatKst(session.lastUsedAt)}</span>}
             </span>
             {!session.current && (
               <button
                 type="button"
                 className="button button--secondary"
-                disabled={endOne.isPending}
-                aria-label={`${session.device} 세션 종료`}
-                onClick={() => session.id && endOne.mutate(session.id)}
+                disabled={busy}
+                aria-label={`${session.device ?? '알 수 없는 기기'} 세션 종료`}
+                onClick={() => {
+                  if (!session.id) return
+                  endOthers.reset()
+                  endOne.mutate(session.id)
+                }}
               >
                 종료
               </button>
@@ -55,7 +64,11 @@ export function Sessions() {
       </ul>
       {hasOthers && (
         <div className="form__actions">
-          <button type="button" className="button button--danger" disabled={endOthers.isPending} onClick={() => endOthers.mutate()}>
+          <button type="button" className="button button--danger" disabled={busy}
+            onClick={() => {
+              endOne.reset()
+              endOthers.mutate()
+            }}>
             다른 기기 모두 종료
           </button>
         </div>

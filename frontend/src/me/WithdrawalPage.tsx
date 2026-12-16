@@ -27,11 +27,15 @@ export function WithdrawalPage() {
       ) : me.isError ? (
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />
       ) : (
+        me.data.role === 'OPERATOR' ? (
+          <p className="notice">운영자 계정은 탈퇴할 수 없어요.</p>
+        ) : (
         <div className="form me-section">
           <p>탈퇴하면 이 계정으로 더는 로그인할 수 없어요. 작성한 기록에는 탈퇴한 사용자로 표시돼요.</p>
           <ul>
             <li>OWNER인 그룹이 있으면 먼저 다른 멤버에게 양도해야 해요.</li>
             <li>담당 중인 스페이스가 있으면 담당을 넘기거나 인계를 마쳐야 해요.</li>
+            <li>진행 중인 인계의 인계자·인수자라면 그 인계가 끝나거나 취소된 뒤에 탈퇴할 수 있어요.</li>
           </ul>
           <div className="form__actions">
             <button type="button" className="button button--danger" onClick={() => setOpen(true)}>
@@ -48,6 +52,7 @@ export function WithdrawalPage() {
             />
           )}
         </div>
+        )
       )}
     </section>
   )

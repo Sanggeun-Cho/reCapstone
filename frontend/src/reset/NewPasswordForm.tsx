@@ -1,12 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { getErrorMessage } from '../api/errorMessages'
 import { AuthCard } from '../components/AuthCard'
 import { Field } from '../components/Field'
 import { FormAlert } from '../components/Notices'
-import { errorText, fieldErrorsOf, hasNoFieldErrors } from '../lib/formErrors'
+import { errorText, fieldErrorsOf, needsAlert } from '../lib/formErrors'
 
 interface Props {
   title: string
@@ -21,14 +21,23 @@ interface Props {
 /** 메일 링크(?token=)로 새 비밀번호를 정하는 공용 폼. 비밀번호 재설정과 운영자 최초 설정이 함께 쓴다. */
 export function NewPasswordForm({ title, endpoint, submitLabel, doneNotice, invalidTokenAction }: Props) {
   const [params] = useSearchParams()
-  const token = params.get('token')
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // token은 처음 한 번만 읽고 주소창에서는 지운다(방문 기록·화면 공유에 일회용 token이 남지 않게). 공백뿐이면 없는 것으로 본다
+  const [token] = useState(() => params.get('token')?.trim() || null)
+  useEffect(() => {
+    if (params.has('token')) void navigate({ pathname }, { replace: true })
+  }, [params, navigate, pathname])
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [mismatch, setMismatch] = useState(false)
   const submitNew = useMutation({
     mutationFn: (newPassword: string) => api.post(endpoint, { token, newPassword }),
     onSuccess: () => void navigate('/login', { replace: true, state: { notice: doneNotice } }),
+    onError: () => {
+      setPassword('')
+      setConfirm('')
+    },
   })
 
   function submit(event: FormEvent) {
@@ -55,7 +64,7 @@ export function NewPasswordForm({ title, endpoint, submitLabel, doneNotice, inva
   return (
     <AuthCard title={title}>
       <form className="form" onSubmit={submit} noValidate>
-        {error && hasNoFieldErrors(error) && <FormAlert>{errorText(error)}</FormAlert>}
+        {needsAlert(error, ['newPassword']) && <FormAlert>{errorText(error)}</FormAlert>}
         <Field
           label="새 비밀번호"
           type="password"
