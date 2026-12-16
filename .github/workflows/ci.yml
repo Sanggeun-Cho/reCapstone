@@ -189,3 +189,41 @@ jobs:
           name: conformance-report
           path: build/reports/tests/conformanceTest
           retention-days: 7
+
+  # 프론트엔드 검사 (#55): 생성 타입이 docs/openapi.json과 맞는지, 타입 검사, 테스트, 빌드.
+  # 백엔드 잡과 따로 돈다. 필수 검사로 둘지는 dev 보호 규칙에서 정한다.
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # openapi.json이 바뀌었는데 생성 타입(schema.d.ts)을 다시 만들지 않았으면 실패한다 (FE0-15)
+      - name: Generated API types are up to date
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Type check
+        run: |
+          npx tsc --noEmit -p tsconfig.app.json
+          npx tsc --noEmit -p tsconfig.node.json
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
