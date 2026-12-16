@@ -26,10 +26,9 @@ export function WithdrawalPage() {
         <Skeleton label="내 정보를 불러오는 중" />
       ) : me.isError ? (
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      ) : me.data.role === 'OPERATOR' ? (
+        <p className="notice">운영자 계정은 탈퇴할 수 없어요.</p>
       ) : (
-        me.data.role === 'OPERATOR' ? (
-          <p className="notice">운영자 계정은 탈퇴할 수 없어요.</p>
-        ) : (
         <div className="form me-section">
           <p>탈퇴하면 이 계정으로 더는 로그인할 수 없어요. 작성한 기록에는 탈퇴한 사용자로 표시돼요.</p>
           <ul>
@@ -52,7 +51,6 @@ export function WithdrawalPage() {
             />
           )}
         </div>
-        )
       )}
     </section>
   )

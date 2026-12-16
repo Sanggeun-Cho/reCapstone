@@ -9,7 +9,6 @@ import { sessionsKey } from './sessionsKey'
 
 type Session = components['schemas']['SessionDetailRes']
 
-
 /** 로그인한 기기 목록. 현재 기기는 "이 기기"로 표시하고, 다른 기기는 하나씩 또는 한꺼번에 종료한다(정책 7.4). */
 export function Sessions() {
   const queryClient = useQueryClient()
