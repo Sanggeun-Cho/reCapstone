@@ -56,7 +56,10 @@ export function AppShell() {
         )}
         <Link to="/" className="shell__brand">
           <Seal size="sm" />
-          <span className="shell__brand-name">인계점</span>
+          {/* 링크 이름은 도장(role="img")이 이미 "인계점"으로 준다. 글자 로고는 두 번 읽히지 않게 숨긴다 */}
+          <span className="shell__brand-name" aria-hidden="true">
+            인계점
+          </span>
         </Link>
         <div className="shell__header-actions">
           <Link to="/notifications" className="button button--quiet shell__bell">
