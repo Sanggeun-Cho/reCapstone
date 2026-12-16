@@ -2,17 +2,17 @@
   --seal-size: 2.75rem;
   flex: none;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: var(--seal-size);
   height: var(--seal-size);
   font-family: var(--font-display);
   font-weight: 700;
-  /* 글자 크기는 도장 지름에 비례한다 */
-  font-size: calc(var(--seal-size) * 0.3);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  /* 글자 크기는 도장 지름에 비례한다. 세 글자 한 줄이 안쪽 테 안에 여유 있게 들어가는 크기다 */
+  font-size: calc(var(--seal-size) * 0.215);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
   color: var(--color-walnut);
   border: calc(var(--seal-size) * 0.045) solid var(--color-walnut);
   border-radius: var(--radius-seal);
