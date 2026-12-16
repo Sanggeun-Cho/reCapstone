@@ -1093,7 +1093,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-130a | I | `cancel_reason = OPERATOR_CANCELLED`로 취소된 인계 1건 | 운영 통계 추이(일 단위) | 그 날의 `handoversCanceled` = 1 (정책 10.5 제1항) |
 | OPS-131 | A | bob 정지 상태에서 H(`ASSIGNOR_TURN`) | C3 | 204 (정지자 차례 인계 취소, 10.8 제5항). bob 알림은 쌓임, 메일 없음 |
 | OPS-132 | A | G 보관 직전 상태를 만들 수 없으므로 S2(따로 삭제)에 대해 DB로 진행 중 인계 행을 넣음 | C3 그 인계 | 404 `NOT_FOUND` |
-| OPS-133 | I | H `RECEIVER_TURN` | C3와 carol의 거부를 동시에 / C3 두 번 동시 | 하나만 성공, 나머지 409 `HANDOVER_ENDED`. 취소 사유는 성공한 쪽, 운영 기록은 C3가 성공했을 때만 1행 |
+| OPS-133 | I | H `RECEIVER_TURN` | C3와 carol의 거부를 동시에 / C3 두 번 동시 | 하나만 성공. C3와 거부 동시: 운영자가 이기면 carol 404 `NOT_FOUND`(인수자 권한 소멸, OPS-125), carol이 이기면 운영자 409 `HANDOVER_ENDED`. C3 두 번 동시: 나머지 409 `HANDOVER_ENDED`. 취소 사유는 성공한 쪽, 운영 기록은 C3가 성공했을 때만 1행 |
 
 #### ③ 담당자 (A, I)
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
