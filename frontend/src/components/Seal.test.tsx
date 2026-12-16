@@ -44,4 +44,19 @@ describe('로고 도장', () => {
     // then
     expectSeal(await screen.findByRole('main'))
   })
+
+  it('도장 안 인계점은 줄을 나누지 않고 한 줄로 쓴다', async () => {
+    // 근거: PR #65 화면 확인 2차 피드백 "두 줄이 아니라 한 줄로" (2026-12-16)
+    // given
+    server.use(http.get(ME, () => HttpResponse.json({ id: 1, name: '김인계', role: 'USER' })))
+
+    // when
+    renderRoutes(routes, '/')
+
+    // then: 도장 안 글자 줄은 하나이고, 그 줄에 세 글자가 모두 있다
+    const seal = within(await screen.findByRole('banner')).getByRole('img', { name: '인계점' })
+    const rows = Array.from(seal.children)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.textContent?.trim()).toBe('인계점')
+  })
 })
