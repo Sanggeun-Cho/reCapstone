@@ -69,7 +69,7 @@ public class OperatorQueryServiceImpl implements OperatorQueryService {
         guard.check(operatorId);
         OperatorQueryMapper.UserDetailRow row = found(mapper.findUser(userId));
         return new OperatorDto.UserDetailRes(row.id(), row.email(), row.name(), row.workPhone(), row.role(),
-                row.status(), row.twoFactorEnabled(), row.createdAt(), row.withdrawnAt(),
+                row.status(), row.twoFactorEnabled(), row.suspended(), row.suspendedAt(), row.createdAt(), row.withdrawnAt(),
                 mapper.findUserGroups(userId), mapper.findAssignedSpaces(userId));
     }
 

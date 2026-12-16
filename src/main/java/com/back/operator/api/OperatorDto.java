@@ -91,7 +91,8 @@ public final class OperatorDto {
 
     /** 회원 목록 한 줄 */
     public record UserRow(long id, String email, String name, UserRole role, UserStatus status,
-            boolean twoFactorEnabled, Instant createdAt) {
+            boolean twoFactorEnabled, @Schema(description = "정지된 계정인지 (정책 10.8)") boolean suspended,
+            Instant createdAt) {
     }
 
     /** 회원이 속한 그룹. {@code archived}는 그룹이 보관 중인지 */
@@ -104,7 +105,9 @@ public final class OperatorDto {
 
     /** 회원 상세. 비밀번호, 2단계 인증 비밀키, 복구 코드, 로그인 실패 횟수는 넣지 않는다 */
     public record UserDetailRes(long id, String email, String name, @Nullable String workPhone, UserRole role,
-            UserStatus status, boolean twoFactorEnabled, Instant createdAt,
+            UserStatus status, boolean twoFactorEnabled,
+            @Schema(description = "정지된 계정인지 (정책 10.8)") boolean suspended,
+            @Schema(description = "정지한 시각. 정지되지 않았으면 없음") @Nullable Instant suspendedAt, Instant createdAt,
             @Schema(description = "탈퇴한 시각. 탈퇴하지 않았으면 없음") @Nullable Instant withdrawnAt,
             List<UserGroupRef> groups, List<AssignedSpaceRef> assignedSpaces) {
     }

@@ -23,6 +23,7 @@
     <select id="findUsers" resultType="com.back.operator.api.OperatorDto$UserRow">
         SELECT u.id, u.email, u.name, u.role, u.status,
                u.totp_enabled_at IS NOT NULL AS two_factor_enabled,
+               u.suspended_at IS NOT NULL AS suspended,
                u.created_at
         FROM users u
         WHERE <include refid="userFilter"/>
@@ -33,6 +34,8 @@
     <select id="findUser" resultType="com.back.operator.query.OperatorQueryMapper$UserDetailRow">
         SELECT u.id, u.email, u.name, u.work_phone, u.role, u.status,
                u.totp_enabled_at IS NOT NULL AS two_factor_enabled,
+               u.suspended_at IS NOT NULL AS suspended,
+               u.suspended_at,
                u.created_at,
                u.deleted_at AS withdrawn_at
         FROM users u
