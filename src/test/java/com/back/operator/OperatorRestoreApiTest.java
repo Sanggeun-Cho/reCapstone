@@ -472,4 +472,43 @@ class OperatorRestoreApiTest extends OperatorActionTestSupport {
         assertThat(errorCode(restore.get(10, TimeUnit.SECONDS))).isEqualTo("RESTORE_OWNER_WITHDRAWN");
         assertThat(deletedAt("groups", g)).isNotNull();
     }
+
+    @Test
+    @DisplayName("OPS-123a: G 복구가 커밋 전에 멈춘 동안 alice가 탈퇴하면, 복구 커밋을 기다린 뒤 409 WITHDRAWAL_BLOCKED. G는 활성, alice는 탈퇴하지 않음")
+    void withdrawalWaitsForRestore() throws Exception {
+        // 근거: 정책 2.6 제5항, 7.8 제1항. Gemini PR 리뷰(복구 뒤 OWNER 탈퇴 경합)
+        // given
+        deleteGroupOk(g, "G");
+        OperatorDto.ActionReq req = validReq();
+        CountDownLatch restored = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CompletableFuture<Void> restore = CompletableFuture.runAsync(() -> transactionTemplate.executeWithoutResult(tx -> {
+            as(op1, () -> { actionService.restoreGroup(op1, g, req); return null; });
+            restored.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        assertThat(restored.await(10, TimeUnit.SECONDS)).as("복구가 커밋 전에 멈춤").isTrue();
+
+        // when
+        CompletableFuture<Throwable> withdrawal = CompletableFuture.supplyAsync(() -> {
+            try {
+                as(alice, () -> { userService.withdraw(alice, PASSWORD, null); return null; });
+                return null;
+            } catch (Throwable e) {
+                return e;
+            }
+        });
+        awaitLockWaiter();
+        release.countDown();
+        restore.get(10, TimeUnit.SECONDS);
+
+        // then
+        assertThat(errorCode(withdrawal.get(10, TimeUnit.SECONDS))).isEqualTo("WITHDRAWAL_BLOCKED");
+        assertThat(deletedAt("groups", g)).isNull();
+        assertThat(deletedAt("users", alice)).isNull();
+    }
 }

@@ -491,4 +491,21 @@ class OperatorStatsQueryTest extends OperatorStatsTestSupport {
         Throwable thrown = catchThrowable(() -> as(userId, call));
         return errorCode(thrown);
     }
+
+    @Test
+    @DisplayName("OPS-130a: 운영자 취소(OPERATOR_CANCELLED)도 인계 취소 추이에 센다")
+    void operatorCancelledCountsAsCanceled() {
+        // 근거: 정책 10.5 제1항(인계 취소 추이), 10.7 제4항
+        // given
+        Instant d3 = kstNoon("2026-12-03");
+        insertHandover(newSpace(), "CANCELED", d3, d3.plus(Duration.ofDays(14)), kstNoon("2026-12-04"),
+                "OPERATOR_CANCELLED");
+
+        // when
+        TrendsRes res = trends(DAY, "2026-12-01", "2026-12-11");
+
+        // then
+        assertThat(bucket(res, "2026-12-04").handoversCanceled()).isEqualTo(1);
+        assertThat(res.buckets().stream().mapToLong(Bucket::handoversCanceled).sum()).isEqualTo(1);
+    }
 }

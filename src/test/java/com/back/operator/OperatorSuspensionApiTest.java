@@ -12,11 +12,15 @@ import com.back.operator.api.OperatorDto;
 import com.back.operator.application.OperatorService;
 import com.back.support.OperatorActionTestSupport;
 import com.back.support.QueryCounter;
+import com.back.user.api.UserDto;
 import com.back.user.application.UserService;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -479,5 +483,35 @@ class OperatorSuspensionApiTest extends OperatorActionTestSupport {
         } else {
             assertThat(operationLogCount("USER_SUSPENDED")).isEqualTo(1);
         }
+    }
+
+    @Test
+    @DisplayName("OPS-165a: bob의 프로필 수정이 정지 전에 읽고 정지 뒤에 커밋해도 정지가 풀리지 않는다")
+    void profileUpdateDoesNotUndoSuspension() throws Exception {
+        // 근거: 정책 10.8 제1항·제2항. Gemini PR 리뷰(users 행 갱신 유실)
+        // given
+        OperatorDto.ActionReq req = validReq();
+        CountDownLatch read = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CompletableFuture<Void> update = CompletableFuture.runAsync(
+                () -> transactionTemplate.executeWithoutResult(tx -> {
+                    userService.updateMe(bob, new UserDto.UpdateReq("밥", null));
+                    read.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+        assertThat(read.await(10, TimeUnit.SECONDS)).as("수정이 커밋 전에 멈춤").isTrue();
+
+        // when
+        as(op1, () -> { actionService.suspend(op1, bob, req); return null; });
+        release.countDown();
+        update.get(10, TimeUnit.SECONDS);
+
+        // then
+        assertThat(suspendedAt(bob)).isNotNull();
+        assertThat(jdbcTemplate.queryForObject("SELECT name FROM users WHERE id = ?", String.class, bob)).isEqualTo("밥");
     }
 }
