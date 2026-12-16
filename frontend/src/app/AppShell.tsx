@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMe } from './auth'
@@ -13,22 +13,41 @@ const NAV_ITEMS = [
 /** 헤더 + 사이드바 + 본문. 모바일 폭에서는 사이드바를 접고 햄버거 버튼으로 연다. */
 export function AppShell() {
   const isMobile = useIsMobile()
-  const { pathname } = useLocation()
-  // 메뉴를 연 경로를 기억한다. 다른 경로로 옮기면 저절로 닫힌 상태가 된다.
-  const [openedAt, setOpenedAt] = useState<string | null>(null)
-  const menuOpen = isMobile && openedAt === pathname
+  const location = useLocation()
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  // 화면을 옮기면(앞으로·뒤로 가기, 같은 메뉴 다시 누르기 포함) 서랍을 닫는다. 렌더 중 상태 조정 방식이다.
+  const [seenKey, setSeenKey] = useState(location.key)
+  if (seenKey !== location.key) {
+    setSeenKey(location.key)
+    setDrawerOpen(false)
+  }
+  const menuOpen = isMobile && drawerOpen
   const showNav = !isMobile || menuOpen
+
+  // 서랍이 열려 있으면 Escape로 닫고 햄버거 버튼으로 포커스를 돌려준다.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setDrawerOpen(false)
+      menuButton.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
   return (
     <div className="shell">
       <header className="shell__header">
         {isMobile && (
           <button
+            ref={menuButton}
             type="button"
             className="button button--quiet shell__menu-button"
             aria-expanded={menuOpen}
-            aria-controls="main-nav"
-            onClick={() => setOpenedAt(menuOpen ? null : pathname)}
+            aria-controls={menuOpen ? 'main-nav' : undefined}
+            onClick={() => setDrawerOpen(!menuOpen)}
           >
             <MenuIcon open={menuOpen} />
             <span className="visually-hidden">{menuOpen ? '메뉴 닫기' : '메뉴 열기'}</span>
@@ -55,7 +74,7 @@ export function AppShell() {
             <ul className="shell__nav-list">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} end={item.end} className="shell__nav-link">
+                  <NavLink to={item.to} end={item.end} className="shell__nav-link" onClick={() => setDrawerOpen(false)}>
                     {item.label}
                   </NavLink>
                 </li>
@@ -63,6 +82,7 @@ export function AppShell() {
             </ul>
           </nav>
         )}
+        {menuOpen && <div className="shell__backdrop" aria-hidden="true" onClick={() => setDrawerOpen(false)} />}
         <main className="shell__main">
           <Outlet />
         </main>

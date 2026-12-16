@@ -140,6 +140,12 @@
     width: min(80vw, var(--sidebar-width));
     box-shadow: var(--shadow-sheet-raised);
   }
+  .shell__backdrop {
+    position: fixed;
+    inset: var(--header-height) 0 0 0;
+    z-index: 8;
+    background: rgb(58 39 28 / 0.35);
+  }
   .shell__main {
     padding: var(--space-5) var(--space-4) var(--space-7);
   }

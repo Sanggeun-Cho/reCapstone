@@ -4,13 +4,13 @@ import { ApiError } from './client'
 // 오류 코드 → 화면에 보여 줄 한국어 메시지.
 // 문구는 백엔드 openapi 오류 예시(detail)와 같게 둔다. 백엔드에 예시가 없는 코드 4개(METHOD_NOT_ALLOWED,
 // NOT_ACCEPTABLE, CONFLICT, UNSUPPORTED_MEDIA_TYPE)만 이 파일에서 문구를 정했다.
-// 키 타입이 openapi ProblemDetail.code 열거형이라, 백엔드에 코드가 늘면 타입 검사와 FE0-07 테스트가 함께 깨진다.
+// openapi ProblemDetail.code 열거형을 satisfies로 맞춰, 백엔드에 코드가 늘거나 줄면 타입 검사가 깨진다(늘어난 코드는 FE0-07 테스트도 잡는다).
 
 export type ErrorCode = NonNullable<components['schemas']['ProblemDetail']['code']>
 
 export const FALLBACK_MESSAGE = '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
 
-export const ERROR_MESSAGES: Record<ErrorCode, string> & Record<string, string | undefined> = {
+const MESSAGES = {
   INVALID_INPUT: '입력한 값이 올바르지 않습니다. 확인한 뒤 다시 시도해 주세요.',
   UNAUTHENTICATED: '로그인이 필요합니다. 로그인한 뒤 다시 시도해 주세요.',
   ACCESS_DENIED: '이 작업을 할 권한이 없습니다.',
@@ -86,12 +86,16 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> & Record<string, string |
   NOT_SUSPENDED: '정지된 계정이 아닙니다.',
   ACCOUNT_NOT_ACTIVE: '인증을 마치지 않은 계정은 정지할 수 없습니다.',
   NOTIFICATION_NOT_FOUND: '알림을 찾을 수 없습니다. 알림 목록을 새로 고친 뒤 다시 시도해 주세요.',
-}
+} satisfies Record<ErrorCode, string>
+
+/** 코드로 찾는 표. 서버가 새 코드를 보낼 수 있어 키는 string으로 연다. */
+export const ERROR_MESSAGES: Readonly<Record<string, string | undefined>> = MESSAGES
 
 /** 매핑된 코드는 한국어 메시지, 없으면 서버가 준 detail, 그것도 없으면 공통 문구. */
 export function getErrorMessage(code?: string, detail?: string): string {
-  const mapped = code ? ERROR_MESSAGES[code] : undefined
-  return mapped ?? (detail || FALLBACK_MESSAGE)
+  // Object.hasOwn: 'toString' 같은 코드가 프로토타입의 함수를 집어 오지 않게 한다
+  const mapped = code && Object.hasOwn(ERROR_MESSAGES, code) ? ERROR_MESSAGES[code] : undefined
+  return mapped ?? (detail?.trim() || FALLBACK_MESSAGE)
 }
 
 /** 화면이 쓰는 진입점. ApiError가 아니면(네트워크 오류 등) 공통 문구를 돌려준다. */

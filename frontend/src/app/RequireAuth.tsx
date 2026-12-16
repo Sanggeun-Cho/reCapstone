@@ -11,12 +11,22 @@ export function RequireAuth() {
   const me = useMe()
   const location = useLocation()
 
-  if (me.isPending) return <LoadingState label="로그인 상태를 확인하는 중" />
+  if (me.isPending) {
+    return (
+      <main>
+        <LoadingState label="로그인 상태를 확인하는 중" />
+      </main>
+    )
+  }
   if (me.isError) {
     if (me.error instanceof ApiError && me.error.status === 401) {
       return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
     }
-    return <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+    return (
+      <main>
+        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      </main>
+    )
   }
   return <Outlet />
 }

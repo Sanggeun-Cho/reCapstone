@@ -47,14 +47,25 @@ const CSRF_PATH = '/auth/csrf'
 
 export function createApiClient(options: { baseUrl: string }): ApiClient {
   let csrfNames: CsrfNames | null = null
+  // 토큰이 없을 때 변경 요청이 동시에 나가도 발급은 한 번만 하도록 진행 중인 요청을 함께 쓴다.
+  let csrfInFlight: Promise<CsrfNames> | null = null
 
   const url = (path: string) => new URL(options.baseUrl + path, window.location.href).toString()
 
-  async function fetchCsrf(): Promise<CsrfNames> {
+  function fetchCsrf(): Promise<CsrfNames> {
+    csrfInFlight ??= requestCsrf().finally(() => {
+      csrfInFlight = null
+    })
+    return csrfInFlight
+  }
+
+  async function requestCsrf(): Promise<CsrfNames> {
     const response = await fetch(url(CSRF_PATH), { credentials: 'include', headers: { Accept: 'application/json' } })
     if (!response.ok) throw await toApiError(response)
-    csrfNames = (await response.json()) as CsrfNames
-    return csrfNames
+    const body: unknown = await response.json()
+    if (!isCsrfNames(body)) throw new ApiError(response.status, undefined, undefined, [], body)
+    csrfNames = body
+    return body
   }
 
   // 이미 받은 이름이 있고 쿠키도 남아 있으면 그대로 쓴다.
@@ -135,6 +146,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isCsrfNames(value: unknown): value is CsrfNames {
+  return isRecord(value) && isNonEmptyString(value.headerName) && isNonEmptyString(value.cookieName)
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
+}
+
 function isFieldError(value: unknown): value is FieldError {
   return isRecord(value) && typeof value.field === 'string' && typeof value.message === 'string'
 }
@@ -143,9 +162,18 @@ function readCookie(name: string): string | undefined {
   for (const pair of document.cookie.split(';')) {
     const index = pair.indexOf('=')
     if (index < 0) continue
-    if (pair.slice(0, index).trim() === name) return decodeURIComponent(pair.slice(index + 1).trim())
+    if (pair.slice(0, index).trim() === name) return safeDecode(pair.slice(index + 1).trim())
   }
   return undefined
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    // 잘못된 % 표기가 있으면 원래 값을 그대로 보낸다. 서버가 거부하면 CSRF_INVALID 재시도로 새 토큰을 받는다.
+    return value
+  }
 }
 
 export const api = createApiClient({ baseUrl: '/api/v1' })

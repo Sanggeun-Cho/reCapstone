@@ -42,10 +42,10 @@ a {
   text-underline-offset: 0.2em;
 }
 
+/* 포커스: 호두색 실선(종이 위 6.4:1). outline이라 고대비 모드에서도 보이고, 메뉴의 box-shadow와 겹치지 않는다 */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
-  border-radius: var(--radius-control);
+  outline: 2px solid var(--color-walnut);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -147,10 +147,11 @@ a {
 }
 .input::placeholder {
   color: var(--color-ink-soft);
-  opacity: 0.8;
+  opacity: 1;
 }
 .input:focus-visible {
   border-color: var(--color-walnut);
+  outline-offset: 1px;
 }
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);

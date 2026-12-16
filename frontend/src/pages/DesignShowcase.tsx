@@ -34,7 +34,7 @@ const TYPE_SCALE = [
 /** 디자인 값 쇼케이스 (/_design). 로그인 없이 연다. */
 export function DesignShowcase() {
   return (
-    <div className="showcase">
+    <main className="showcase">
       <header className="showcase__header">
         <span className="showcase__seal" aria-hidden="true">
           인
@@ -107,22 +107,30 @@ export function DesignShowcase() {
       <section className="showcase__section" aria-labelledby="sc-input">
         <h2 id="sc-input">입력</h2>
         <div className="showcase__inputs">
-          <label className="field">
-            <span className="field__label">스페이스 이름</span>
-            <input className="input" placeholder="예: 학생회 회계" />
-            <span className="field__hint">그룹 안에서 겹치지 않게 지어 주세요.</span>
-          </label>
-          <label className="field">
-            <span className="field__label">인수자 이메일</span>
-            <input className="input" defaultValue="nextperson@" aria-invalid="true" aria-describedby="sc-email-error" />
+          <div className="field">
+            <label className="field__label" htmlFor="sc-space-name">
+              스페이스 이름
+            </label>
+            <input id="sc-space-name" className="input" placeholder="예: 학생회 회계" aria-describedby="sc-space-name-hint" />
+            <span id="sc-space-name-hint" className="field__hint">
+              그룹 안에서 겹치지 않게 지어 주세요.
+            </span>
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="sc-email">
+              인수자 이메일
+            </label>
+            <input id="sc-email" className="input" defaultValue="nextperson@" aria-invalid="true" aria-describedby="sc-email-error" />
             <span id="sc-email-error" className="field__error">
               이메일 형식이 올바르지 않습니다.
             </span>
-          </label>
-          <label className="field">
-            <span className="field__label">인계 메모</span>
-            <textarea className="input" defaultValue="거래처 담당자에게 인계 사실을 미리 알려 두었습니다." />
-          </label>
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="sc-memo">
+              인계 메모
+            </label>
+            <textarea id="sc-memo" className="input" defaultValue="거래처 담당자에게 인계 사실을 미리 알려 두었습니다." />
+          </div>
         </div>
       </section>
 
@@ -148,7 +156,7 @@ export function DesignShowcase() {
           </article>
         </div>
       </section>
-    </div>
+    </main>
   )
 }
 
