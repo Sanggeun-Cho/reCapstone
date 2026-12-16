@@ -131,7 +131,7 @@
 - 서명 단계 강제 변경 API: 현행에서는 누구나 200 ⚠️.
 - 권한(RBAC) 부여 API: 현행에서는 anon도 200 ⚠️. RBAC 테이블은 만들지 않는다 (`DESIGN_REVIEW.md` 6.5).
 - 그룹 멤버 직접 추가 API: 가입은 초대 수락으로만 한다 (정책 2.4).
-- 그룹·스페이스 복구 API: 복구는 운영자가 처리한다 (정책 2.6).
+- 운영자 외 그룹·스페이스 복구 API: 복구는 운영자가 운영자 경로(`/api/v1/operator/…/restore`)로만 처리한다 (정책 2.6, 10.7).
 
 ## 3. 그룹 · 스페이스 (GRP / INV / SPC / SDEL / PURGE)
 
@@ -945,7 +945,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 #### 회원
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, createdAt}`. p는 `status: PENDING`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
+| OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, suspended, createdAt}`. p는 `status: PENDING`, `suspended: false`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
 | OPS-76 | A | 위 | L1 `q=BOB` / `q=ob@` / `q=밥`(bob 이름이 "김밥") / `q=   ` / `q`=100자 | 대소문자 무시로 bob 1건 / bob 1건 / bob 1건 / 전체 (공백만은 없음과 같음) / 200 |
 | OPS-76a | A | 위 | L1·L3 `q`에 NUL 문자 | 400 `INVALID_INPUT` (DB가 NUL을 못 받아도 500이 아니다) |
 | OPS-77 | A | 이름이 `50%_할인\`인 계정 x, 이름 `500할인`인 y | L1 `q=50%_` / `q=\` | x만 / x만 (와일드카드·이스케이프 문자가 글자 그대로) |
@@ -954,7 +954,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-79a | A | G 보관(alice OWNER, S3 담당 alice) → alice 탈퇴 | L2 alice | 200 `withdrawnAt` 있음, `groups`에 G(`owner: true, archived: true`), `assignedSpaces`에 S3(`archived: true`) (DB에 남은 그대로) |
 | OPS-79b | A | 인증 대기 이용자 p 24시간 경과 → 같은 이메일로 다시 가입(옛 계정 치워짐) / 운영자 추가 뒤 같은 이메일로 다시 추가(옛 대기 운영자 치워짐) | L2 옛 계정 id ×2 | 404 `NOT_FOUND` ×2 (치워진 인증 대기 계정은 탈퇴가 아님) |
 | OPS-79c | A | 인증 대기 이용자 p, 24시간 경과(아직 치워지지 않음) | L1 `q=p의 이메일` / L2 p | 1건 `status: PENDING` / 200 `status: PENDING`, `withdrawnAt: null` |
-| OPS-80 | A | bob(G 멤버, S 담당자, 2단계 인증 켜짐), G2(bob이 OWNER, 보관 중), G5(bob 멤버)의 S9(bob 담당, 따로 삭제) | L2 bob | 200. `groups`에 G(`owner: false, archived: false`), G2(`owner: true, archived: true`), G5(`archived: false`), `assignedSpaces`에 S(`groupId: G, archived: false`)·S9(`archived: true`), `workPhone`·`status: ACTIVE`·`twoFactorEnabled: true`. 응답에 `passwordHash`·`totpSecret`·`recoveryCodes`·`loginFailures`·`notificationMailEnabled` 같은 필드 없음 |
+| OPS-80 | A | bob(G 멤버, S 담당자, 2단계 인증 켜짐), G2(bob이 OWNER, 보관 중), G5(bob 멤버)의 S9(bob 담당, 따로 삭제) | L2 bob | 200. `groups`에 G(`owner: false, archived: false`), G2(`owner: true, archived: true`), G5(`archived: false`), `assignedSpaces`에 S(`groupId: G, archived: false`)·S9(`archived: true`), `workPhone`·`status: ACTIVE`·`twoFactorEnabled: true`·`suspended: false`·`suspendedAt: null`. 응답에 `passwordHash`·`totpSecret`·`recoveryCodes`·`loginFailures`·`notificationMailEnabled` 같은 필드 없음 |
 | OPS-81 | A | – | L2 없는 id | 404 `NOT_FOUND` |
 
 #### 그룹·스페이스·이력
