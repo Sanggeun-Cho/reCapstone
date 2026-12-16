@@ -25,4 +25,10 @@ public interface TwoFactorService {
      * 실패 횟수 기록은 호출자가 한다.
      */
     boolean verifySecondFactor(User user, String code);
+
+    /**
+     * 운영자의 2단계 인증 초기화 (정책 10.7 제6항). 비밀키·사용 구간을 지우고 복구 코드를 모두 무효로 한다.
+     * 재확인과 대상 판정(본인·꺼짐)은 호출자가 한다. 호출자의 트랜잭션 안에서만 부른다.
+     */
+    void resetByOperator(User user);
 }

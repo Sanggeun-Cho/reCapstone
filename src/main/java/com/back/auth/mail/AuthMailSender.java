@@ -3,6 +3,7 @@ package com.back.auth.mail;
 import com.back.auth.AuthProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.annotation.Order;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -21,6 +22,10 @@ public class AuthMailSender {
     private final JavaMailSender mailSender;
     private final AuthProperties properties;
 
+    /** 커밋 뒤 리스너 순서. 세션 종료({@code SessionRevocationListener})보다 먼저 보내, 세션 종료가 실패해도 안내는 나간다 */
+    public static final int ORDER = 10;
+
+    @Order(ORDER)
     @TransactionalEventListener(fallbackExecution = true)
     public void send(AuthMail mail) {
         SimpleMailMessage message = new SimpleMailMessage();
@@ -60,6 +65,15 @@ public class AuthMailSender {
 
                         추가를 요청받은 적이 없다면 이 메일을 무시하세요.
                         """.formatted(link("/operator-setup", setup.token())));
+            }
+            case AuthMail.TwoFactorResetNotice notice -> {
+                message.setSubject("[인계점] 2단계 인증 초기화 안내");
+                message.setText("""
+                        운영자가 2단계 인증을 초기화했습니다. 로그인한 모든 기기에서 로그아웃되었습니다.
+                        다시 로그인한 뒤 2단계 인증을 새로 등록해 주세요.
+
+                        본인이 요청하지 않았다면 비밀번호를 바꾸고 서비스 운영자에게 문의해 주세요.
+                        """);
             }
         }
         try {

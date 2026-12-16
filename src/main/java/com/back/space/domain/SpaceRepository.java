@@ -13,6 +13,31 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
     @Query("select s.groupId from Space s where s.id = :id")
     Optional<Long> findGroupId(long id);
 
+    /** 보관 여부와 관계없이 그룹 id를 읽는다(잠그지 않음). 운영자 복구가 그룹 → 스페이스 순으로 잠그기 전에 쓴다 */
+    @Query(value = "SELECT group_id FROM space WHERE id = :id", nativeQuery = true)
+    Optional<Long> findAnyGroupId(long id);
+
+    /** 보관 여부와 관계없이 스페이스 행을 잠그고 읽는다 (운영자 복구). 네이티브 쿼리라 {@code @SQLRestriction}이 붙지 않는다 */
+    @Query(value = "SELECT * FROM space WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Space> findAnyForUpdate(long id);
+
+    /** 정지 알림 대상: 그 사람이 담당자인 활성 그룹·스페이스와 그때의 OWNER (한 번의 SELECT) */
+    @Query("""
+            select s.id as spaceId, g.id as groupId, g.ownerId as ownerId
+            from Space s join Group g on g.id = s.groupId
+            where s.assigneeId = :userId
+            order by s.id""")
+    java.util.List<AssignedSpace> findAssignedSpaces(long userId);
+
+    interface AssignedSpace {
+
+        long getSpaceId();
+
+        long getGroupId();
+
+        long getOwnerId();
+    }
+
     /** 담당자 변경과 삭제 요청은 스페이스 행을 잠그고 순서대로 처리한다. 그룹 행을 먼저 잠근 뒤에 부른다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Space s where s.id = :id")

@@ -107,7 +107,8 @@ public interface OperatorQueryMapper {
     // --- 행 ---
 
     record UserDetailRow(long id, String email, String name, @Nullable String workPhone, UserRole role,
-            UserStatus status, boolean twoFactorEnabled, Instant createdAt, @Nullable Instant withdrawnAt) {
+            UserStatus status, boolean twoFactorEnabled, boolean suspended, @Nullable Instant suspendedAt,
+            Instant createdAt, @Nullable Instant withdrawnAt) {
     }
 
     record GroupListRow(long id, String name, long ownerId, String ownerName, boolean ownerWithdrawn,

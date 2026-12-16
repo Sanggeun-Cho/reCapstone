@@ -91,13 +91,18 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void withdraw(long userId, String password, String code) {
+        // users 행을 먼저 잠가 운영자의 그룹 복구(OWNER 행 FOR SHARE)와 직렬화한다. 복구가 먼저면 커밋을 기다린 뒤
+        // 아래 탈퇴 조건 검사가 복구된 그룹을 보고, 탈퇴가 먼저면 복구가 탈퇴를 보고 거부한다 (정책 2.6 제5항, 7.8 제1항)
+        User locked = userRepository.findAnyForUpdate(userId)
+                .filter(user -> !user.isDeleted())
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHENTICATED));
         // 운영자 계정은 탈퇴할 수 없다 (정책 10.1 제5항). 재확인보다 먼저 거부해 실패 횟수를 늘리지 않는다
-        if (getUser(userId).isOperator()) {
+        if (locked.isOperator()) {
             throw new BusinessException(ErrorCode.OPERATOR_NOT_ALLOWED);
         }
         reauthService.verify(userId, password, code);
         withdrawalGuards.forEach(guard -> guard.check(userId));
-        getUser(userId).withdraw(clock.instant());
+        locked.withdraw(clock.instant());
         eventPublisher.publishEvent(new UserEvents.Withdrawn(userId));
     }
 

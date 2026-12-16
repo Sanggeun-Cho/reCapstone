@@ -44,6 +44,7 @@ public enum ErrorCode {
     TWO_FACTOR_NOT_ENABLED(HttpStatus.CONFLICT, "2단계 인증이 켜져 있지 않습니다."),
     TWO_FACTOR_SETUP_REQUIRED(HttpStatus.CONFLICT, "2단계 인증 등록을 먼저 시작하세요."),
     TWO_FACTOR_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "인증 앱의 코드가 올바르지 않습니다."),
+    ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정입니다. 자세한 내용은 서비스 운영자에게 문의해 주세요."),
     WITHDRAWAL_BLOCKED(HttpStatus.CONFLICT, "지금은 탈퇴할 수 없습니다. OWNER인 그룹은 양도하고, 담당 중인 스페이스는 넘긴 뒤 다시 시도해 주세요."),
 
     // 그룹·스페이스 (정책 제2장, 제3장)
@@ -98,6 +99,14 @@ public enum ErrorCode {
     OPERATOR_NOT_ALLOWED(HttpStatus.FORBIDDEN, "운영자 계정으로는 쓸 수 없는 기능입니다. 이용자 기능은 이용자 계정으로 로그인해 사용해 주세요."),
     STATS_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 오늘까지의 날짜 중 시작일이 종료일보다 늦지 않게, 366일 안에서 다시 골라 주세요."),
     OPERATOR_EMAIL_IN_USE(HttpStatus.CONFLICT, "이미 다른 계정이 쓰고 있는 이메일입니다. 다른 이메일로 추가해 주세요."),
+    NOT_ARCHIVED(HttpStatus.CONFLICT, "보관 중인 대상이 아니어서 복구할 수 없습니다. 상태를 새로 고친 뒤 다시 확인해 주세요."),
+    RESTORE_PERIOD_ENDED(HttpStatus.CONFLICT, "보관 기간(30일)이 지나 복구할 수 없습니다."),
+    RESTORE_OWNER_WITHDRAWN(HttpStatus.CONFLICT, "보관 중에 OWNER가 탈퇴한 그룹은 복구할 수 없습니다."),
+    GROUP_ARCHIVED(HttpStatus.CONFLICT, "스페이스가 속한 그룹이 보관 중입니다. 그룹을 먼저 복구해 주세요."),
+    OPERATOR_SELF_TARGET(HttpStatus.CONFLICT, "자기 계정에는 할 수 없는 작업입니다. 다른 운영자에게 요청해 주세요."),
+    ALREADY_SUSPENDED(HttpStatus.CONFLICT, "이미 정지된 계정입니다."),
+    NOT_SUSPENDED(HttpStatus.CONFLICT, "정지된 계정이 아닙니다."),
+    ACCOUNT_NOT_ACTIVE(HttpStatus.CONFLICT, "인증을 마치지 않은 계정은 정지할 수 없습니다."),
 
     // 알림 (정책 제11장)
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다. 알림 목록을 새로 고친 뒤 다시 시도해 주세요.");

@@ -48,6 +48,27 @@ public final class OperatorDto {
         }
     }
 
+    /**
+     * 운영 변경 작업의 공통 요청 (정책 10.7 제1항). {@code reauth}가 없으면 서비스가 {@code REAUTH_FAILED}로 거부한다.
+     */
+    public record ActionReq(
+            @Schema(description = "운영 기록에 남길 사유. 이용자에게는 보이지 않는다 (정책 10.7 제8항)") @NotBlank @Size(max = REASON_MAX)
+            String reason,
+            @Schema(description = "본인 재확인. 인증 앱 코드나 복구 코드 (정책 10.2 제5항)") @Valid ReauthCode reauth) {
+    }
+
+    /**
+     * 운영자의 담당자 변경 요청 (정책 10.7 제5항).
+     *
+     * @param userId 새 담당자. null이면 담당자를 비운다
+     */
+    public record AssigneeReq(
+            @Schema(description = "새 담당자 id. null이면 비운다") Long userId,
+            @Schema(description = "운영 기록에 남길 사유. 이용자에게는 보이지 않는다 (정책 10.7 제8항)") @NotBlank @Size(max = REASON_MAX)
+            String reason,
+            @Schema(description = "본인 재확인. 인증 앱 코드나 복구 코드 (정책 10.2 제5항)") @Valid ReauthCode reauth) {
+    }
+
     /** 비밀번호를 정하기 전이라 {@code status}는 {@code PENDING}이다. */
     public record AddRes(long id, String email, String name, UserRole role, UserStatus status) {
 
@@ -70,7 +91,8 @@ public final class OperatorDto {
 
     /** 회원 목록 한 줄 */
     public record UserRow(long id, String email, String name, UserRole role, UserStatus status,
-            boolean twoFactorEnabled, Instant createdAt) {
+            boolean twoFactorEnabled, @Schema(description = "정지된 계정인지 (정책 10.8)") boolean suspended,
+            Instant createdAt) {
     }
 
     /** 회원이 속한 그룹. {@code archived}는 그룹이 보관 중인지 */
@@ -83,7 +105,9 @@ public final class OperatorDto {
 
     /** 회원 상세. 비밀번호, 2단계 인증 비밀키, 복구 코드, 로그인 실패 횟수는 넣지 않는다 */
     public record UserDetailRes(long id, String email, String name, @Nullable String workPhone, UserRole role,
-            UserStatus status, boolean twoFactorEnabled, Instant createdAt,
+            UserStatus status, boolean twoFactorEnabled,
+            @Schema(description = "정지된 계정인지 (정책 10.8)") boolean suspended,
+            @Schema(description = "정지한 시각. 정지되지 않았으면 없음") @Nullable Instant suspendedAt, Instant createdAt,
             @Schema(description = "탈퇴한 시각. 탈퇴하지 않았으면 없음") @Nullable Instant withdrawnAt,
             List<UserGroupRef> groups, List<AssignedSpaceRef> assignedSpaces) {
     }

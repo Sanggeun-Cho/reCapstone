@@ -45,9 +45,11 @@ public class Handover extends BaseEntity {
         ASSIGNOR, RECEIVER, ADMIN
     }
 
-    @Schema(description = "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료 (정책 5.4, 5.5)")
+    @Schema(description = "REJECTED: 거부, FORCED_REASSIGNMENT: 긴급 재지정, EXPIRED: 기한 만료, OPERATOR_CANCELLED: 운영자 취소 (정책 5.4, 5.5, 10.7 제4항)")
     public enum CancelReason {
-        REJECTED, FORCED_REASSIGNMENT, EXPIRED
+        REJECTED, FORCED_REASSIGNMENT, EXPIRED,
+        /** 운영자가 진행 중인 인계를 취소함 (정책 10.7 제4항). 사유 문장은 운영 기록에만 남긴다 */
+        OPERATOR_CANCELLED
     }
 
     @Id
@@ -158,6 +160,14 @@ public class Handover extends BaseEntity {
         cancel(CancelReason.FORCED_REASSIGNMENT, actorId, now);
     }
 
+    /**
+     * 운영자가 취소한다 (정책 10.7 제4항). 끝났거나 기한이 지난 인계는 거부와 같은 순서(끝남 → 기한)로 409다.
+     */
+    public void cancelByOperator(long operatorId, Instant now) {
+        requireOngoing(now);
+        cancel(CancelReason.OPERATOR_CANCELLED, operatorId, now);
+    }
+
     /** 기한이 지났으면 "기한 만료"로 취소한다. 종료 시각은 기한이다. 바꿨으면 true, 끝났거나 기한 전이면 변화 없이 false. */
     public boolean expire(Instant now) {
         if (!isSigning() || now.isBefore(expiresAt)) {
@@ -224,6 +234,14 @@ public class Handover extends BaseEntity {
      * 차례가 아닌 사람의 요청이 재확인 실패 횟수에 잡히지 않게 하려는 것이다 (HO-19d).
      */
     public void requireTurn(long userId, long ownerId, Instant now) {
+        requireOngoing(now);
+        if (!Long.valueOf(userId).equals(currentSignerId(ownerId, now))) {
+            throw new BusinessException(ErrorCode.HANDOVER_NOT_YOUR_TURN);
+        }
+    }
+
+    /** 진행 중인지 끝남 → 기한 순서로 확인한다. 만료 정리까지 끝난 인계도 기한 만료로 답한다 */
+    private void requireOngoing(Instant now) {
         if (status == Status.COMPLETED) {
             throw new BusinessException(ErrorCode.HANDOVER_ENDED, "이미 완료된 인계입니다.");
         }
@@ -235,9 +253,6 @@ public class Handover extends BaseEntity {
         }
         if (!now.isBefore(expiresAt)) {
             throw new BusinessException(ErrorCode.HANDOVER_EXPIRED);
-        }
-        if (!Long.valueOf(userId).equals(currentSignerId(ownerId, now))) {
-            throw new BusinessException(ErrorCode.HANDOVER_NOT_YOUR_TURN);
         }
     }
 

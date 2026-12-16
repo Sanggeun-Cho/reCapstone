@@ -51,7 +51,8 @@ public class AuthController {
     }
 
     @Operation(summary = "로그인", description = "호출: 누구나(로그인 전) · 2단계 인증을 켠 이용자는 mfaRequired가 true이고, 이어서 /login/mfa를 호출한다 · 2단계 인증을 켜지 않은 운영자는 twoFactorSetupRequired가 true이고, 등록하기 전에는 등록·내 정보 조회·로그아웃만 쓸 수 있다 · 연속 5회 실패하면 15분 잠긴다 · 정책 7.2")
-    @ApiErrors({ErrorCode.INVALID_CREDENTIALS, ErrorCode.ACCOUNT_LOCKED, ErrorCode.EMAIL_NOT_VERIFIED})
+    @ApiErrors({ErrorCode.INVALID_CREDENTIALS, ErrorCode.ACCOUNT_LOCKED, ErrorCode.EMAIL_NOT_VERIFIED,
+            ErrorCode.ACCOUNT_SUSPENDED})
     @SecurityRequirements
     @PostMapping("/login")
     public AuthDto.LoginRes login(@Valid @RequestBody AuthDto.LoginReq req,
@@ -66,7 +67,8 @@ public class AuthController {
     }
 
     @Operation(summary = "로그인 2단계 인증", description = "호출: 비밀번호 확인을 마친 이용자(같은 세션) · 인증 앱 코드나 복구 코드 · 정책 7.2, 7.3")
-    @ApiErrors({ErrorCode.MFA_SESSION_EXPIRED, ErrorCode.INVALID_MFA_CODE, ErrorCode.ACCOUNT_LOCKED})
+    @ApiErrors({ErrorCode.MFA_SESSION_EXPIRED, ErrorCode.INVALID_MFA_CODE, ErrorCode.ACCOUNT_LOCKED,
+            ErrorCode.ACCOUNT_SUSPENDED})
     @SecurityRequirements
     @PostMapping("/login/mfa")
     public AuthDto.LoginRes loginMfa(@Valid @RequestBody AuthDto.MfaReq req,

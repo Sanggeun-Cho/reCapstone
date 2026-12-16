@@ -42,6 +42,8 @@
 | AUTH-08 | A | 인증 대기 | 로그인 | 403 `EMAIL_NOT_VERIFIED` |
 
 ### 1.2 로그인과 잠금
+> 정지 계정의 로그인은 OPS-151~152b (S8-b2, 10장).
+
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
 | AUTH-10 | A | bob (2단계 인증 꺼짐) | 올바른 이메일·비밀번호로 로그인 | 200, 사용자 요약. 세션 쿠키는 `HttpOnly; Secure; SameSite`. 로그인 전 세션 ID와 다름(세션 고정 방지) |
@@ -129,7 +131,7 @@
 - 서명 단계 강제 변경 API: 현행에서는 누구나 200 ⚠️.
 - 권한(RBAC) 부여 API: 현행에서는 anon도 200 ⚠️. RBAC 테이블은 만들지 않는다 (`DESIGN_REVIEW.md` 6.5).
 - 그룹 멤버 직접 추가 API: 가입은 초대 수락으로만 한다 (정책 2.4).
-- 그룹·스페이스 복구 API: 복구는 운영자가 처리한다 (정책 2.6).
+- 운영자 외 그룹·스페이스 복구 API: 복구는 운영자가 운영자 경로(`/api/v1/operator/…/restore`)로만 처리한다 (정책 2.6, 10.7).
 
 ## 3. 그룹 · 스페이스 (GRP / INV / SPC / SDEL / PURGE)
 
@@ -943,7 +945,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 #### 회원
 | ID | 레벨 | 전제 | 행위 | 기대 결과 |
 |---|---|---|---|---|
-| OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, createdAt}`. p는 `status: PENDING`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
+| OPS-75 | A | alice, bob, carol, dave, mallory, op1, op0, 인증 대기 이용자 p | L1(`q` 없음, `size=3`) → `page=2` | 200. 1쪽 3건이 id 내림차순, `totalElements` = 8(p 포함), 각 행 `{id, email, name, role, status, twoFactorEnabled, suspended, createdAt}`. p는 `status: PENDING`, `suspended: false`. 응답 어디에도 `passwordHash`·`totpSecret` 같은 필드 없음 |
 | OPS-76 | A | 위 | L1 `q=BOB` / `q=ob@` / `q=밥`(bob 이름이 "김밥") / `q=   ` / `q`=100자 | 대소문자 무시로 bob 1건 / bob 1건 / bob 1건 / 전체 (공백만은 없음과 같음) / 200 |
 | OPS-76a | A | 위 | L1·L3 `q`에 NUL 문자 | 400 `INVALID_INPUT` (DB가 NUL을 못 받아도 500이 아니다) |
 | OPS-77 | A | 이름이 `50%_할인\`인 계정 x, 이름 `500할인`인 y | L1 `q=50%_` / `q=\` | x만 / x만 (와일드카드·이스케이프 문자가 글자 그대로) |
@@ -952,7 +954,7 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | OPS-79a | A | G 보관(alice OWNER, S3 담당 alice) → alice 탈퇴 | L2 alice | 200 `withdrawnAt` 있음, `groups`에 G(`owner: true, archived: true`), `assignedSpaces`에 S3(`archived: true`) (DB에 남은 그대로) |
 | OPS-79b | A | 인증 대기 이용자 p 24시간 경과 → 같은 이메일로 다시 가입(옛 계정 치워짐) / 운영자 추가 뒤 같은 이메일로 다시 추가(옛 대기 운영자 치워짐) | L2 옛 계정 id ×2 | 404 `NOT_FOUND` ×2 (치워진 인증 대기 계정은 탈퇴가 아님) |
 | OPS-79c | A | 인증 대기 이용자 p, 24시간 경과(아직 치워지지 않음) | L1 `q=p의 이메일` / L2 p | 1건 `status: PENDING` / 200 `status: PENDING`, `withdrawnAt: null` |
-| OPS-80 | A | bob(G 멤버, S 담당자, 2단계 인증 켜짐), G2(bob이 OWNER, 보관 중), G5(bob 멤버)의 S9(bob 담당, 따로 삭제) | L2 bob | 200. `groups`에 G(`owner: false, archived: false`), G2(`owner: true, archived: true`), G5(`archived: false`), `assignedSpaces`에 S(`groupId: G, archived: false`)·S9(`archived: true`), `workPhone`·`status: ACTIVE`·`twoFactorEnabled: true`. 응답에 `passwordHash`·`totpSecret`·`recoveryCodes`·`loginFailures`·`notificationMailEnabled` 같은 필드 없음 |
+| OPS-80 | A | bob(G 멤버, S 담당자, 2단계 인증 켜짐), G2(bob이 OWNER, 보관 중), G5(bob 멤버)의 S9(bob 담당, 따로 삭제) | L2 bob | 200. `groups`에 G(`owner: false, archived: false`), G2(`owner: true, archived: true`), G5(`archived: false`), `assignedSpaces`에 S(`groupId: G, archived: false`)·S9(`archived: true`), `workPhone`·`status: ACTIVE`·`twoFactorEnabled: true`·`suspended: false`·`suspendedAt: null`. 응답에 `passwordHash`·`totpSecret`·`recoveryCodes`·`loginFailures`·`notificationMailEnabled` 같은 필드 없음 |
 | OPS-81 | A | – | L2 없는 id | 404 `NOT_FOUND` |
 
 #### 그룹·스페이스·이력
@@ -1039,9 +1041,124 @@ L1~L12는 운영 조회 API다(#43 API 설계): L1 회원 목록, L2 회원 상�
 | STAT-20a | A | 지금 = 한국 2026-12-11 | `from = to =` 오늘 | 200, 버킷 1개(오늘은 고를 수 있는 마지막 날) |
 | STAT-23 | I | 범위 안에 데이터가 조금 있음 | trends `DAY`를 7일 / 366일로 조회할 때 실행된 SQL 수(`QueryCounter`) | 같음(버킷 수와 무관, NFR-04). overview도 데이터 건수를 바꿔 두 번 재면 같음 |
 
+### 운영 변경·회원 정지 (S8-b2)
+
+> 기준: [`정책.md`](./정책.md) 10.7, 10.8, 2.6 제2항, 3.2, 3.3, 5.4, 5.6, 7.2 제5항, 10.2 제6항, 11.1, 11.3. 결정 배경은 `DESIGN_REVIEW.md` 6.21.
+픽스처: `TEST_SPEC.md` 0장 + S8-a(`op1` 확인 세션, `op0`). 추가로 `op2`(운영자, 2단계 인증 켜짐). 시각은 `MutableClock`, 메일은 GreenMail. 알림은 `notification` 행으로 확인한다. "올바른 요청"은 `{reason: "운영 조치", reauth: {code: 지금 구간 코드}}`.
+
+#### 공통 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-100 | A | – | anon / bob / alice(OWNER)가 C1~C7 각각 | 401 / 403 `ACCESS_DENIED` / 403 `ACCESS_DENIED`. 아무 변경 없음 |
+| OPS-101 | A | op0 세션 | C1, C6 | 403 `OPERATOR_TWO_FACTOR_REQUIRED` |
+| OPS-102 | A | op1 확인 세션, G 보관 | C1·C4(S)에 `reauth` 없음 / `{code: ""}` / 틀린 코드 | 400 `REAUTH_FAILED` ×3씩, 틀린 코드만 실패 횟수 1씩. G·S 그대로, 운영 기록 없음 |
+| OPS-102a | A | op1 확인 세션 | C6 bob에 틀린 코드 5회 연속 | 1~4회 400 `REAUTH_FAILED`, 5회째 423 `ACCOUNT_LOCKED`. bob 정지 안 됨 |
+| OPS-102b | A | op1 확인 세션 | 없는 그룹 id로 C1, 틀린 코드 | 400 `REAUTH_FAILED` (404가 아님 — 재확인 없이 대상 존재를 알 수 없음) |
+| OPS-103 | A | 위 | C1·C4에 `reason` 없음·공백·탭뿐·501자 / 500자 | 400 `INVALID_INPUT` ×4씩(재확인 전이라 실패 횟수 0) / 204·200 |
+| OPS-104 | A | op1 확인 세션 | C1·C2·C3·C4·C5·C6·C7에 없는 id, 올바른 요청 | 모두 404 `NOT_FOUND`(재확인 통과, 실패 횟수 0) |
+| OPS-105 | I | bob의 id / op0의 id / 정지된 op2의 id | `OperatorActionService`의 C1~C7 메서드를 각각 직접 호출 | 메서드마다 403 `ACCESS_DENIED` / 403 `OPERATOR_TWO_FACTOR_REQUIRED` / 403 `ACCESS_DENIED`. 변경 없음 |
+| OPS-106 | I | 운영 기록 INSERT 실패 장애 주입(S8-a `withFailingInsert`) | C1(G 보관), C5(bob, 세션 1개), C6(bob) 직접 호출 | 예외. G 보관 그대로, bob 2단계 인증 그대로·정지 안 됨, 알림 0, 메일 0, bob 세션 유지 |
+
+#### ① 복구 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-110 | A | alice가 mallory를 G에 초대(대기), S에 alice의 삭제 요청 대기(bob 동의 대기) → G 보관(시각 T), T + 10일 | C1 G | 204. G `deleted_at` NULL, 멤버 4명·OWNER alice 그대로, S·S3 다시 보임(alice의 그룹 스페이스 목록, bob의 S 상세 200). mallory 초대는 `CANCELED`, S 삭제 요청은 `INVALIDATED` 그대로(돌아오지 않음). 운영 기록 1행 `GROUP_RESTORED`/`GROUP`/G/사유/op1. 알림 `GROUP_RESTORED`가 alice·bob·carol·dave 각 1개, mallory 0개 |
+| OPS-110a | I | G 보관 | C1 G 직접 호출 후 G 행 | `updated_at = 지금`(`MutableClock`), `updated_by = op1` (감사 필드가 기존 방식대로) |
+| OPS-111 | A | S2 따로 삭제(T1) → G 보관(T2) | C1 G | 204. S2는 여전히 삭제(`deleted_at` = T1, 이용자 목록에 없음) |
+| OPS-112 | A | G 보관 T, T + 30일 − 1초 / (다른 그룹 G2) T + 30일, 정리 작업 미실행 | C1 | 204 / 409 `RESTORE_PERIOD_ENDED`, G2 그대로 |
+| OPS-113 | A | G 보관 → alice 탈퇴 / G 보관 → alice 탈퇴 → T + 30일 | C1 G | 409 `RESTORE_OWNER_WITHDRAWN` / 409 `RESTORE_PERIOD_ENDED`(기한이 먼저). G 보관 그대로, 운영 기록 없음 |
+| OPS-114 | A | G 보관 → dave 탈퇴 | C1 G | 204. dave는 멤버가 아님(멤버 목록 3명), alice OWNER 그대로. dave에게 알림 없음 |
+| OPS-115 | A | G 보관 → bob(S 담당자) 탈퇴 | C1 G | 204. S 담당자 없음(보관 중 탈퇴로 비워짐), 복합 FK 위반 없음 |
+| OPS-116 | A | G 활성 | C1 G / C2 S(활성) | 409 `NOT_ARCHIVED` ×2 |
+| OPS-117 | A | S2 따로 삭제(T, 담당 carol, 삭제 요청·승인), T + 30일 − 1초 | C2 S2 | 204. S2 보임, 담당자 carol 그대로, 승인된 삭제 요청은 `APPROVED` 그대로. 운영 기록 `SPACE_RESTORED`/`SPACE`/S2. 알림 `SPACE_RESTORED` alice·carol 각 1 |
+| OPS-117a | A | S4 담당 alice(OWNER 겸임) 단독 삭제 | C2 S4 | 204. alice에게 `SPACE_RESTORED` 1개 |
+| OPS-118 | A | S2 따로 삭제 → G 보관 / G만 보관(S는 함께 숨음) / S2 따로 삭제 T → G 보관 → T + 30일 | C2 S2 / C2 S / C2 S2 | 409 `GROUP_ARCHIVED` ×3 (그룹 보관이 먼저) |
+| OPS-119 | A | S2 따로 삭제(T, 담당 carol) → carol 그룹 이탈(활성 그룹) | C2 S2 | 204, S2 담당자 없음(이탈 때 보관 스페이스 담당 비움, `GroupMembership.java:52`). 알림 `SPACE_RESTORED` alice 1개 |
+| OPS-120 | A | S2 따로 삭제 T, T + 30일 | C2 S2 | 409 `RESTORE_PERIOD_ENDED` |
+| OPS-121 | I | G 보관 / S2 따로 삭제 | 두 스레드가 C1 G 동시 / C2 S2 동시 | 각각 하나 204, 하나 409 `NOT_ARCHIVED`. 운영 기록 1행, 알림 받는 사람당 1개 |
+| OPS-122 | I | G 보관 T, T + 30일 − 1ms에 C1이 그룹 잠금을 쥔 채 멈춤(테스트 지원 래치) | 시각을 T + 30일로 넘겨 영구 삭제 작업 시작 → C1 커밋 → 작업 끝 | C1 204, G와 S는 남음(정리 작업이 잠금 뒤 기한을 다시 확인). 복구된 그룹이 지워지지 않음 |
+| OPS-122a | I | G 보관 T, T + 30일 + 1초 | 영구 삭제 작업과 C1을 동시에 | C1은 409 `RESTORE_PERIOD_ENDED` 또는 404 `NOT_FOUND`이고 204는 나오지 않음. G는 영구 삭제됨 |
+| OPS-123 | I | G 보관, alice의 탈퇴 트랜잭션이 `users` 갱신 뒤 커밋 전에 멈춤(래치) | C1 G 시작 → alice 탈퇴 커밋 | C1 409 `RESTORE_OWNER_WITHDRAWN` (탈퇴 커밋을 기다린 뒤 판정). 교착 없음 |
+| OPS-123a | I | G 보관, C1 G가 그룹 잠금과 alice `users` 행 `FOR SHARE`를 쥔 채 커밋 전에 멈춤(래치) | alice 탈퇴 시작 → C1 커밋 | 탈퇴는 복구 커밋을 기다린 뒤 409 `WITHDRAWAL_BLOCKED`. G 활성, alice 탈퇴 안 됨 (탈퇴가 `users` 행을 먼저 `FOR UPDATE`로 잠금) |
+
+#### ② 인계 강제 취소 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-125 | A | S 진행 중 인계 H(bob→carol, `ASSIGNOR_TURN`) | C3 H | 204. H `CANCELED`, `cancel_reason = OPERATOR_CANCELLED`, `canceled_by = op1`, `ended_at = 지금`, `rejection_reason` NULL. S 잠금 풀림(bob 업로드 201), carol은 S 상세 404. 운영 기록 `HANDOVER_CANCELLED`/`HANDOVER`/H. 알림 `HANDOVER_CANCELLED` bob·carol·alice 각 1 |
+| OPS-126 | A | 위 | alice의 인계 기록 상세 H / 목록 | 상세 `cancellation: {reason: OPERATOR_CANCELLED, by: null, rejectionReason: null, at}` / 목록 행 `status: CANCELED`, `cancelReason: OPERATOR_CANCELLED`. 어디에도 op1 이름·사유 없음 |
+| OPS-127 | A | H가 `RECEIVER_TURN` / `ADMIN_TURN` / alice가 인수자인 H의 `ADMIN_TURN` | C3 | 204 ×3. 마지막은 alice에게 알림 1개(중복 없음) |
+| OPS-128 | A | H 완료 / H 거부로 취소 / H 만료 정리 완료(`EXPIRED`) | C3 | 409 `HANDOVER_ENDED` / 409 `HANDOVER_ENDED` / 409 `HANDOVER_EXPIRED`. 운영 기록 없음 |
+| OPS-129 | A | H 기한 `D`, 시각 D − 1초 / D 정각(정리 작업 미실행) | C3 | 204 / 409 `HANDOVER_EXPIRED`이고 H 행은 바뀌지 않음(거부 API EXP-02처럼 롤백), 운영 기록 없음 |
+| OPS-130 | A | OPS-125 뒤 | bob이 같은 인수자로 인계 다시 시작 | 201 (5.4 제5항) |
+| OPS-130a | I | `cancel_reason = OPERATOR_CANCELLED`로 취소된 인계 1건 | 운영 통계 추이(일 단위) | 그 날의 `handoversCanceled` = 1 (정책 10.5 제1항) |
+| OPS-131 | A | bob 정지 상태에서 H(`ASSIGNOR_TURN`) | C3 | 204 (정지자 차례 인계 취소, 10.8 제5항). bob 알림은 쌓임, 메일 없음 |
+| OPS-132 | A | G 보관 직전 상태를 만들 수 없으므로 S2(따로 삭제)에 대해 DB로 진행 중 인계 행을 넣음 | C3 그 인계 | 404 `NOT_FOUND` |
+| OPS-133 | I | H `RECEIVER_TURN` | C3와 carol의 거부를 동시에 / C3 두 번 동시 | 하나만 성공, 나머지 409 `HANDOVER_ENDED`. 취소 사유는 성공한 쪽, 운영 기록은 C3가 성공했을 때만 1행 |
+
+#### ③ 담당자 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-135 | A | S 담당 bob, bob의 작성 중 문서, bob 대화 기록 2개, 진행 중 H(bob→carol) | C4 S `{userId: dave}` | 200 `{id: S, name, assignee: {dave}}`. H `CANCELED`/`FORCED_REASSIGNMENT`/`canceled_by = op1`, bob 문서 고정 "인계 없이 종료", bob 대화 기록 리셋(`deleted_at`), 변경 이력 `FORCED` from bob to dave actor op1 사유 `운영자 조치`. 운영 기록 `ASSIGNEE_CHANGED`/`SPACE`/S, 사유는 요청 사유. 알림: bob `UNASSIGNED`, dave `ASSIGNED`, alice `ASSIGNEE_CHANGED_BY_OPERATOR` + `HANDOVER_CANCELLED`, carol `HANDOVER_CANCELLED` (bob·dave에게 취소 알림 없음, 6.17 긴급 재지정 규칙) |
+| OPS-135a | A | OPS-135 뒤 | alice의 H 인계 기록 상세 | `cancellation: {reason: FORCED_REASSIGNMENT, by: null}` (운영자 이름 없음) |
+| OPS-136 | A | S 담당 bob, alice의 삭제 요청 대기 / (다른 전제) S 담당 bob, 진행 중 H, bob 문서·대화 기록 | C4 S `{userId: null}` | 200 `assignee: null` 둘 다. 변경 이력 `FORCED` to null. 첫째: 삭제 요청 무효(`INVALIDATED`), 알림 bob `UNASSIGNED`, alice `ASSIGNEE_CHANGED_BY_OPERATOR`. 둘째: H 취소, bob 문서 "인계 없이 종료", bob 대화 기록 리셋 |
+| OPS-136a | A | S 담당 bob, 진행 중 H 기한 지남(정리 전) | C4 S `{userId: carol}` | 200. H는 `EXPIRED`로 정리(`FORCED_REASSIGNMENT` 아님, EXP-11과 같음) |
+| OPS-137 | A | S3 담당자 없음(한 번도 없음) / S 비운 뒤(OPS-136) | C4 `{userId: carol}` | 200 둘 다. 변경 이력 `INITIAL` / `REFILL`, actor op1. 알림 carol `ASSIGNED`, alice `ASSIGNEE_CHANGED_BY_OPERATOR` |
+| OPS-138 | A | S 담당 bob | C4 `{userId: bob}` / `{userId: mallory}`(그룹 밖) / S3(담당자 없음)에 `{userId: null}` | 400 `INVALID_INPUT` / 400 `NOT_GROUP_MEMBER` / 400 `INVALID_INPUT`. 모두 운영 기록 없음 |
+| OPS-139 | A | S 담당 alice(OWNER 겸임) / S 담당 bob | C4 S `{userId: bob}` / C4 S `{userId: alice}` | 200. alice에게 `UNASSIGNED` 1개만 / alice에게 `ASSIGNED` 1개만 (`ASSIGNEE_CHANGED_BY_OPERATOR` 없음, 한 사람에 한 번) |
+| OPS-139a | A | OPS-135 뒤 | bob(이전 담당자)·alice의 `GET /spaces/{S}/assignment-changes` / alice의 알림 목록 | bob 404(접근 잃음) / alice: 최신 행 `actor: {name: "운영자", withdrawn: false}`, `reason: "운영자 조치"`. 알림 문구에 op1 이름·운영 사유 없음, "운영자" 포함 |
+| OPS-139b | A | G 보관 / S2만 따로 삭제(G 활성) | C4 S / C4 S2 | 404 `NOT_FOUND` ×2 |
+| OPS-139c | I | S 담당 bob | C4 `{userId: carol}`와 alice의 dave 제거·bob의 인계 시작을 동시에 | 직렬화되어 500 없음. 최종 상태가 성공한 순서와 일치(그룹 → 스페이스 잠금) |
+
+#### ④ 2단계 인증 초기화 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-145 | A | bob 2단계 인증 켜짐, 세션 2개 | C5 bob | 204. bob 2단계 인증 꺼짐, TOTP 열 NULL, 복구 코드 모두 무효. 두 세션 401. 메일 1통(받는 사람 bob, 본문에 "2단계 인증을 초기화했습니다", 운영자 이름 없음). bob이 비밀번호로 로그인 → `{mfaRequired: false}`. 운영 기록 `TWO_FACTOR_RESET`/`USER`/bob. 앱 안 알림 없음 |
+| OPS-146 | A | bob 알림 메일 꺼짐 / bob 정지 | C5 bob | 204, 메일 1통 둘 다(보안 안내는 설정·정지와 무관) |
+| OPS-147 | A | op2(2단계 인증 켜짐) 세션 1개 | op1이 C5 op2 → op2 로그인 → op2 운영자 API → op2 setup·enable → 운영자 API | 204, op2 세션 401. 로그인 `{twoFactorSetupRequired: true}`. 403 `OPERATOR_TWO_FACTOR_REQUIRED` → 재등록 뒤 201(운영자 추가) |
+| OPS-148 | A | op1 확인 세션 | C5 op1 | 409 `OPERATOR_SELF_TARGET`, op1 2단계 인증 그대로 |
+| OPS-149 | A | dave 2단계 인증 꺼짐 / dave가 setup만 하고 enable 안 함 / 인증 대기 계정 / 탈퇴한 mallory | C5 | 409 `TWO_FACTOR_NOT_ENABLED` ×3 / 404 `NOT_FOUND` |
+| OPS-149a | A | bob 2단계 인증 켜짐, 로그인 1단계만 마친 세션 | C5 bob → 그 세션으로 `/login/mfa`(초기화 전에 받은 올바른 코드) | 401 `MFA_SESSION_EXPIRED`. 로그인되지 않음 |
+
+#### ⑤ 정지·해제 (A, I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-150 | A | bob(S 담당, G 멤버) 세션 2개 | C6 bob | 204. `suspended_at = 지금`, `status = ACTIVE`, 멤버·담당자 그대로. 두 세션 401. 운영 기록 `USER_SUSPENDED`/`USER`/bob. 알림 alice `ASSIGNEE_SUSPENDED`(대상 S) 1개, 문구에 bob 이름 없음. bob에게 알림 없음 |
+| OPS-151 | A | OPS-150 뒤 | bob 올바른 비밀번호로 로그인 / 틀린 비밀번호로 로그인 | 403 `ACCOUNT_SUSPENDED`(실패 횟수 그대로) / 401 `INVALID_CREDENTIALS`(정지 사실 안 드러남) |
+| OPS-152 | A | bob 2단계 인증 켜짐, 정지 | 올바른 비밀번호로 로그인 | 403 `ACCOUNT_SUSPENDED` (1단계에서 막힘, `mfaRequired` 응답 없음) |
+| OPS-152a | A | bob 2단계 인증 켜짐, 로그인 1단계만 마친 세션 → C6 bob | 그 세션으로 `/login/mfa` 틀린 코드 / 올바른 코드 | 403 `ACCOUNT_SUSPENDED` 둘 다(코드 확인 전, 실패 횟수 그대로, 복구 코드 소모 없음) |
+| OPS-152b | A | bob 정지, 틀린 비밀번호 5회로 잠김 | 올바른 비밀번호로 로그인 | 423 `ACCOUNT_LOCKED` (잠금이 먼저, 정지 사실 안 드러남) |
+| OPS-153 | A | OPS-150 뒤 | C7 bob → bob 로그인 → bob이 S 파일 목록 | 204 / 200 / 200. `suspended_at` NULL, 운영 기록 `USER_UNSUSPENDED`. 해제 알림 없음 |
+| OPS-154 | A | bob 정지 | C6 bob / C7 carol(정지 아님) / 인증 대기 계정에 C6 / 인증 대기 계정에 C7 / mallory 탈퇴 후 C6·C7 / op1이 C7 op1 | 409 `ALREADY_SUSPENDED` / 409 `NOT_SUSPENDED` / 409 `ACCOUNT_NOT_ACTIVE` / 409 `NOT_SUSPENDED` / 404 ×2 / 409 `NOT_SUSPENDED` |
+| OPS-155 | A | op1 확인 세션 | C6 op1 | 409 `OPERATOR_SELF_TARGET` |
+| OPS-156 | A | op2 확인 세션 2개 | op1이 C6 op2 → op2 로그인 → op2의 id로 `OperatorService.add` 직접 | 204, op2 세션 401, 로그인 403 `ACCOUNT_SUSPENDED`, 직접 호출 403 `ACCESS_DENIED`(`OperatorGuard`). 운영자 해제 대체 |
+| OPS-156a | A | OPS-156 뒤 | op1이 C7 op2 → op2 로그인·2단계 → 운영자 API | 204 / 200 / 201 (해제하면 운영자로 다시 씀) |
+| OPS-157 | A | bob이 G의 S, G2의 S5 담당, G3의 OWNER이자 S6 담당, 보관 중 G4의 S7 담당, G의 따로 삭제한 S8 담당 | C6 bob | 알림: alice `ASSIGNEE_SUSPENDED`(S) 1개, G2 OWNER(S5) 1개. G3(본인 OWNER), G4(보관), S8(삭제)는 없음. 이 조회의 SQL 수는 담당 스페이스 1개일 때와 5개일 때 같음 |
+| OPS-158 | A | H(bob→carol)가 `RECEIVER_TURN`, carol 정지 | H 상세 / 기한까지 시간 흐름 → 만료 정리 작업 | H 그대로 `RECEIVER_TURN`(정지가 인계를 바꾸지 않음) / 만료 시 `CANCELED`/`EXPIRED`, carol 알림은 쌓이고 메일 할 일 없음 |
+| OPS-159 | I | carol 정지, H가 `ASSIGNOR_TURN` | bob 서명 → carol 차례(`SIGNATURE_TURN`) | carol 앱 안 알림 1개, `notification_mail` 행 없음 |
+| OPS-160 | I | carol의 `SIGNATURE_TURN` 메일 할 일 대기 중 → carol 정지 | 메일 처리기 실행 | 메일 안 보냄(발송 직전 확인, `NotificationRecipients.canMail`) |
+| OPS-161 | A | bob 정지 | bob 이메일로 비밀번호 재설정 요청 → 재설정 → 로그인 | 202(같은 응답) / 204 / 403 `ACCOUNT_SUSPENDED` |
+| OPS-162 | A | bob 정지 | alice가 bob을 G2에 초대 / alice가 S 긴급 재지정(bob → carol) | 201 / 200 (정지자에 대한 그룹 작업은 그대로) |
+| OPS-163 | I | bob 정지 상태 | 이메일 인증 재발송·인증 토큰 사용 경로, 가입, 운영자 추가를 bob 이메일로 | 재발송 메일 없음, 가입 409 `EMAIL_DUPLICATED`, 운영자 추가 409 `OPERATOR_EMAIL_IN_USE`. bob `status`·`suspended_at` 그대로(정지가 인증 대기로 오인되지 않음) |
+| OPS-164 | I | – | SQL로 `status = 'PENDING'`이고 `suspended_at` 있는 행 INSERT | DB CHECK 위반 |
+| OPS-165 | I | bob | C6·C7을 두 스레드가 동시에 / C6 두 번 동시 / C6과 bob 탈퇴 동시 | 최종 상태와 운영 기록이 일치(C6 두 번이면 하나 204·하나 409, 기록 1행). 탈퇴와 겹치면 하나는 성공하고 다른 쪽은 404 또는 탈퇴 성공, 500 없음 |
+| OPS-165a | I | bob의 프로필 수정 트랜잭션이 bob을 읽은 뒤 커밋 전에 멈춤(래치) | C6 bob → 프로필 수정 커밋 | `suspended_at` 유지, 이름은 새 값 (바뀐 열만 갱신) |
+
+#### 마이그레이션 (I)
+| ID | 레벨 | 전제 | 행위 | 기대 결과 |
+|---|---|---|---|---|
+| OPS-168 | I | 빈 DB | V1~V10 적용 | 성공. `handover.cancel_reason`에 `OPERATOR_CANCELLED` INSERT 가능, 모르는 값은 위반. `operation_log.action` 7개 값 가능. `notification.type`에 새 4개 가능, 모르는 값 위반 |
+| OPS-169 | I | `handover`에 `cancel_reason = OPERATOR_CANCELLED`이고 `rejection_reason`이 있는 행 | INSERT | `ck_handover_rejection` 위반 |
+
+#### 기존 테스트 변경 (완화 아님)
+- `OpenApiContractTest`·`ApiErrorsCoverageTest`: 새 엔드포인트와 오류 코드가 기존 검사에 걸린다(목록 추가만)
+- 알림 문구 테스트(#39)에 새 종류 케이스 추가
+- 긴급 재지정 테스트(SPC-12~)는 그대로 통과해야 한다(공용 메서드로 옮긴 뒤 회귀 확인)
+
 ## 11. 알림 (NTF)
 
 > 기준: [`정책.md`](./정책.md) 제11장, 1.2, 7.9. 결정 배경은 `DESIGN_REVIEW.md` 6.17. 운영자 계정이 필요한 케이스(NTF-01a ③, NTF-27, NTF-61 ③)는 S8-a(#25, PR #38) 머지 뒤에 쓴다.
+>
+> 운영자 조치 알림과 정지 상태의 메일 차단은 OPS-1xx(S8-b2)가 다룬다.
 
 픽스처는 `TEST_SPEC.md` 0장(alice OWNER, bob S 담당자, carol 인수자 후보, dave 같은 그룹 무관, mallory 그룹 밖). 시각은 `MutableClock`. 인계는 `HandoverTestSupport`로 실제로 시작·서명한다. 메일은 GreenMail, 처리기는 테스트 설정에서 끄고(`mail-worker-enabled=false`) `drain()`을 직접 부른다(선례 `EmbeddingWorkerTrigger`). "알림"은 그 사람의 `GET /notifications` 결과, "메일 할 일"은 `notification_mail` 행이다.
 

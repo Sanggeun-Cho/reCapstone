@@ -18,11 +18,12 @@ public class OperatorGuard {
     private final UserRepository userRepository;
 
     /**
-     * 활성 운영자가 아니면 {@code ACCESS_DENIED}, 2단계 인증이 꺼져 있으면 {@code OPERATOR_TWO_FACTOR_REQUIRED}.
+     * 활성 운영자가 아니거나 정지된 운영자이면 {@code ACCESS_DENIED}, 2단계 인증이 꺼져 있으면 {@code OPERATOR_TWO_FACTOR_REQUIRED}.
+     * 정지된 운영자는 세션이 끊기지만, 정지 직전에 시작한 요청도 여기서 막는다 (정책 10.8 제7항).
      */
     public User check(long operatorId) {
         User operator = userRepository.findById(operatorId)
-                .filter(user -> user.isOperator() && user.isActive())
+                .filter(user -> user.isOperator() && user.isActive() && !user.isSuspended())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCESS_DENIED));
         if (!operator.isTwoFactorEnabled()) {
             throw new BusinessException(ErrorCode.OPERATOR_TWO_FACTOR_REQUIRED);

@@ -44,4 +44,8 @@ public final class GroupEvents {
 
     public record OwnerTransferred(long groupId, long previousOwnerId, long newOwnerId) {
     }
+
+    /** 운영자가 보관 중인 그룹을 복구했다 (정책 10.7 제2항). {@code memberIds}는 복구 순간의 멤버(OWNER 포함) */
+    public record Restored(long groupId, long operatorId, List<Long> memberIds) {
+    }
 }

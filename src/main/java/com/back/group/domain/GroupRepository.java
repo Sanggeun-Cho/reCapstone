@@ -14,4 +14,11 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
     Optional<Group> findForUpdate(long id);
 
     boolean existsByOwnerId(long ownerId);
+
+    /**
+     * 보관 여부와 관계없이 그룹 행을 잠그고 읽는다 (운영자 복구, 이슈 #44 "잠금 순서").
+     * 네이티브 쿼리라 {@code @SQLRestriction}이 붙지 않는다.
+     */
+    @Query(value = "SELECT * FROM groups WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Group> findAnyForUpdate(long id);
 }

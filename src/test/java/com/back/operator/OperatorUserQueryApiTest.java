@@ -51,10 +51,10 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
         assertThat(longAt(first, "$.totalElements")).isEqualTo(8);
         assertThat(longAt(first, "$.totalPages")).isEqualTo(3);
         Map<String, Object> row = at(first, "$.content[0]");
-        assertThat(row).containsOnlyKeys("id", "email", "name", "role", "status", "twoFactorEnabled", "createdAt");
+        assertThat(row).containsOnlyKeys("id", "email", "name", "role", "status", "twoFactorEnabled", "suspended", "createdAt");
         assertThat(row).containsEntry("id", (int) p).containsEntry("email", PENDING_EMAIL)
                 .containsEntry("role", "USER").containsEntry("status", "PENDING")
-                .containsEntry("twoFactorEnabled", false);
+                .containsEntry("twoFactorEnabled", false).containsEntry("suspended", false);
 
         // 운영자 행: 역할·2단계 인증 여부가 그대로 내려온다
         Map<String, Object> operatorRow = rows(opBody("/users?size=100"), "$.content[?(@.id == " + op1 + ")]")
@@ -220,6 +220,8 @@ class OperatorUserQueryApiTest extends OperatorQueryTestSupport {
         assertThat((String) at(body, "$.role")).isEqualTo("USER");
         assertThat((String) at(body, "$.status")).isEqualTo("ACTIVE");
         assertThat((Boolean) at(body, "$.twoFactorEnabled")).isTrue();
+        assertThat((Boolean) at(body, "$.suspended")).isFalse();
+        assertThat((Object) at(body, "$.suspendedAt")).isNull();
         assertThat((Object) at(body, "$.createdAt")).isNotNull();
         assertThat((Object) at(body, "$.withdrawnAt")).isNull();
 

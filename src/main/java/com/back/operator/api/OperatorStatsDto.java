@@ -63,7 +63,7 @@ public final class OperatorStatsDto {
     /**
      * 버킷 하나. {@code start}·{@code end}는 조회 범위에 맞춰 자른 날짜(양 끝 포함)다.
      *
-     * @param handoversCanceled 거부와 긴급 재지정으로 취소된 인계
+     * @param handoversCanceled 거부, 긴급 재지정, 운영자 취소로 취소된 인계
      * @param handoversExpired  기한이 지난 인계(정리 작업 전인 것 포함)
      */
     public record Bucket(LocalDate start, LocalDate end, long signups, long withdrawals, long handoversStarted,

@@ -15,11 +15,15 @@ import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLRestriction;
 
 @Getter
 @Entity
 @Table(name = "users")
+// 바뀐 열만 갱신한다. 이용자 요청(프로필 수정 등)이 운영자의 정지·2단계 인증 초기화보다 먼저 읽고 늦게 커밋해도
+// 그 열을 옛 값으로 덮지 않게 한다 (정책 10.8 제2항, 10.7 제6항)
+@DynamicUpdate
 @SQLRestriction(BaseEntity.NOT_DELETED)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseEntity {
@@ -54,6 +58,9 @@ public class User extends BaseEntity {
     private Instant totpEnabledAt;
 
     private Long totpLastStep;
+
+    /** 운영자가 정지한 시각. 인증 상태({@link #status})와 다른 축이다 (정책 10.8) */
+    private Instant suspendedAt;
 
     /** 서명 차례·만료 임박 알림 메일을 받는다. 기본 켜짐 (정책 11.3 제2항) */
     @Column(nullable = false)
@@ -147,6 +154,20 @@ public class User extends BaseEntity {
 
     public void changeNotificationMail(boolean enabled) {
         this.notificationMailEnabled = enabled;
+    }
+
+    /** 정지된 계정인지 (정책 10.8). {@link #isActive()}는 인증 상태만 뜻하며 정지와 관계없다 */
+    public boolean isSuspended() {
+        return suspendedAt != null;
+    }
+
+    /** 정지한다. 인증을 마친 계정만 정지한다(DB CHECK {@code ck_users_suspended_active}) */
+    public void suspend(Instant at) {
+        this.suspendedAt = at;
+    }
+
+    public void unsuspend() {
+        this.suspendedAt = null;
     }
 
     public boolean isTwoFactorEnabled() {

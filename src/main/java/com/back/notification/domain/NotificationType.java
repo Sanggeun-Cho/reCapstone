@@ -2,7 +2,7 @@ package com.back.notification.domain;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** 알림 종류 (정책 11.1). S8-b가 운영자 조치 종류를 더한다. */
+/** 알림 종류 (정책 11.1). 끝의 네 개는 운영자 조치(S8-b2)다. */
 @Schema(description = "알림 종류 (정책 11.1)")
 public enum NotificationType {
     INVITED(false),
@@ -24,7 +24,12 @@ public enum NotificationType {
     SIGNATURE_TURN(true),
     HANDOVER_COMPLETED(false),
     HANDOVER_CANCELLED(false),
-    HANDOVER_EXPIRING(true);
+    HANDOVER_EXPIRING(true),
+    // 운영자 조치 (정책 11.1, 10.7, 10.8). 메일 없음
+    GROUP_RESTORED(false),
+    SPACE_RESTORED(false),
+    ASSIGNEE_CHANGED_BY_OPERATOR(false),
+    ASSIGNEE_SUSPENDED(false);
 
     private final boolean mailed;
 

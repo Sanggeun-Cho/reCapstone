@@ -21,6 +21,29 @@ public final class SpaceEvents {
             long actorId) {
     }
 
+    /**
+     * 운영자가 담당자를 바꿨다 (정책 10.7 제5항). {@link AssigneeChanged}와 함께 나가며, OWNER에게 알린다.
+     *
+     * @param ownerId 그 순간(잠근 그룹 행)의 OWNER
+     */
+    public record AssigneeChangedByOperator(long spaceId, long groupId, long ownerId, @Nullable Long previousId,
+            @Nullable Long newId, long operatorId) {
+    }
+
+    /**
+     * 담당자가 정지되었다 (정책 10.8 제4항). 활성 그룹의 스페이스마다, 정지된 사람이 OWNER가 아닐 때만 나간다.
+     */
+    public record AssigneeSuspended(long spaceId, long groupId, long ownerId, long operatorId) {
+    }
+
+    /**
+     * 운영자가 보관 중인 스페이스를 복구했다 (정책 10.7 제3항).
+     *
+     * @param assigneeId 복구된 스페이스의 담당자. 없으면 null
+     */
+    public record Restored(long spaceId, long groupId, long ownerId, @Nullable Long assigneeId, long operatorId) {
+    }
+
     public record DeletionRequested(long spaceId, long groupId, long requesterId, long counterpartId) {
     }
 

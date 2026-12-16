@@ -113,7 +113,7 @@ public interface HandoverRepository extends JpaRepository<Handover, Long> {
 
     /** 기록에 남은 사용자의 이름과 탈퇴 여부. 탈퇴한 이용자도 읽는다 (회원 엔티티는 탈퇴자를 걸러 낸다). */
     @Query(value = """
-            SELECT id AS "id", name AS "name", deleted_at IS NOT NULL AS "withdrawn"
+            SELECT id AS "id", name AS "name", deleted_at IS NOT NULL AS "withdrawn", role = 'OPERATOR' AS "operator"
             FROM users WHERE id IN (:userIds)""", nativeQuery = true)
     List<Person> findPeople(Collection<Long> userIds);
 
@@ -124,5 +124,8 @@ public interface HandoverRepository extends JpaRepository<Handover, Long> {
         String getName();
 
         Boolean getWithdrawn();
+
+        /** 운영자 계정인지. 이용자에게는 운영자 이름을 보이지 않는다 (정책 10.7 제8항) */
+        Boolean getOperator();
     }
 }
