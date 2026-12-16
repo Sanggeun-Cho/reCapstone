@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { csrfHandler, ME, problem } from '../test/api'
 import { renderRoutes } from '../test/render'
@@ -78,13 +78,36 @@ describe('탈퇴 화면', () => {
     expect(router.state.location.pathname).toBe('/me/withdrawal')
   })
 
-  it('FE1-23: 2단계 인증을 켠 사용자는 재확인 창에 인증 코드 칸도 보인다', async () => {
-    // 근거: 이슈 #56 화면 설계 "비밀번호 또는 인증 코드를 입력받는 공용 모달" (명세에 없는 분기를 더함)
+  it('FE1-23: 2단계 인증을 켠 사용자는 재확인 창에 인증 코드 칸만 보이고 코드만 보낸다', async () => {
+    // 근거: 정책 7.5 제2항 (2단계 인증을 켠 이용자는 일회용 코드로, 켜지 않은 이용자는 비밀번호로 확인), 이슈 #56 화면 설계 재확인 공용 창
     // given
+    let body: unknown
     server.use(
       csrfHandler,
       http.get('*/api/v1/users/me', () => HttpResponse.json({ ...ME, twoFactorEnabled: true })),
+      http.post(WITHDRAWAL, async ({ request }) => {
+        body = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
     )
+    const user = userEvent.setup()
+    renderRoutes(routes, '/me/withdrawal')
+
+    // when
+    await user.click(await screen.findByRole('button', { name: '탈퇴하기' }))
+    const dialog = await screen.findByRole('dialog', { name: '본인 확인' })
+
+    // then: 비밀번호 칸은 없고 코드 칸만 있다
+    expect(within(dialog).queryByLabelText('비밀번호')).not.toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('인증 코드'), '123456')
+    await user.click(within(dialog).getByRole('button', { name: '탈퇴 확정' }))
+    await vi.waitFor(() => expect(body).toEqual({ code: '123456' }))
+  })
+
+  it('FE1-23: 2단계 인증을 켜지 않은 사용자는 재확인 창에 비밀번호 칸만 보인다', async () => {
+    // 근거: 정책 7.5 제2항
+    // given
+    server.use(csrfHandler, http.get('*/api/v1/users/me', () => HttpResponse.json(ME)))
     const user = userEvent.setup()
     renderRoutes(routes, '/me/withdrawal')
 
@@ -94,6 +117,6 @@ describe('탈퇴 화면', () => {
     // then
     const dialog = await screen.findByRole('dialog', { name: '본인 확인' })
     expect(within(dialog).getByLabelText('비밀번호')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('인증 코드')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('인증 코드')).not.toBeInTheDocument()
   })
 })
