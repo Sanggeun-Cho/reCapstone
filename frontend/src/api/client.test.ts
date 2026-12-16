@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { server } from '../test/server'
 import { ApiError, createApiClient } from './client'
 
@@ -172,14 +172,12 @@ describe('API 클라이언트', () => {
     // 근거: 이슈 #55 범위 "세션 쿠키 포함 요청, 변경 요청에만 CSRF" (명세에 없는 정상 흐름 확인을 더함)
     // given
     const csrfCalls = { count: 0 }
-    let credentials: RequestCredentials | undefined
     server.use(
       csrfHandler(['token-1'], csrfCalls),
-      http.get(`${BASE}/users/me`, ({ request }) => {
-        credentials = request.credentials
-        return HttpResponse.json({ id: 1, name: '상근' })
-      }),
+      http.get(`${BASE}/users/me`, () => HttpResponse.json({ id: 1, name: '상근' })),
     )
+    // MSW 3 Node 인터셉터가 credentials를 same-origin으로 바꾸므로 fetch 호출 지점에서 본다(응답은 그대로 MSW가 준다)
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
     const client = createApiClient({ baseUrl: BASE })
 
     // when
@@ -188,6 +186,8 @@ describe('API 클라이언트', () => {
     // then
     expect(me).toEqual({ id: 1, name: '상근' })
     expect(csrfCalls.count).toBe(0)
+    const [input, init] = fetchSpy.mock.calls[0] ?? []
+    const credentials = input instanceof Request ? input.credentials : init?.credentials
     expect(credentials).toBe('include')
   })
 
