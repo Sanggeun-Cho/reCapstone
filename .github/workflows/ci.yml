@@ -33,14 +33,15 @@ jobs:
       - name: Test change detection
         run: bash scripts/ci-changes.test.sh
 
-      # 기준 브랜치와 비교한 바뀐 파일 목록을 넘긴다. diff가 실패하면 빈 목록이 되어 모두 돈다
+      # 기준 브랜치와 비교한 바뀐 파일 목록을 넘긴다. diff가 실패하면 빈 목록이 되어 모두 돈다.
+      # --no-renames: 이름 변경을 삭제+추가로 내보내 옛 경로도 목록에 넣는다(백엔드 파일을 frontend/로 옮겨 우회하는 것을 막는다)
       - name: Detect changes
         id: detect
         env:
           BASE_REF: ${{ github.base_ref }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          files="$(git diff --name-only "origin/${BASE_REF}...HEAD" 2>/dev/null || true)"
+          files="$(git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" 2>/dev/null || true)"
           printf '%s\n' "$files" | bash scripts/ci-changes.sh "$EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
 
   # test는 필수 검사다. 잡 자체를 건너뛰면 상태가 "대기"로 남아 머지가 막힐 수 있으므로,
