@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../app/routes'
 import { problem } from '../test/api'
@@ -328,9 +328,14 @@ describe('편집기 저장', () => {
     // 근거: 이슈 #60 FE5-25
     // given
     mockEditor()
+    // 공용 보정(setup.ts)이 진행 중인 요청이 끝나길 기다리므로, 시간 지연 대신 직접 열어 주는 응답으로 로딩 상태를 붙잡아 둔다
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     server.use(
       http.get(CURRENT_URL, async () => {
-        await delay(300)
+        await gate
         return HttpResponse.json(defaultDraft())
       }),
     )
@@ -340,6 +345,7 @@ describe('편집기 저장', () => {
 
     // then
     expect(await screen.findByRole('status', { name: '문서를 불러오는 중' })).toBeInTheDocument()
+    release()
     expect(await screen.findByRole('list', { name: '모듈 목록' })).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: '문서를 불러오는 중' })).not.toBeInTheDocument()
   })
