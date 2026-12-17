@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { errorText } from '../lib/formErrors'
 import { Field } from './Field'
 import { FormAlert } from './Notices'
@@ -14,13 +14,17 @@ interface Props {
   confirmLabel: string
   /** 2단계 인증을 켠 사용자는 인증 코드(또는 복구 코드)로만, 켜지 않은 사용자는 비밀번호로만 확인한다(정책 7.5 제2항) */
   withCode?: boolean
+  /** 재확인 입력 앞에 둘 추가 입력(예: 그룹 삭제의 이름 확인). 창이 열릴 때 첫 입력으로 포커스가 간다 */
+  children?: ReactNode
+  /** false이면 제출 버튼을 막는다(추가 입력이 아직 맞지 않을 때). 기본 true */
+  canSubmit?: boolean
   /** 서버 호출. 실패하면 던지면 되고, 오류 문구는 창 안에 보인다 */
   onSubmit: (reauth: Reauth) => Promise<void>
   onClose: () => void
 }
 
 /** 본인 재확인 공용 창(정책 7.5). 2단계 인증을 켠 사용자는 코드, 아니면 비밀번호를 입력받아 onSubmit에 넘긴다(REAUTH_FAILED는 창 안에 보인다). */
-export function ReauthModal({ title = '본인 확인', description, confirmLabel, withCode = false, onSubmit, onClose }: Props) {
+export function ReauthModal({ title = '본인 확인', description, confirmLabel, withCode = false, children, canSubmit = true, onSubmit, onClose }: Props) {
   const titleId = useId()
   const descriptionId = useId()
   const firstInput = useRef<HTMLDivElement>(null)
@@ -46,6 +50,7 @@ export function ReauthModal({ title = '본인 확인', description, confirmLabel
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (pending || !canSubmit) return
     setPending(true)
     setError(null)
     const reauth: Reauth = {}
@@ -72,6 +77,7 @@ export function ReauthModal({ title = '본인 확인', description, confirmLabel
         <form className="form" onSubmit={(event) => void submit(event)} noValidate>
           {error != null && <FormAlert>{errorText(error)}</FormAlert>}
           <div ref={firstInput} className="form">
+            {children}
             {withCode ? (
               <Field
                 label="인증 코드"
@@ -91,7 +97,7 @@ export function ReauthModal({ title = '본인 확인', description, confirmLabel
             )}
           </div>
           <div className="form__actions">
-            <button type="submit" className="button button--danger" disabled={pending}>
+            <button type="submit" className="button button--danger" disabled={pending || !canSubmit}>
               {confirmLabel}
             </button>
             <button type="button" className="button button--quiet" disabled={pending} onClick={onClose}>
