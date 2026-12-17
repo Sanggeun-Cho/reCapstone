@@ -12,7 +12,7 @@ export function AttachmentList({ spaceId, attachments }: { spaceId: string; atta
         {attachments.map((item, index) => (
           <li key={item.itemId ?? index} className="doc-attachments__item">
             {item.kind === 'FILE' && !item.trashed && item.itemId !== undefined ? (
-              <button type="button" className="doc-attachments__open" onClick={() => open.mutate({ itemId: item.itemId!, inline: true })}>
+              <button type="button" className="doc-attachments__open" disabled={open.isPending} onClick={() => open.mutate({ itemId: item.itemId!, inline: true })}>
                 {item.name}
               </button>
             ) : (

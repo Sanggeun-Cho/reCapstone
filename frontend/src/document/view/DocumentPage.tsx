@@ -13,7 +13,7 @@ export function DocumentPage({ current = false }: { current?: boolean }) {
   const { spaceId = '', documentId = '' } = useParams()
   const validSpace = /^\d+$/.test(spaceId)
   const validDocument = current || /^\d+$/.test(documentId)
-  const space = useSpace(validSpace ? spaceId : '')
+  const space = useSpace(validSpace && validDocument ? spaceId : '')
   const currentDoc = useCurrentDocument(current && validSpace ? spaceId : '')
   const byId = useDocumentById(!current && validSpace && validDocument ? spaceId : '', documentId)
   const doc = current ? currentDoc : byId

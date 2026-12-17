@@ -22,7 +22,7 @@ export interface ViewDocument {
 }
 
 /** 표지에 보이는 문서 상태. 인계 취소·완료는 인계 기록에서 문서를 열 때 쓴다(FE-7). */
-export type DocumentState = 'DRAFT' | 'FROZEN' | 'HANDOVER_CANCELED' | 'HANDOVER_COMPLETED'
+export type DocumentState = 'DRAFT' | 'FROZEN' | 'ENDED_WITHOUT_HANDOVER' | 'HANDOVER_CANCELED' | 'HANDOVER_COMPLETED'
 
 export interface DocumentCover {
   group: string

@@ -270,10 +270,16 @@
 
   body,
   .shell,
+  .shell__body,
   .shell__main {
     background: #fff !important;
     padding: 0 !important;
     display: block !important;
+    min-height: 0 !important;
+  }
+
+  .doc-page {
+    max-width: none;
   }
 
   .doc {
@@ -293,13 +299,15 @@
     outline: 0;
   }
 
+  /* 주소 값 자체가 링크 글자인 경우(.doc-table__url)는 병기하지 않는다 */
   .doc a[href]::after {
     content: " (" attr(href) ")";
     font-size: var(--text-sm);
     color: var(--color-ink-soft);
   }
 
-  .doc-toc a[href]::after {
+  .doc-toc a[href]::after,
+  .doc a.doc-table__url::after {
     content: none;
   }
 }

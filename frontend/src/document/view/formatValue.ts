@@ -14,6 +14,7 @@ export function formatValue(field: FieldSpec, value: unknown): string | null {
     case 'DATE_RANGE': {
       if (typeof value !== 'object') return String(value)
       const { start, end } = value as { start?: unknown; end?: unknown }
+      if (!start && !end) return null
       return `${String(start ?? '')} ~ ${String(end ?? '')}`
     }
     case 'NUMBER': {

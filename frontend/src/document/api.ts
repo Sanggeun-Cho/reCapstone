@@ -57,7 +57,8 @@ function toLoaded(data: CurrentRes | FrozenRes): LoadedDocument {
     const snapshot = data.snapshot
     return {
       document: { title: data.title ?? snapshot?.title ?? '', modules: (snapshot?.modules ?? []).map(toModule) },
-      state: 'FROZEN',
+      // 긴급 재지정으로 고정된 문서는 "인계 없이 종료"로 표시한다(정책 9.5 제1항)
+      state: data.frozenReason === 'FORCED_REASSIGNMENT' ? 'ENDED_WITHOUT_HANDOVER' : 'FROZEN',
       date: data.frozenAt ?? snapshot?.capturedAt ?? '',
       assignor: displayName(data.author?.name, data.author?.withdrawn),
     }

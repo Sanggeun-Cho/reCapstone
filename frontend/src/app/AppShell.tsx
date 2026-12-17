@@ -86,7 +86,7 @@ export function AppShell() {
             </ul>
           </nav>
         )}
-        {menuOpen && <div className="shell__backdrop" aria-hidden="true" onClick={() => setDrawerOpen(false)} />}
+        {menuOpen && <div className="shell__backdrop no-print" aria-hidden="true" onClick={() => setDrawerOpen(false)} />}
         <main className="shell__main">
           <Outlet />
         </main>

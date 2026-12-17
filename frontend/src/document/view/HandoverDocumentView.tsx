@@ -22,6 +22,7 @@ interface Props {
 const STATE_LABEL: Record<DocumentState, string> = {
   DRAFT: '작성 중',
   FROZEN: '고정',
+  ENDED_WITHOUT_HANDOVER: '인계 없이 종료',
   HANDOVER_CANCELED: '인계 취소',
   HANDOVER_COMPLETED: '인계 완료',
 }

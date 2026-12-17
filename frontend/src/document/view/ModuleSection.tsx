@@ -47,7 +47,7 @@ function Value({ field, text }: { field: FieldSpec; text: string }) {
   // 주소는 http(s)만 링크로 만든다. javascript: 같은 값이 그대로 실행되지 않게 한다
   if (field.type === 'URL' && /^https?:\/\//i.test(text)) {
     return (
-      <a href={text} target="_blank" rel="noopener noreferrer">
+      <a href={text} className="doc-table__url" target="_blank" rel="noopener noreferrer">
         {text}
       </a>
     )
