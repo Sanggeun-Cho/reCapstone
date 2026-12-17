@@ -13,6 +13,8 @@ import { routes } from './app/routes'
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // 비밀번호·인증 코드를 보낸 요청이 완료 뒤에도 캐시에 남지 않게 한다
+    mutations: { gcTime: 0 },
     queries: {
       // 4xx는 다시 보내도 결과가 같아 재시도하지 않는다. 네트워크 오류·5xx만 한 번 더 시도한다.
       retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 1,

@@ -1,8 +1,12 @@
+import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { ApiError, api } from '../api/client'
+import { messageOf } from '../api/errorMessages'
 import { Seal } from '../components/Seal'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMe } from './auth'
+import { useEndSession } from './session'
 import './AppShell.css'
 
 const NAV_ITEMS = [
@@ -93,17 +97,71 @@ export function AppShell() {
   )
 }
 
-/** 내 메뉴 자리. 펼침 메뉴(내 정보, 로그아웃)는 FE-1이 채운다. */
+/** 내 메뉴: 이름을 누르면 내 정보·보안 링크와 로그아웃이 펼쳐진다. */
 function MyMenu() {
   const { data: me } = useMe()
   const name = me?.name ?? ''
+  const location = useLocation()
+  const endSession = useEndSession()
+  const wrap = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [seenKey, setSeenKey] = useState(location.key)
+  if (seenKey !== location.key) {
+    setSeenKey(location.key)
+    setOpen(false)
+  }
+  const logout = useMutation({
+    mutationFn: () => api.post('/auth/logout'),
+    // 이미 세션이 끝난 상태(401)여도 로그인 화면으로 보낸다
+    onSuccess: () => void endSession(),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401) void endSession()
+    },
+  })
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (!wrap.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onPointerDown)
+    }
+  }, [open])
+
   return (
-    <span className="shell__me">
-      <span className="shell__avatar" aria-hidden="true">
-        {name.slice(0, 1)}
-      </span>
-      <span className="shell__me-name">{name}</span>
-    </span>
+    <div ref={wrap} className="shell__me-wrap">
+      <button type="button" className="button button--quiet shell__me" aria-label={`${name} 내 메뉴`} aria-expanded={open} aria-controls={open ? 'my-menu' : undefined} onClick={() => setOpen(!open)}>
+        <span className="shell__avatar" aria-hidden="true">
+          {name.slice(0, 1)}
+        </span>
+        <span className="shell__me-name">{name}</span>
+      </button>
+      {open && (
+        <div id="my-menu" className="shell__my-menu">
+          <Link to="/me" className="shell__my-menu-item">
+            내 정보
+          </Link>
+          <Link to="/me/security" className="shell__my-menu-item">
+            보안
+          </Link>
+          <button type="button" className="shell__my-menu-item" disabled={logout.isPending} onClick={() => logout.mutate()}>
+            로그아웃
+          </button>
+          {logout.isError && !(logout.error instanceof ApiError && logout.error.status === 401) && (
+            <p className="field__error" role="alert">
+              {messageOf(logout.error)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

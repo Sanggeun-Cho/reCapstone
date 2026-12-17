@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       css: false,
+      // 화면 전체를 렌더링하는 테스트가 많아 병렬 실행 때 5초를 넘기는 경우가 있다
+      testTimeout: 15_000,
       restoreMocks: true,
     },
   }
