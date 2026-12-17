@@ -32,7 +32,7 @@ export function DeleteGroupModal({ groupId, groupName, onClose }: Props) {
       description="삭제를 확정하려면 그룹 이름을 그대로 입력하고 본인 확인을 해 주세요."
       confirmLabel="삭제 확정"
       withCode={me.data?.twoFactorEnabled ?? false}
-      canSubmit={confirmName === groupName}
+      canSubmit={confirmName.trim() === groupName}
       onSubmit={remove}
       onClose={onClose}
     >
