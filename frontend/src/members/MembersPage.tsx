@@ -62,9 +62,9 @@ export function MembersPage() {
                   </td>
                   <td>{member.joinedAt ? formatKstDate(member.joinedAt) : ''}</td>
                   {isOwner && (
-                    <td className="table__actions">
+                    <td>
                       {!member.owner && (
-                        <>
+                        <div className="table__actions">
                           <button
                             type="button"
                             className="button button--quiet"
@@ -81,7 +81,7 @@ export function MembersPage() {
                           >
                             제거
                           </button>
-                        </>
+                        </div>
                       )}
                     </td>
                   )}

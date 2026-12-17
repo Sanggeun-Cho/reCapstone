@@ -27,44 +27,46 @@ export function ReceivedInvitationsPage() {
           <p className="group-empty__title">받은 초대가 없어요</p>
         </div>
       ) : (
-        <ul className="row-list sheet" aria-label="받은 초대">
-          {invitations.data.map((item) => (
-            <li key={item.id} className="row-list__item">
-              <div>
-                <strong className="row-list__main">{item.groupName}</strong>
-                <span className="row-list__sub">
-                  {item.inviterName}님이 초대했어요{item.expiresAt ? ` · ${formatKst(item.expiresAt)}까지` : ''}
-                </span>
-              </div>
-              <div className="row-list__actions">
-                <button
-                  type="button"
-                  className="button button--primary"
-                  aria-label={`${item.groupName} 초대 수락`}
-                  disabled={busy}
-                  onClick={() => {
-                    decline.reset()
-                    accept.mutate(item.id ?? 0, { onSuccess: () => void navigate('/groups') })
-                  }}
-                >
-                  수락
-                </button>
-                <button
-                  type="button"
-                  className="button button--quiet"
-                  aria-label={`${item.groupName} 초대 거절`}
-                  disabled={busy}
-                  onClick={() => {
-                    accept.reset()
-                    decline.mutate(item.id ?? 0)
-                  }}
-                >
-                  거절
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="sheet">
+          <ul className="row-list" aria-label="받은 초대">
+            {invitations.data.map((item) => (
+              <li key={item.id} className="row-list__item">
+                <div>
+                  <strong className="row-list__main">{item.groupName}</strong>
+                  <span className="row-list__sub">
+                    {item.inviterName}님이 초대했어요{item.expiresAt ? ` · ${formatKst(item.expiresAt)}까지` : ''}
+                  </span>
+                </div>
+                <div className="row-list__actions">
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    aria-label={`${item.groupName} 초대 수락`}
+                    disabled={busy}
+                    onClick={() => {
+                      decline.reset()
+                      accept.mutate(item.id ?? 0, { onSuccess: () => void navigate('/groups') })
+                    }}
+                  >
+                    수락
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--quiet"
+                    aria-label={`${item.groupName} 초대 거절`}
+                    disabled={busy}
+                    onClick={() => {
+                      accept.reset()
+                      decline.mutate(item.id ?? 0)
+                    }}
+                  >
+                    거절
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   )

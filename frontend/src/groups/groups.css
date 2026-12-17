@@ -195,3 +195,6 @@
   justify-content: flex-end;
   gap: var(--space-1);
 }
+.table td:has(> .table__actions) {
+  padding-block: var(--space-2);
+}
