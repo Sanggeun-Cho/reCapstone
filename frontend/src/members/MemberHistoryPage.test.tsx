@@ -41,8 +41,8 @@ describe('멤버 이력 화면', () => {
     expect(rows[3]).toHaveTextContent('조상근') // 제거한 사람
   })
 
-  it('FE3-X18: 탈퇴한 사용자는 이름 대신 "탈퇴한 사용자"로 표시한다', async () => {
-    // 근거: openapi GroupRecordedUserRef(withdrawn), 정책 7.8 (탈퇴한 사용자 표시)
+  it('FE3-X18: 탈퇴한 사용자는 "이름 (탈퇴)"로 표시한다', async () => {
+    // 근거: openapi GroupRecordedUserRef(withdrawn), 정책 7.8 제3항 ("홍길동 (탈퇴)"). 메인 승인으로 Red 이후 단정 변경
     // given
     mockSignedIn()
     server.use(
@@ -56,7 +56,7 @@ describe('멤버 이력 화면', () => {
     // then
     const table = await screen.findByRole('table', { name: '멤버 이력' })
     const removed = within(table).getAllByRole('row')[4]!
-    expect(removed).toHaveTextContent('탈퇴한 사용자')
+    expect(removed).toHaveTextContent('이인수 (탈퇴)')
   })
 
   it('FE3-X19: 이력이 없으면 빈 상태 문구를 보인다', async () => {
