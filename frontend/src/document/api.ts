@@ -72,6 +72,11 @@ function toLoaded(data: CurrentRes | FrozenRes): LoadedDocument {
 
 type RawModule = Schemas['HandoverDocumentModuleRes'] | Schemas['Module']
 
+/** 인계 스냅샷의 모듈을 읽기 화면 모양으로 바꾼다(인계 상세의 문서 보기). */
+export function snapshotModules(snapshot: Schemas['DocumentSnapshot'] | undefined): ViewModule[] {
+  return (snapshot?.modules ?? []).map(toModule)
+}
+
 function toModule(raw: RawModule): ViewModule {
   return {
     id: raw.id ?? '',
