@@ -10,6 +10,8 @@ import './notifications.css'
 export function NotificationBell() {
   const location = useLocation()
   const wrap = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   // 화면을 옮기면 닫는다. 렌더 중 상태 조정 방식이다(AppShell의 서랍과 같다).
   const [seenKey, setSeenKey] = useState(location.key)
@@ -21,8 +23,12 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!open) return
+    // 열면 포커스를 드롭다운 안으로 옮겨 키보드로 바로 항목에 닿게 하고, Esc로 닫으면 버튼으로 돌려준다
+    menu.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      button.current?.focus()
     }
     const onPointerDown = (event: MouseEvent) => {
       if (!wrap.current?.contains(event.target as Node)) setOpen(false)
@@ -37,13 +43,13 @@ export function NotificationBell() {
 
   return (
     <div ref={wrap} className="bell-wrap">
-      <button type="button" className="button button--quiet shell__bell" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? 'recent-notifications' : undefined} onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className="button button--quiet shell__bell" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? 'recent-notifications' : undefined} onClick={() => setOpen(!open)}>
         <BellIcon />
         <span className="visually-hidden">알림</span>
         <UnreadBadge />
       </button>
       {open && (
-        <div id="recent-notifications" role="dialog" aria-label="최근 알림" className="bell-menu">
+        <div ref={menu} tabIndex={-1} id="recent-notifications" role="dialog" aria-label="최근 알림" className="bell-menu">
           <QueryState query={recent}>
             {(items) =>
               items.length === 0 ? (

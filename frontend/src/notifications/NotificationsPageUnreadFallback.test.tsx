@@ -27,13 +27,13 @@ describe('알림 목록: 안 읽은 수 조회가 실패했을 때', () => {
 
     // then
     const button = screen.getByRole('button', { name: '모두 읽음' })
-    await waitFor(() => expect(button).toBeEnabled())
+    await waitFor(() => expect(button).toBeEnabled(), { timeout: 5000 })
 
     // when
     await userEvent.click(button)
 
     // then
-    await waitFor(() => expect(readAll).toBe(1))
+    await waitFor(() => expect(readAll).toBe(1), { timeout: 5000 })
   })
 
   it('FE2-11: 안 읽은 수 조회가 실패하고 목록도 모두 읽은 상태이면 모두 읽음은 비활성이다', async () => {

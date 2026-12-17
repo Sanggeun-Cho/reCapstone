@@ -9,12 +9,14 @@ export function NotificationsPage() {
   const list = useNotificationList()
   const unread = useUnreadCount()
   const markAll = useMarkAllRead()
+  // 배지용 안 읽은 수 조회가 실패해도 불러온 목록에 안 읽은 알림이 있으면 쓸 수 있게 한다
+  const hasUnread = Boolean(unread.data) || Boolean(list.data?.pages.some((page) => page.items?.some((item) => !item.read)))
 
   return (
     <section>
       <div className="page-head">
         <h1 className="page-title">알림</h1>
-        <button type="button" className="button button--secondary" disabled={!unread.data || markAll.isPending} onClick={() => markAll.mutate()}>
+        <button type="button" className="button button--secondary" disabled={!hasUnread || markAll.isPending} onClick={() => markAll.mutate()}>
           모두 읽음
         </button>
       </div>
