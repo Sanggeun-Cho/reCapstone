@@ -1,7 +1,9 @@
 import type { RouteObject } from 'react-router'
+import { DashboardPage } from '../dashboard/DashboardPage'
 import { LoginPage } from '../login/LoginPage'
 import { ProfilePage } from '../me/ProfilePage'
 import { WithdrawalPage } from '../me/WithdrawalPage'
+import { NotificationsPage } from '../notifications/NotificationsPage'
 import { OperatorSetupPage } from '../operator/OperatorSetupPage'
 import { PasswordResetConfirmPage } from '../reset/PasswordResetConfirmPage'
 import { PasswordResetPage } from '../reset/PasswordResetPage'
@@ -35,12 +37,16 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <Placeholder title="대시보드" issue="FE-2 (#57)" /> },
+          { index: true, element: <DashboardPage /> },
           { path: '/groups', element: <Placeholder title="그룹" issue="FE-3 (#58)" /> },
+          // 알림·대시보드가 이동하는 화면. 각 FE 이슈가 자리를 채운다
+          { path: '/groups/:groupId', element: <Placeholder title="그룹 상세" issue="FE-3 (#58)" /> },
+          { path: '/invitations', element: <Placeholder title="받은 초대" issue="FE-3 (#58)" /> },
+          { path: '/handovers/:handoverId', element: <Placeholder title="인계 상세" issue="FE-7 (#62)" /> },
           { path: '/me', element: <ProfilePage /> },
           { path: '/me/security', element: <SecurityPage /> },
           { path: '/me/withdrawal', element: <WithdrawalPage /> },
-          { path: '/notifications', element: <Placeholder title="알림" issue="FE-2 (#57)" /> },
+          { path: '/notifications', element: <NotificationsPage /> },
           { path: '/spaces/:spaceId', element: <Placeholder title="스페이스" issue="FE-4 (#59)" /> },
           {
             path: '/spaces/:spaceId/document/edit',
