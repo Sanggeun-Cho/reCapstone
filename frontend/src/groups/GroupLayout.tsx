@@ -39,6 +39,7 @@ export function GroupLayout() {
           개요
         </NavLink>
         <NavLink to={`/groups/${groupId}/members`}>멤버</NavLink>
+        {isOwner && <NavLink to={`/groups/${groupId}/spaces`}>스페이스</NavLink>}
         {isOwner && <NavLink to={`/groups/${groupId}/invitations`}>초대</NavLink>}
         {isOwner && <NavLink to={`/groups/${groupId}/settings`}>설정</NavLink>}
       </nav>

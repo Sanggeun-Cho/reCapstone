@@ -1,4 +1,12 @@
 import type { RouteObject } from 'react-router'
+import { AssigneePage } from '../assignee/AssigneePage'
+import { SpaceDeletionPage } from '../deletion/SpaceDeletionPage'
+import { FileBrowserPage } from '../files/FileBrowserPage'
+import { MySpacesPage } from '../spaces/MySpacesPage'
+import { SpaceHomePage } from '../spaces/SpaceHomePage'
+import { SpaceLayout } from '../spaces/SpaceLayout'
+import { SpaceListPage } from '../spaces/SpaceListPage'
+import { TrashPage } from '../trash/TrashPage'
 import { GroupDetailPage } from '../groups/GroupDetailPage'
 import { GroupLayout } from '../groups/GroupLayout'
 import { GroupListPage } from '../groups/GroupListPage'
@@ -55,6 +63,7 @@ export const routes: RouteObject[] = [
               { path: 'members', element: <MembersPage /> },
               { path: 'members/history', element: <MemberHistoryPage /> },
               { path: 'invitations', element: <GroupInvitationsPage /> },
+              { path: 'spaces', element: <SpaceListPage /> },
               { path: 'settings', element: <GroupSettingsPage /> },
             ],
           },
@@ -64,7 +73,18 @@ export const routes: RouteObject[] = [
           { path: '/me/security', element: <SecurityPage /> },
           { path: '/me/withdrawal', element: <WithdrawalPage /> },
           { path: '/notifications', element: <NotificationsPage /> },
-          { path: '/spaces/:spaceId', element: <Placeholder title="스페이스" issue="FE-4 (#59)" /> },
+          { path: '/me/spaces', element: <MySpacesPage /> },
+          {
+            path: '/spaces/:spaceId',
+            element: <SpaceLayout />,
+            children: [
+              { index: true, element: <SpaceHomePage /> },
+              { path: 'files', element: <FileBrowserPage /> },
+              { path: 'trash', element: <TrashPage /> },
+              { path: 'assignee', element: <AssigneePage /> },
+              { path: 'deletion', element: <SpaceDeletionPage /> },
+            ],
+          },
           {
             path: '/spaces/:spaceId/document/edit',
             element: (
