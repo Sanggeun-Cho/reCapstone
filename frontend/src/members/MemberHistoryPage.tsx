@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { LoadingState, ErrorState } from '../components/QueryState'
 import { useGroupContext } from '../groups/groupContext'
-import { formatKst } from '../lib/format'
+import { displayName, formatKst } from '../lib/format'
 import type { GroupHistory } from '../groups/api'
 import { useMemberHistory } from './api'
 
@@ -9,7 +9,7 @@ const TYPE_LABELS: Record<NonNullable<GroupHistory['type']>, string> = { JOINED:
 
 function personName(ref: GroupHistory['user']): string {
   if (!ref) return ''
-  return ref.withdrawn ? '탈퇴한 사용자' : (ref.name ?? '')
+  return displayName(ref.name, ref.withdrawn)
 }
 
 /** 멤버 이력: 가입·탈퇴·제거를 시간순으로(서버가 오래된 순으로 준다). */

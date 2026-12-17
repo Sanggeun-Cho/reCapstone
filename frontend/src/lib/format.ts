@@ -21,3 +21,10 @@ export function formatKstDate(iso: string): string {
   const text = formatKst(iso)
   return text === iso ? iso : text.slice(0, 10)
 }
+
+/** 사람 이름을 화면에 보일 꼴로. 탈퇴한 사용자는 "홍길동 (탈퇴)"로 보인다(정책 7.8 제3항). */
+export function displayName(name: string | null | undefined, withdrawn = false): string {
+  const base = name ?? ''
+  if (!withdrawn) return base
+  return base ? `${base} (탈퇴)` : '(탈퇴)'
+}

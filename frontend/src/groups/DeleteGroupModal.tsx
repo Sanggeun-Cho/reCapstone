@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api } from '../api/client'
 import { useMe } from '../app/auth'
 import { Field } from '../components/Field'
 import { ReauthModal, type Reauth } from '../components/ReauthModal'
-import { useForgetGroup } from './api'
+import { useDeleteGroup, useForgetGroup } from './api'
 
 interface Props {
   groupId: string
@@ -16,11 +15,12 @@ interface Props {
 export function DeleteGroupModal({ groupId, groupName, onClose }: Props) {
   const me = useMe()
   const forget = useForgetGroup(groupId)
+  const deletion = useDeleteGroup(groupId)
   const navigate = useNavigate()
   const [confirmName, setConfirmName] = useState('')
 
   async function remove(reauth: Reauth) {
-    await api.post(`/groups/${groupId}/deletion`, { confirmName: confirmName.trim(), reauth })
+    await deletion.mutateAsync({ confirmName: confirmName.trim(), reauth })
     await navigate('/groups')
     await forget()
   }

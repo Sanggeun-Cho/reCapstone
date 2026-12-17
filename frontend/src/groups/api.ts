@@ -49,6 +49,13 @@ export function useCreateGroup() {
   })
 }
 
+/** 그룹 삭제. 캐시 정리는 화면을 옮긴 뒤 useForgetGroup으로 호출 쪽이 한다. */
+export function useDeleteGroup(groupId: string) {
+  return useMutation({
+    mutationFn: (body: { confirmName: string; reauth: unknown }) => api.post(`/groups/${groupId}/deletion`, body),
+  })
+}
+
 export function useRenameGroup(groupId: string) {
   const client = useQueryClient()
   return useMutation({
