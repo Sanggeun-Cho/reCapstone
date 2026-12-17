@@ -1,0 +1,47 @@
+/* 스페이스·파일·휴지통 화면 (FE-4, 이슈 #59). 색·글꼴·간격은 styles/tokens.css 값만 쓴다 */
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--color-walnut);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  color: var(--color-ink-soft);
+}
+.crumbs li {
+  list-style: none;
+}
+.crumbs li + li::before {
+  content: '/';
+  margin-right: var(--space-2);
+}
+.crumbs {
+  padding: 0;
+}
+.drop-zone {
+  padding: var(--space-2);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-control);
+}
+.drop-zone--over {
+  background: var(--color-apricot-soft);
+}
+.space-stack {
+  display: grid;
+  gap: var(--space-5);
+}
+.move-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Field } from '../components/Field'
 import { FormAlert } from '../components/Notices'
 import { errorText, fieldErrorsOf, needsAlert } from '../lib/formErrors'
 import { useRenameGroup } from './api'
 import { useGroupContext } from './groupContext'
 
-/** 그룹 개요: 이름 수정(OWNER), 멤버 수·OWNER, 스페이스 목록 자리(FE-4가 채운다). */
+/** 그룹 개요: 이름 수정(OWNER), 멤버 수·OWNER, 스페이스 목록 링크. */
 export function GroupDetailPage() {
   const { groupId, group, isOwner } = useGroupContext()
   const [editing, setEditing] = useState(false)
@@ -65,7 +66,9 @@ export function GroupDetailPage() {
         <h2 id="group-spaces" className="sheet__title">
           스페이스
         </h2>
-        <p className="group-note">스페이스 목록과 관리는 다음 단계(FE-4)에서 이 자리에 들어와요.</p>
+        <Link to={isOwner ? `/groups/${groupId}/spaces` : '/me/spaces'} className="button button--secondary">
+          {isOwner ? '스페이스 목록' : '내 스페이스'}
+        </Link>
       </section>
     </div>
   )

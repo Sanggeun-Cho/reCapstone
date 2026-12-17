@@ -28,3 +28,17 @@ export function displayName(name: string | null | undefined, withdrawn = false):
   if (!withdrawn) return base
   return base ? `${base} (탈퇴)` : '(탈퇴)'
 }
+
+/** 바이트 수를 "2KB", "1.5MB" 꼴로. 값이 없으면 빈 문자열. */
+export function formatBytes(size: number | null | undefined): string {
+  if (size == null) return ''
+  if (size < 1024) return `${size}B`
+  const units = ['KB', 'MB', 'GB']
+  let value = size / 1024
+  let index = 0
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024
+    index += 1
+  }
+  return `${Number(value.toFixed(1))}${units[index]}`
+}

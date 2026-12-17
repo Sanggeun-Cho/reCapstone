@@ -82,7 +82,9 @@ export function createApiClient(options: { baseUrl: string }): ApiClient {
 
   async function send<T>(method: Method, path: string, body: unknown, retried: boolean): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' }
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    // FormData(파일 업로드)는 브라우저가 multipart 경계가 든 Content-Type을 직접 붙인다
+    const isForm = body instanceof FormData
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
     if (method !== 'GET') {
       const [name, value] = await csrfHeader(retried)
       headers[name] = value
@@ -92,7 +94,7 @@ export function createApiClient(options: { baseUrl: string }): ApiClient {
       method,
       credentials: 'include',
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
 
     if (!response.ok) {
