@@ -26,7 +26,7 @@ export function GroupListPage() {
       </div>
       {groups.isPending ? (
         <LoadingState label="그룹을 불러오는 중" />
-      ) : groups.isError ? (
+      ) : groups.isError && !groups.isFetchNextPageError ? (
         <ErrorState error={groups.error} onRetry={() => void groups.refetch()} />
       ) : items.length === 0 ? (
         <div className="sheet group-empty">
@@ -45,6 +45,11 @@ export function GroupListPage() {
               </li>
             ))}
           </ul>
+          {groups.isFetchNextPageError && (
+            <p className="notice notice--error" role="alert">
+              다음 그룹을 불러오지 못했어요. 다시 시도해 주세요.
+            </p>
+          )}
           {groups.hasNextPage && (
             <button type="button" className="button button--secondary" disabled={groups.isFetchingNextPage} onClick={() => void groups.fetchNextPage()}>
               더 보기

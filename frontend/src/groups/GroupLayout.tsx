@@ -10,9 +10,12 @@ import './groups.css'
 /** 그룹 화면 공통 틀: 그룹을 불러와 제목·내 역할·메뉴를 보이고, 볼 수 없으면 안내 화면으로 바꾼다. */
 export function GroupLayout() {
   const { groupId = '' } = useParams()
-  const group = useGroup(groupId)
+  // 주소의 groupId가 숫자가 아니면 API 경로에 넣지 않는다(예: ..%2F 같은 경로 조작)
+  const validId = /^\d+$/.test(groupId)
+  const group = useGroup(validId ? groupId : '')
   const me = useMe()
 
+  if (!validId) return <NoAccess />
   if (group.isPending || me.isPending) return <Skeleton label="그룹을 불러오는 중" />
   if (group.isError) {
     const status = group.error instanceof ApiError ? group.error.status : 0
@@ -21,7 +24,7 @@ export function GroupLayout() {
   }
   if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />
 
-  const isOwner = group.data.owner?.id === me.data.id
+  const isOwner = me.data.id !== undefined && group.data.owner?.id === me.data.id
   const context: GroupContext = { groupId, group: group.data, isOwner, myId: me.data.id }
   return (
     <section>
@@ -39,7 +42,7 @@ export function GroupLayout() {
         {isOwner && <NavLink to={`/groups/${groupId}/invitations`}>초대</NavLink>}
         {isOwner && <NavLink to={`/groups/${groupId}/settings`}>설정</NavLink>}
       </nav>
-      <Outlet context={context} />
+      <Outlet key={groupId} context={context} />
     </section>
   )
 }

@@ -25,7 +25,20 @@ export function useGroups() {
 }
 
 export function useGroup(groupId: string) {
-  return useQuery({ queryKey: groupKey(groupId), queryFn: () => api.get<GroupDetail>(`/groups/${groupId}`) })
+  return useQuery({ queryKey: groupKey(groupId), enabled: groupId !== '', queryFn: () => api.get<GroupDetail>(`/groups/${groupId}`) })
+}
+
+/**
+ * 삭제·떠난 그룹의 캐시를 정리한다. 화면을 목록으로 옮긴 **뒤에** 불러야 한다.
+ * 먼저 무효화하면 아직 떠 있는 그룹 화면이 다시 조회해 404 안내가 잠깐 보인다.
+ */
+export function useForgetGroup(groupId: string) {
+  const client = useQueryClient()
+  return async () => {
+    client.removeQueries({ queryKey: groupKey(groupId) })
+    void client.invalidateQueries({ queryKey: ['dashboard'] })
+    await client.invalidateQueries({ queryKey: ['groups', 'list'] })
+  }
 }
 
 export function useCreateGroup() {

@@ -50,6 +50,7 @@ export function ReauthModal({ title = '본인 확인', description, confirmLabel
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (pending || !canSubmit) return
     setPending(true)
     setError(null)
     const reauth: Reauth = {}

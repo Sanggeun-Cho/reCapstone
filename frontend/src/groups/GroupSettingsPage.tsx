@@ -5,7 +5,7 @@ import { useGroupContext } from './groupContext'
 
 /** 그룹 설정: 삭제. 파괴적 동작이라 OWNER에게만 보이고 모바일에서는 PC 안내로 막는다. */
 export function GroupSettingsPage() {
-  const { isOwner, group } = useGroupContext()
+  const { isOwner, group, groupId } = useGroupContext()
   const [deleting, setDeleting] = useState(false)
 
   if (!isOwner) return <p className="notice">그룹 설정은 OWNER만 바꿀 수 있어요.</p>
@@ -22,7 +22,7 @@ export function GroupSettingsPage() {
           </button>
         </div>
       </section>
-      {deleting && <DeleteGroupModal groupId={String(group.id)} groupName={group.name ?? ''} onClose={() => setDeleting(false)} />}
+      {deleting && <DeleteGroupModal groupId={groupId} groupName={group.name ?? ''} onClose={() => setDeleting(false)} />}
     </MobileEditGuard>
   )
 }

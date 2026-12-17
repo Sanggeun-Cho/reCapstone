@@ -30,8 +30,7 @@ export function ConfirmModal({ title, description, confirmLabel, onConfirm, onCl
   }
 
   return (
-    <Modal title={title} busy={pending} onClose={onClose}>
-      <p>{description}</p>
+    <Modal title={title} description={description} busy={pending} onClose={onClose}>
       {error != null && <FormAlert>{errorText(error)}</FormAlert>}
       <div className="form__actions">
         <button type="button" className="button button--danger" disabled={pending} onClick={() => void confirm()}>

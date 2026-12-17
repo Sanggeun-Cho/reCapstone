@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { LoadingState, ErrorState } from '../components/QueryState'
+import { useForgetGroup } from '../groups/api'
 import { useGroupContext } from '../groups/groupContext'
 import { formatKstDate } from '../lib/format'
 import { useLeaveGroup, useMembers, useRemoveMember } from './api'
@@ -16,6 +17,7 @@ export function MembersPage() {
   const members = useMembers(groupId)
   const remove = useRemoveMember(groupId)
   const leave = useLeaveGroup(groupId)
+  const forget = useForgetGroup(groupId)
   const [dialog, setDialog] = useState<Dialog>(null)
   const close = () => setDialog(null)
 
@@ -26,9 +28,11 @@ export function MembersPage() {
           멤버
         </h2>
         <div className="list-head__actions">
-          <Link to={`/groups/${groupId}/members/history`} className="button button--secondary">
-            멤버 이력
-          </Link>
+          {isOwner && (
+            <Link to={`/groups/${groupId}/members/history`} className="button button--secondary">
+              멤버 이력
+            </Link>
+          )}
           <button type="button" className="button button--quiet" onClick={() => setDialog({ kind: 'leave' })}>
             그룹 떠나기
           </button>
@@ -45,6 +49,8 @@ export function MembersPage() {
               <tr>
                 <th scope="col">이름</th>
                 <th scope="col">역할</th>
+                <th scope="col">이메일</th>
+                <th scope="col">업무용 전화번호</th>
                 <th scope="col">가입일</th>
                 {isOwner && (
                   <th scope="col">
@@ -60,6 +66,8 @@ export function MembersPage() {
                   <td>
                     <span className={member.owner ? 'badge group-role group-role--owner' : 'badge group-role'}>{member.owner ? 'OWNER' : '멤버'}</span>
                   </td>
+                  <td>{member.email}</td>
+                  <td>{member.workPhone || '-'}</td>
                   <td>{member.joinedAt ? formatKstDate(member.joinedAt) : ''}</td>
                   {isOwner && (
                     <td>
@@ -110,7 +118,8 @@ export function MembersPage() {
           confirmLabel="떠나기"
           onConfirm={async () => {
             await leave.mutateAsync()
-            void navigate('/groups')
+            await navigate('/groups')
+            await forget()
           }}
           onClose={close}
         />
