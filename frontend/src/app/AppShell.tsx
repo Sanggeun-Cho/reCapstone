@@ -45,7 +45,7 @@ export function AppShell() {
 
   return (
     <div className="shell">
-      <header className="shell__header">
+      <header className="shell__header no-print">
         {isMobile && (
           <button
             ref={menuButton}
@@ -74,7 +74,7 @@ export function AppShell() {
 
       <div className="shell__body">
         {showNav && (
-          <nav id="main-nav" className={menuOpen ? 'shell__nav shell__nav--drawer' : 'shell__nav'} aria-label="주 메뉴">
+          <nav id="main-nav" className={menuOpen ? 'shell__nav shell__nav--drawer no-print' : 'shell__nav no-print'} aria-label="주 메뉴">
             <ul className="shell__nav-list">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
