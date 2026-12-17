@@ -1,13 +1,14 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getErrorMessage } from '../api/errorMessages'
+import { Modal } from '../components/Modal'
 import { FormAlert } from '../components/Notices'
 import { ErrorState, LoadingState } from '../components/QueryState'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { errorText } from '../lib/formErrors'
 import { displayName, formatBytes, formatKstDate } from '../lib/format'
 import { useSpaceContext } from '../spaces/spaceContext'
-import { useFolderDetail, useItems, useOpenFile, useTrashItem, useUpload, type DriveItem } from './api'
+import { useFolderDetail, useItems, useOpenFile, useTrashItem, useUpload, type DriveItem, type OnConflict } from './api'
 import { FolderDialog } from './FolderDialog'
 import { MoveDialog } from './MoveDialog'
 import { RenameDialog } from './RenameDialog'
@@ -30,15 +31,26 @@ export function FileBrowserPage() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [alert, setAlert] = useState<ReactNode>(null)
   const [over, setOver] = useState(false)
+  // 같은 이름의 파일이 있어 덮어쓸지 물어보는 중인 업로드(정책 8.4)
+  const [conflict, setConflict] = useState<{ files: File[]; names: string[] } | null>(null)
 
   const canEdit = isAssignee && !isMobile
   const close = () => setDialog(null)
   const fail = (error: unknown) => setAlert(errorText(error))
   const base = `/spaces/${spaceId}/files`
 
-  function send(files: File[]) {
+  /** 같은 이름의 파일이 이미 있으면 둘 다 유지할지 덮어쓸지 먼저 묻는다. */
+  function request(files: File[]) {
     setAlert(null)
-    upload.mutate(files, {
+    const existing = new Set((items.data ?? []).filter((item) => item.type === 'FILE').map((item) => item.name))
+    const names = files.map((file) => file.name).filter((name) => existing.has(name))
+    if (names.length > 0) setConflict({ files, names })
+    else send(files)
+  }
+
+  function send(files: File[], onConflict?: OnConflict) {
+    setAlert(null)
+    upload.mutate({ files, ...(onConflict ? { onConflict } : {}) }, {
       onSuccess: (result) => {
         const problems = [
           ...(result.failed ?? []).map((entry) => `${entry.name}: ${getErrorMessage(entry.code)}`),
@@ -47,8 +59,8 @@ export function FileBrowserPage() {
         if (problems.length > 0) {
           setAlert(
             <ul>
-              {problems.map((line) => (
-                <li key={line}>{line}</li>
+              {problems.map((line, index) => (
+                <li key={index}>{line}</li>
               ))}
             </ul>,
           )
@@ -58,12 +70,17 @@ export function FileBrowserPage() {
     })
   }
 
+  function openFile(itemId: number, inline: boolean) {
+    setAlert(null)
+    open.mutate({ itemId, inline }, { onError: fail })
+  }
+
   function onDrop(event: DragEvent) {
     event.preventDefault()
     setOver(false)
     if (locked || upload.isPending) return
     const files = Array.from(event.dataTransfer.files)
-    if (files.length > 0) send(files)
+    if (files.length > 0) request(files)
   }
 
   const table = (
@@ -103,12 +120,12 @@ export function FileBrowserPage() {
                 <td>
                   <div className="table__actions">
                     {!isFolder && item.inlineViewable && (
-                      <button type="button" className="button button--quiet" aria-label={`${name} 열람`} onClick={() => open.mutate({ itemId: item.id ?? 0, inline: true }, { onError: fail })}>
+                      <button type="button" className="button button--quiet" aria-label={`${name} 열람`} disabled={open.isPending} onClick={() => openFile(item.id ?? 0, true)}>
                         열람
                       </button>
                     )}
                     {!isFolder && (
-                      <button type="button" className="button button--quiet" aria-label={`${name} 내려받기`} onClick={() => open.mutate({ itemId: item.id ?? 0, inline: false }, { onError: fail })}>
+                      <button type="button" className="button button--quiet" aria-label={`${name} 내려받기`} disabled={open.isPending} onClick={() => openFile(item.id ?? 0, false)}>
                         내려받기
                       </button>
                     )}
@@ -155,7 +172,7 @@ export function FileBrowserPage() {
             <button type="button" className="button button--secondary" disabled={locked} onClick={() => setDialog({ kind: 'folder' })}>
               폴더 만들기
             </button>
-            <UploadButton disabled={locked} busy={upload.isPending} onFiles={send} />
+            <UploadButton disabled={locked} busy={upload.isPending} onFiles={request} />
           </div>
         )}
         {isAssignee && isMobile && <p>PC에서 편집할 수 있어요</p>}
@@ -180,7 +197,7 @@ export function FileBrowserPage() {
         <p>비어 있는 폴더예요</p>
       ) : null}
       {items.data && items.data.length > 0 ? (
-        canEdit ? (
+        canEdit && !locked ? (
           <div
             role="group"
             aria-label="파일 놓는 곳"
@@ -198,10 +215,39 @@ export function FileBrowserPage() {
           table
         )
       ) : null}
-      {canEdit && items.data?.length === 0 && (
+      {canEdit && !locked && items.data?.length === 0 && (
         <div role="group" aria-label="파일 놓는 곳" className="drop-zone" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
           <p>여기에 파일을 끌어다 놓으세요</p>
         </div>
+      )}
+      {conflict && (
+        <Modal title="같은 이름의 파일이 있어요" description={conflict.names.join(', ')} onClose={() => setConflict(null)}>
+          <div className="form__actions">
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                send(conflict.files, 'RENAME')
+                setConflict(null)
+              }}
+            >
+              둘 다 유지
+            </button>
+            <button
+              type="button"
+              className="button button--danger"
+              onClick={() => {
+                send(conflict.files, 'REPLACE')
+                setConflict(null)
+              }}
+            >
+              덮어쓰기
+            </button>
+            <button type="button" className="button button--quiet" onClick={() => setConflict(null)}>
+              취소
+            </button>
+          </div>
+        </Modal>
       )}
       {dialog?.kind === 'folder' && <FolderDialog spaceId={spaceId} parentId={folderId} onClose={close} />}
       {dialog?.kind === 'rename' && <RenameDialog spaceId={spaceId} item={dialog.item} onClose={close} />}

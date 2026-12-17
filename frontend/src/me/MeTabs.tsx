@@ -9,7 +9,7 @@ export function MeTabs() {
       <NavLink to="/me" end>
         내 정보
       </NavLink>
-      <NavLink to="/me/spaces">내 스페이스</NavLink>
+      {me?.role !== 'OPERATOR' && <NavLink to="/me/spaces">내 스페이스</NavLink>}
       <NavLink to="/me/security">보안</NavLink>
       {me?.role !== 'OPERATOR' && <NavLink to="/me/withdrawal">탈퇴</NavLink>}
     </nav>

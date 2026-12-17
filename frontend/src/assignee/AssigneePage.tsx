@@ -23,7 +23,7 @@ export function AssigneePage() {
   const canSee = isOwner || isAssignee
   const changes = useAssignmentChanges(spaceId, canSee)
   // 지정 목록과 긴급 재지정 창이 열릴 때 바로 보이도록 멤버를 미리 받아 둔다
-  const members = useMembers(groupId)
+  const members = useMembers(groupId, isOwner)
 
   if (!canSee) return <p className="sheet">담당자와 OWNER만 볼 수 있어요.</p>
 
@@ -40,7 +40,7 @@ export function AssigneePage() {
           </div>
         </dl>
         {isOwner && !space.assignee && (members.isPending ? <LoadingState label="멤버를 불러오는 중" /> : <AssignForm spaceId={spaceId} members={members.data ?? []} locked={locked} />)}
-        {isOwner && (
+        {isOwner && space.assignee && (
           <button type="button" className="button button--danger" onClick={() => setReassigning(true)}>
             긴급 재지정
           </button>
@@ -85,13 +85,13 @@ export function AssigneePage() {
           </div>
         )}
       </section>
-      {reassigning && <ForcedReassignModal spaceId={spaceId} groupId={groupId} onClose={() => setReassigning(false)} />}
+      {reassigning && <ForcedReassignModal spaceId={spaceId} groupId={groupId} currentAssigneeId={space.assignee?.id} onClose={() => setReassigning(false)} />}
     </div>
   )
 }
 
 function sortByTime(changes: AssignmentChange[]) {
-  return [...changes].sort((a, b) => (a.occurredAt ?? '').localeCompare(b.occurredAt ?? ''))
+  return [...changes].sort((a, b) => Date.parse(a.occurredAt ?? '') - Date.parse(b.occurredAt ?? ''))
 }
 
 function person(ref: AssignmentChange['from']) {
@@ -104,6 +104,7 @@ function AssignForm({ spaceId, members, locked }: { spaceId: string; members: Gr
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (userId === '') return
     assign.mutate(Number(userId))
   }
 

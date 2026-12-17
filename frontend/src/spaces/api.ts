@@ -49,7 +49,13 @@ export function useRenameSpace(spaceId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (name: string) => api.patch<Schemas['SpaceRes']>(`/spaces/${spaceId}`, { name }),
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: spaceKey(spaceId) }), client.invalidateQueries({ queryKey: ['groups'] })]),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: spaceKey(spaceId) }),
+        client.invalidateQueries({ queryKey: ['groups'] }),
+        client.invalidateQueries({ queryKey: ['me', 'spaces'] }),
+        client.invalidateQueries({ queryKey: ['dashboard'] }),
+      ]),
   })
 }
 

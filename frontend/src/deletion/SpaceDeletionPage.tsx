@@ -22,7 +22,7 @@ type Dialog = 'request' | 'approve' | 'reject' | null
 
 /** 삭제 요청(정책 3.4): OWNER와 담당자 중 한 사람이 요청하고, 요청하지 않은 쪽이 승인·거절한다. 요청자는 철회한다. */
 export function SpaceDeletionPage() {
-  const { spaceId, groupId, isOwner, isAssignee, locked } = useSpaceContext()
+  const { spaceId, space, groupId, isOwner, isAssignee, locked } = useSpaceContext()
   const me = useMe()
   const navigate = useNavigate()
   const canUse = isOwner || isAssignee
@@ -54,7 +54,12 @@ export function SpaceDeletionPage() {
   }
 
   const requestedBy = pending.data?.requestedBy
-  const mine = requestedBy?.id !== undefined && requestedBy.id === me.data?.id
+  const myId = me.data?.id
+  // 요청자와 내 id를 모두 알 때만 승인·거절을 보인다(모르면 아무 버튼도 보이지 않는다)
+  const known = requestedBy?.id !== undefined && myId !== undefined
+  const mine = known && requestedBy.id === myId
+  // 담당자가 없거나 OWNER가 담당자를 겸하면 요청 즉시 삭제된다(정책 3.4)
+  const immediate = !space.assignee || (isOwner && isAssignee)
 
   return (
     <section className="sheet" aria-labelledby="deletion-title">
@@ -77,7 +82,7 @@ export function SpaceDeletionPage() {
               <button type="button" className="button button--secondary" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
                 요청 철회
               </button>
-            ) : (
+            ) : known ? (
               <>
                 <button type="button" className="button button--danger" onClick={() => setDialog('approve')}>
                   승인
@@ -86,19 +91,19 @@ export function SpaceDeletionPage() {
                   거절
                 </button>
               </>
-            )}
+            ) : null}
           </div>
         </>
       ) : (
         <>
-          <p>삭제하려면 OWNER와 담당자 양쪽의 동의가 필요해요.</p>
+          <p>{immediate ? '요청하면 바로 삭제돼요.' : '삭제하려면 OWNER와 담당자 양쪽의 동의가 필요해요.'}</p>
           <button type="button" className="button button--danger" disabled={locked} onClick={() => setDialog('request')}>
             삭제 요청
           </button>
         </>
       )}
       {dialog === 'request' && (
-        <ReauthModal title="스페이스 삭제 요청" description="본인 확인 뒤 삭제를 요청해요." confirmLabel="삭제 요청" withCode={withCode} onSubmit={requestDeletion} onClose={() => setDialog(null)} />
+        <ReauthModal title="스페이스 삭제 요청" description={immediate ? '본인 확인 뒤 바로 삭제돼요.' : '본인 확인 뒤 삭제를 요청해요.'} confirmLabel="삭제 요청" withCode={withCode} onSubmit={requestDeletion} onClose={() => setDialog(null)} />
       )}
       {dialog === 'approve' && (
         <ReauthModal title="삭제 승인" description="승인하면 스페이스가 삭제돼요." confirmLabel="승인" withCode={withCode} onSubmit={approveDeletion} onClose={() => setDialog(null)} />

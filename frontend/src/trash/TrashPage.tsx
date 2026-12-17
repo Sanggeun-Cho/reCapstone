@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { FormAlert, FormStatus } from '../components/Notices'
 import { ErrorState, LoadingState } from '../components/QueryState'
 import { useEmptyTrash, usePurgeItem, useRestoreItem, useTrash, type TrashItem } from '../files/api'
@@ -16,6 +17,7 @@ export function TrashPage() {
   const restore = useRestoreItem(spaceId)
   const purge = usePurgeItem(spaceId)
   const empty = useEmptyTrash(spaceId)
+  const isMobile = useIsMobile()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [restored, setRestored] = useState<string | null>(null)
   const close = () => setDialog(null)
@@ -30,9 +32,13 @@ export function TrashPage() {
         <h2 id="trash-title" className="sheet__title">
           휴지통
         </h2>
-        <button type="button" className="button button--danger" disabled={items.length === 0} onClick={() => setDialog({ kind: 'empty' })}>
-          휴지통 비우기
-        </button>
+        {isMobile ? (
+          <p>PC에서 편집할 수 있어요</p>
+        ) : (
+          <button type="button" className="button button--danger" disabled={items.length === 0} onClick={() => setDialog({ kind: 'empty' })}>
+            휴지통 비우기
+          </button>
+        )}
       </div>
       {restore.error != null && <FormAlert>{errorText(restore.error)}</FormAlert>}
       {restored != null && <FormStatus>복구했어요: {restored}</FormStatus>}
@@ -65,6 +71,7 @@ export function TrashPage() {
                   <td>{item.purgeAt ? formatKstDate(item.purgeAt) : ''}</td>
                   <td>
                     <div className="table__actions">
+                      {!isMobile && (
                       <button
                         type="button"
                         className="button button--quiet"
@@ -77,9 +84,12 @@ export function TrashPage() {
                       >
                         복구
                       </button>
+                      )}
+                      {!isMobile && (
                       <button type="button" className="button button--quiet" aria-label={`${item.name} 영구 삭제`} onClick={() => setDialog({ kind: 'purge', item })}>
                         영구 삭제
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -3,8 +3,8 @@ import { api } from '../api/client'
 import { groupsKey, type GroupHistory, type GroupMember } from '../groups/api'
 import type { Reauth } from '../components/ReauthModal'
 
-export function useMembers(groupId: string) {
-  return useQuery({ queryKey: ['groups', groupId, 'members'], queryFn: () => api.get<GroupMember[]>(`/groups/${groupId}/members`) })
+export function useMembers(groupId: string, enabled = true) {
+  return useQuery({ queryKey: ['groups', groupId, 'members'], enabled, queryFn: () => api.get<GroupMember[]>(`/groups/${groupId}/members`) })
 }
 
 export function useMemberHistory(groupId: string, enabled: boolean) {

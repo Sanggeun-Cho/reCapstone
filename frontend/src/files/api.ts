@@ -28,9 +28,15 @@ export function useFolderDetail(spaceId: string, folderId: string | null) {
   })
 }
 
+/** 파일·휴지통 화면만 다시 받는다(스페이스 상세·인계 잠금은 그대로 둔다). */
 function useRefreshItems(spaceId: string) {
   const client = useQueryClient()
-  return () => client.invalidateQueries({ queryKey: spaceKey(spaceId) })
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: itemsKey(spaceId) }),
+      client.invalidateQueries({ queryKey: [...spaceKey(spaceId), 'folder'] }),
+      client.invalidateQueries({ queryKey: [...spaceKey(spaceId), 'trash'] }),
+    ])
 }
 
 export function useCreateFolder(spaceId: string, parentId: string | null) {
@@ -60,13 +66,19 @@ export function useTrashItem(spaceId: string) {
   return useMutation({ mutationFn: (itemId: number) => api.delete(`/spaces/${spaceId}/items/${itemId}`), onSuccess: refresh })
 }
 
+export type OnConflict = 'RENAME' | 'REPLACE'
+
 export function useUpload(spaceId: string, folderId: string | null) {
   const refresh = useRefreshItems(spaceId)
   return useMutation({
-    mutationFn: (files: File[]) => {
+    mutationFn: ({ files, onConflict }: { files: File[]; onConflict?: OnConflict }) => {
       const form = new FormData()
       for (const file of files) form.append('files', file, file.name)
-      return api.post<UploadResult>(`/spaces/${spaceId}/files${folderId ? `?folderId=${folderId}` : ''}`, form)
+      const query = new URLSearchParams()
+      if (folderId) query.set('folderId', folderId)
+      if (onConflict) query.set('onConflict', onConflict)
+      const suffix = query.size > 0 ? `?${query.toString()}` : ''
+      return api.post<UploadResult>(`/spaces/${spaceId}/files${suffix}`, form)
     },
     onSuccess: refresh,
   })

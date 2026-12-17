@@ -21,11 +21,11 @@ export function SpaceLayout() {
   const locked = useSpaceLocked(validId ? spaceId : '')
 
   if (!validId) return <NoAccess />
-  if (space.isError) {
-    const status = space.error instanceof ApiError ? space.error.status : 0
-    if (status === 403 || status === 404) return <NoAccess />
-    return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
+  // 볼 수 없는 이유(없음·권한 없음)는 어느 조회에서 알게 되든 같은 안내로 보인다(정책 4.3)
+  for (const error of [space.error, group.error, locked.error]) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return <NoAccess />
   }
+  if (space.isError) return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
   if (group.isError) return <ErrorState error={group.error} onRetry={() => void group.refetch()} />
   if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />
   if (locked.isError) return <ErrorState error={locked.error} onRetry={() => void locked.refetch()} />
