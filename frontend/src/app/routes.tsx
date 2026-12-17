@@ -1,4 +1,8 @@
 import type { RouteObject } from 'react-router'
+import { HandoverDetailPage } from '../handover/detail/HandoverDetailPage'
+import { HandoverListPage } from '../handover/list/HandoverListPage'
+import { StartHandoverPage } from '../handover/start/StartHandoverPage'
+import { MobileEditGuard } from './MobileEditGuard'
 import { DocumentPage } from '../document/view/DocumentPage'
 import { DocumentListPage } from '../editor/DocumentListPage'
 import { EditorPage } from '../editor/EditorPage'
@@ -70,7 +74,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: '/invitations', element: <ReceivedInvitationsPage /> },
-          { path: '/handovers/:handoverId', element: <Placeholder title="인계 상세" issue="FE-7 (#62)" /> },
+          { path: '/handovers/:handoverId', element: <HandoverDetailPage /> },
           { path: '/me', element: <ProfilePage /> },
           { path: '/me/security', element: <SecurityPage /> },
           { path: '/me/withdrawal', element: <WithdrawalPage /> },
@@ -85,6 +89,15 @@ export const routes: RouteObject[] = [
               { path: 'trash', element: <TrashPage /> },
               { path: 'assignee', element: <AssigneePage /> },
               { path: 'deletion', element: <SpaceDeletionPage /> },
+              { path: 'handovers', element: <HandoverListPage /> },
+              {
+                path: 'handovers/new',
+                element: (
+                  <MobileEditGuard>
+                    <StartHandoverPage />
+                  </MobileEditGuard>
+                ),
+              },
               { path: 'handover-document', element: <EditorPage /> },
               { path: 'handover-documents', element: <DocumentListPage /> },
             ],
