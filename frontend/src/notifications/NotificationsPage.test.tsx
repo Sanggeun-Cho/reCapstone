@@ -40,7 +40,7 @@ function mockServer(initial: NotificationRes[], pageSize = 20) {
       requested.push({ cursor: params.get('cursor'), size: params.get('size') })
       // 커서 = 앞 페이지의 마지막 id. id 내림차순이다.
       const cursor = params.get('cursor')
-      const rest = cursor ? all.filter((n) => n.id < Number(cursor)) : all
+      const rest = cursor ? all.filter((n) => n.id! < Number(cursor)) : all
       const items = rest.slice(0, pageSize)
       const nextCursor = rest.length > pageSize ? items[items.length - 1]!.id : undefined
       return HttpResponse.json({ items, nextCursor })
