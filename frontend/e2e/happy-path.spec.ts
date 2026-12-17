@@ -82,6 +82,7 @@ test('가입부터 인계 서명 완료까지', async ({ browser }) => {
   await a.page.getByLabel('스페이스 이름').fill('E2E 스페이스')
   await a.page.getByRole('dialog').getByRole('button', { name: '만들기' }).click()
   await a.page.getByRole('link', { name: 'E2E 스페이스' }).click()
+  const spaceUrl = a.page.url()
   await a.page.getByRole('link', { name: '담당자' }).click()
   await a.page.getByLabel('담당자').selectOption({ label: assignor.name })
   await a.page.getByRole('button', { name: '지정' }).click()
@@ -113,11 +114,14 @@ test('가입부터 인계 서명 완료까지', async ({ browser }) => {
   await a.page.reload()
   await sign(a.page)
 
-  // 완료
+  // 완료: 서명 3건이 모두 찍히고, 인수자가 새 담당자가 된다
+  await a.page.reload()
   await expect(a.page.getByText('완료', { exact: true }).first()).toBeVisible()
-  await a.page.goto(handoverUrl.replace(/\/handovers\/\d+$/, '/')) // 대시보드로 나갔다 오면 담당자가 인수자로 바뀐 것이 스페이스에 반영된다
-  await b.page.goto('/me/spaces')
-  await expect(b.page.getByText('E2E 스페이스')).toBeVisible()
+  await expect(a.page.getByRole('table', { name: '서명 현황' }).getByRole('row')).toHaveCount(4)
+  await expect(a.page.getByRole('table', { name: '서명 현황' }).getByText('대기')).toHaveCount(0)
+  await b.page.goto(`${spaceUrl}/assignee`)
+  await expect(b.page.getByText(receiver.name, { exact: true }).first()).toBeVisible()
+  await expect(b.page.getByRole('cell', { name: '인계 완료' })).toBeVisible()
 
   await a.context.close()
   await b.context.close()
