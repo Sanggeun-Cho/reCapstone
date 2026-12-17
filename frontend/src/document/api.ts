@@ -30,7 +30,7 @@ export interface LoadedDocument {
   assignor?: string
 }
 
-const documentKey = (spaceId: string, which: string) => [...spaceKey(spaceId), 'document', which] as const
+export const documentKey = (spaceId: string, which: string) => [...spaceKey(spaceId), 'document', which] as const
 
 export function useCurrentDocument(spaceId: string) {
   return useQuery({
