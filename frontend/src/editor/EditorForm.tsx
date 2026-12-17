@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { ApiError } from '../api/client'
 import { getErrorMessage } from '../api/errorMessages'
@@ -12,6 +12,7 @@ import { ImportDialog } from './ImportDialog'
 import { ModuleList } from './ModuleList'
 import {
   fromCurrent,
+  hasContent,
   hasInvalid,
   targetOf,
   TITLE_MAX,
@@ -67,7 +68,19 @@ export function EditorForm({ spaceId, doc, specs, onReload }: Props) {
   const [dialog, setDialog] = useState<Dialog>(null)
   const save = useSaveDocument(spaceId)
 
+  // 저장 응답이 오는 사이에 고친 내용을 덮어쓰지 않도록 최신 화면 값을 따로 들고 있는다
+  const latest = useRef(form)
+  useEffect(() => {
+    latest.current = form
+  }, [form])
+
   const dirty = JSON.stringify(form) !== baseline
+  // 서버에 저장된 내용이 있는 모듈(화면에서 비웠어도 삭제 확인 대상이다)
+  const savedFilled = new Set(
+    (JSON.parse(baseline) as FormState).modules
+      .filter((module) => hasContent(module, specs.find((spec) => spec.type === module.type)))
+      .map((module) => module.id),
+  )
   const titleError = serverTitleError ?? titleProblem(form.title)
   const specOf = (type: string) => specs.find((spec) => spec.type === type)
 
@@ -109,14 +122,16 @@ export function EditorForm({ spaceId, doc, specs, onReload }: Props) {
       confirmDeletedModuleIds: [...new Set(deleted.filter((id) => serverIds.has(id)))],
     }
     setProblem(null)
+    const sent = JSON.stringify(form)
     save.mutate(body, {
       onSuccess: (response) => {
         const next = fromCurrent(response)
-        setForm(next)
+        // 저장하는 사이에 고친 것이 있으면 화면은 그대로 두고, 저장된 내용만 기준(baseline·version)으로 삼는다
+        if (JSON.stringify(latest.current) === sent) setForm(next)
         setVersion(response.version ?? version + 1)
         setBaseline(JSON.stringify(next))
         setServerIds(new Set(next.modules.map((module) => module.id)))
-        setDeleted([])
+        setDeleted((ids) => ids.filter((id) => !body.confirmDeletedModuleIds.includes(id)))
         setErrors({})
         setServerTitleError(undefined)
         setSaved(true)
@@ -202,15 +217,18 @@ export function EditorForm({ spaceId, doc, specs, onReload }: Props) {
         </FormAlert>
       )}
       {saved && !dirty && <FormStatus>저장했어요</FormStatus>}
-      <ModuleList
-        spaceId={spaceId}
-        specs={specs}
-        modules={form.modules}
-        errors={errors}
-        reveal={reveal}
-        onChange={(modules: EditModule[]) => edit({ ...form, modules })}
-        onRemoved={(id) => setDeleted((ids) => [...ids, id])}
-      />
+      <fieldset className="editor-lock" disabled={save.isPending}>
+        <ModuleList
+          spaceId={spaceId}
+          specs={specs}
+          modules={form.modules}
+          errors={errors}
+          reveal={reveal}
+          onChange={(modules: EditModule[]) => edit({ ...form, modules })}
+          onRemoved={(id) => setDeleted((ids) => [...ids, id])}
+          savedFilled={savedFilled}
+        />
+      </fieldset>
       {dialog === 'preview' && <PreviewModal spaceId={spaceId} dirty={dirty} onClose={() => setDialog(null)} />}
       {dialog === 'readiness' && (
         <ReadinessPanel
@@ -233,6 +251,7 @@ export function EditorForm({ spaceId, doc, specs, onReload }: Props) {
           spaceId={spaceId}
           version={version}
           modules={form.modules}
+          dirty={dirty}
           knownIds={[...serverIds]}
           onImported={() => {
             setDialog(null)

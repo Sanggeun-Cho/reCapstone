@@ -139,3 +139,10 @@
   display: grid;
   gap: var(--space-4);
 }
+
+.editor-lock {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

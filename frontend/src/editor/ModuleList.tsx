@@ -13,6 +13,8 @@ interface Props {
   onChange: (modules: EditModule[]) => void
   /** 삭제를 확정한 모듈 id(저장할 때 confirmDeletedModuleIds로 싣는다) */
   onRemoved?: (id: string) => void
+  /** 저장된 문서에서 내용이 있던 모듈 id. 화면에서 비웠어도 삭제할 때 확인을 받는다 */
+  savedFilled?: ReadonlySet<string>
   /** 서버 오류. 항목은 `<모듈 id>:<항목 키>`, 모듈 전체는 `<모듈 id>:` */
   errors?: Record<string, string>
   /** 이 요청이 바뀌면 해당 모듈을 펼치고 그 자리로 스크롤한다 */
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** 모듈 목록: 종류와 제목 값을 보이는 머리글, 펼치면 폼. 여러 개를 동시에 펼칠 수 있다. */
-export function ModuleList({ spaceId, specs, modules, onChange, onRemoved, errors = {}, reveal }: Props) {
+export function ModuleList({ spaceId, specs, modules, onChange, onRemoved, savedFilled, errors = {}, reveal }: Props) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [seenSeq, setSeenSeq] = useState(reveal?.seq ?? 0)
   const [adding, setAdding] = useState(false)
@@ -65,7 +67,7 @@ export function ModuleList({ spaceId, specs, modules, onChange, onRemoved, error
               errors={errors}
               onToggle={() => toggle(module.id)}
               onChange={(patch) => update(module.id, patch)}
-              onDelete={() => (hasContent(module, spec) ? setRemoving(module) : remove(module))}
+              onDelete={() => (hasContent(module, spec) || savedFilled?.has(module.id) ? setRemoving(module) : remove(module))}
             />
           )
         })}

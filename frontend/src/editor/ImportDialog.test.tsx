@@ -90,4 +90,22 @@ describe('불러오기·초기화', () => {
     await vi.waitFor(() => expect(state.imports).toHaveLength(1))
     expect(screen.queryByRole('dialog', { name: '지워질 내용 확인' })).not.toBeInTheDocument()
   })
+
+  it('FE5-21: 저장하지 않은 변경이 있으면 화면에 지울 내용이 없어도 확인 창을 먼저 연다', async () => {
+    // 근거: 정책 9.2 제8항(삭제 확인), claude-review R1 — 화면에서 비운 모듈의 저장본이 확인 없이 지워지는 경계
+    // given
+    const state = mockEditor()
+    const user = userEvent.setup()
+    renderRoutes(
+      [{ path: '*', element: <ImportDialog spaceId="7" version={3} dirty modules={[{ id: 'm-9', type: 'OVERVIEW', data: {}, attachments: [] }]} knownIds={['m-9']} onImported={() => {}} onClose={() => {}} /> }],
+      '/x',
+    )
+
+    // when
+    await user.click(await screen.findByRole('button', { name: /재무 인수인계서/ }))
+
+    // then
+    expect(await screen.findByRole('dialog', { name: '지워질 내용 확인' })).toBeInTheDocument()
+    expect(state.imports).toHaveLength(0)
+  })
 })
