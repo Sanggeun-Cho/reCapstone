@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { messageOf } from '../api/errorMessages'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { Seal } from '../components/Seal'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMe } from './auth'
@@ -66,10 +67,7 @@ export function AppShell() {
           </span>
         </Link>
         <div className="shell__header-actions">
-          <Link to="/notifications" className="button button--quiet shell__bell">
-            <BellIcon />
-            <span className="visually-hidden">안 읽은 알림 보기</span>
-          </Link>
+          <NotificationBell />
           <MyMenu />
         </div>
       </header>
@@ -169,15 +167,6 @@ function MenuIcon({ open }: { open: boolean }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}
-    </svg>
-  )
-}
-
-function BellIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
-      <path d="M10 20.5a2 2 0 0 0 4 0" />
     </svg>
   )
 }
