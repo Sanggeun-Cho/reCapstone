@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { renderWithQuery } from '../../test/render'
-import { MODULE_KINDS, allModules, attachment, moduleOf, specOf } from '../../test/documentApi'
+import { MODULE_KINDS, allModules, moduleOf, specOf } from '../../test/documentApi'
 import { ModuleSection } from './ModuleSection'
 
 function renderSection(module: ReturnType<typeof moduleOf>, number = 1) {

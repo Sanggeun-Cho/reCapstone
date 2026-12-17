@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -29,7 +30,7 @@ describe('인쇄 모드', () => {
   it('FE6-12: 인쇄 스타일은 숨김 클래스, 절 단위 쪽 나눔 방지, 표지 뒤 쪽 나눔, 쪽 번호, 링크 주소 병기를 정의한다', () => {
     // 근거: 이슈 #61 인쇄 CSS. jsdom은 스타일을 계산하지 않으므로 스타일 원문을 확인한다
     // given
-    const css = readFileSync(new URL('./document.css', import.meta.url), 'utf8')
+    const css = readFileSync(join(import.meta.dirname, 'document.css'), 'utf8')
     const print = css.slice(css.indexOf('@media print'))
 
     // then
