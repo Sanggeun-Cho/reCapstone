@@ -87,7 +87,9 @@ describe('근거 목록', () => {
   it('FE8-07: 쪽수를 모르는 파일 근거는 쪽수 없이 보인다', () => {
     // 근거: 이슈 #63 FE8-07, ChatSourceRes.page(알 수 없으면 없음)
     // given / when
-    renderList([fileSource({ name: '명세.pdf', path: '/명세.pdf' })].map(({ page: _page, ...rest }) => rest))
+    const source = fileSource({ name: '명세.pdf', path: '/명세.pdf' })
+    delete source.page
+    renderList([source])
 
     // then
     expect(screen.getByRole('button', { name: /명세\.pdf/ })).toBeInTheDocument()

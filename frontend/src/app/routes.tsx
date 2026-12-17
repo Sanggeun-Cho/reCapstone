@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 import { HandoverDetailPage } from '../handover/detail/HandoverDetailPage'
 import { HandoverListPage } from '../handover/list/HandoverListPage'
 import { StartHandoverPage } from '../handover/start/StartHandoverPage'
+import { ChatPage } from '../chat/ChatPage'
 import { MobileEditGuard } from './MobileEditGuard'
 import { DocumentPage } from '../document/view/DocumentPage'
 import { DocumentListPage } from '../editor/DocumentListPage'
@@ -86,6 +87,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <SpaceHomePage /> },
               { path: 'files', element: <FileBrowserPage /> },
+              { path: 'chat', element: <ChatPage /> },
               { path: 'trash', element: <TrashPage /> },
               { path: 'assignee', element: <AssigneePage /> },
               { path: 'deletion', element: <SpaceDeletionPage /> },
