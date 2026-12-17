@@ -26,10 +26,11 @@ export function ChatPage() {
   const [pending, setPending] = useState<string | null>(null)
   const [askError, setAskError] = useState<unknown>(null)
 
-  const messageCount = history.data?.pages.reduce((sum, page) => sum + (page.items?.length ?? 0), 0) ?? 0
+  // 새 질문·답변이 생겼을 때만 아래로 스크롤한다(이전 기록을 불러올 때는 그대로 둔다)
+  const latestId = history.data?.pages[0]?.items?.at(-1)?.id
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [messageCount, pending])
+  }, [latestId, pending])
 
   if (history.error instanceof ApiError && history.error.status === 403) {
     return (
@@ -38,7 +39,7 @@ export function ChatPage() {
       </section>
     )
   }
-  if (history.isError) return <ErrorState error={history.error} onRetry={() => void history.refetch()} />
+  if (history.isError && !history.data) return <ErrorState error={history.error} onRetry={() => void history.refetch()} />
   if (history.isPending) return <Skeleton label="대화 기록을 불러오는 중" />
 
   // 첫 페이지가 가장 최근이므로, 이전 페이지를 앞에 두려면 페이지 순서를 뒤집는다
@@ -108,7 +109,7 @@ export function ChatPage() {
       {unreflected > 0 && <p className="notice">반영되지 않은 자료가 있어요 ({unreflected}개). 답변에 빠질 수 있어요.</p>}
       {askError !== null && !badRequest && (
         <div className="notice notice--error" role="alert">
-          {messageOf(askError)}
+          {askError instanceof ApiError && askError.status === 429 ? (askError.detail ?? messageOf(askError)) : messageOf(askError)}
           {retryable && (
             <button type="button" className="button button--secondary" onClick={() => inputRef.current?.submit()}>
               다시 질문
