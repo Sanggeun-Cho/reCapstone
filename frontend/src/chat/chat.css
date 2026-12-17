@@ -1,0 +1,101 @@
+/* 챗봇 화면 (FE-8, 이슈 #63). 색·간격은 styles/tokens.css 값만 쓴다 */
+.chat {
+  display: grid;
+  gap: var(--space-4);
+}
+.chat-panel {
+  padding: var(--space-3);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+}
+.chat-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.chat-panel__counts {
+  margin: var(--space-2) 0;
+  color: var(--color-ink-soft);
+}
+.chat-panel__problems {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.chat-panel__problems li {
+  display: grid;
+  gap: var(--space-1);
+}
+.chat-empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.chat-empty__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chat-log {
+  display: grid;
+  gap: var(--space-4);
+}
+.chat-turn {
+  display: grid;
+  gap: var(--space-2);
+}
+.chat-bubble {
+  max-width: 42rem;
+  margin: 0;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-sheet);
+}
+.chat-bubble--question {
+  justify-self: end;
+  background: var(--color-apricot-soft);
+}
+.chat-bubble--answer {
+  justify-self: start;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line);
+}
+.chat-bubble--answer p {
+  margin: 0;
+}
+.chat-sources {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+.chat-sources__label {
+  color: var(--color-ink-soft);
+}
+.chat-sources ul {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+.chat-sources__meta {
+  margin-left: var(--space-2);
+  color: var(--color-ink-soft);
+}
+.chat-input {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+.chat-input__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.chat-input--dock {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-3);
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-line);
+}
