@@ -1,0 +1,313 @@
+/* 완성 문서 읽기 화면(FE-6). 앱 화면과 분리한 보고서 형식: 흰 바탕, 갈색은 제목과 선에만 쓴다. */
+
+.doc-page {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.doc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.doc {
+  background: #fff;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  padding: var(--space-7) var(--space-6);
+  line-height: var(--leading-body);
+}
+
+.doc-cover {
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 2px solid var(--color-walnut);
+}
+
+.doc-cover__title {
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  color: var(--color-walnut);
+  text-align: center;
+}
+
+.doc-cover__meta {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.doc-cover__row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--space-3);
+}
+
+.doc-cover__row dt {
+  color: var(--color-ink-soft);
+}
+
+.doc-cover__row dd {
+  margin: 0;
+}
+
+.doc-heading {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-walnut);
+}
+
+.doc-toc {
+  margin-bottom: var(--space-6);
+}
+
+.doc-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-toc li {
+  padding: var(--space-1) 0;
+  border-bottom: 1px dotted var(--color-line);
+}
+
+.doc-toc a {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.doc-toc__number {
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--color-walnut);
+}
+
+.doc-empty {
+  color: var(--color-ink-soft);
+}
+
+.doc-section {
+  margin-bottom: var(--space-6);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.doc-section--target {
+  outline: 2px solid var(--color-apricot);
+  outline-offset: var(--space-2);
+}
+
+.doc-section__title {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-walnut);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-walnut);
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc-table th {
+  width: 9rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  background: var(--color-sheet);
+}
+
+.doc-table__value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc-table__missing {
+  color: var(--color-danger);
+}
+
+.doc-attachments {
+  margin-top: var(--space-3);
+}
+
+.doc-attachments ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-attachments__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.doc-attachments__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-walnut);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.doc-attachments__path {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.doc-attachments__missing {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.doc-signatures__list {
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--color-walnut);
+}
+
+.signature {
+  display: grid;
+  grid-template-rows: auto 3rem auto;
+  padding: var(--space-3);
+  text-align: center;
+  break-inside: avoid;
+}
+
+.signature + .signature {
+  border-left: 1px solid var(--color-walnut);
+}
+
+.signature__role {
+  color: var(--color-walnut);
+  font-weight: 600;
+}
+
+.signature__time {
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
+
+.doc-modal {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.modal:has(.doc-modal) {
+  max-width: 54rem;
+  width: 100%;
+}
+
+/* 모바일: 한 열. 표는 항목 이름 위, 값 아래로 접는다 */
+.doc--stacked {
+  padding: var(--space-5) var(--space-4);
+}
+
+.doc--stacked .doc-cover__row {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.doc--stacked .doc-table,
+.doc--stacked .doc-table tbody,
+.doc--stacked .doc-table tr,
+.doc--stacked .doc-table th,
+.doc--stacked .doc-table td {
+  display: block;
+  width: 100%;
+}
+
+.doc--stacked .doc-table th {
+  border-bottom: 0;
+}
+
+.doc--stacked .doc-signatures__list {
+  grid-template-columns: 1fr;
+}
+
+.doc--stacked .signature + .signature {
+  border-left: 0;
+  border-top: 1px solid var(--color-walnut);
+}
+
+@page {
+  margin: 18mm 15mm;
+
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+  }
+
+  @top-center {
+    content: "인수인계서";
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .shell,
+  .shell__body,
+  .shell__main {
+    background: #fff !important;
+    padding: 0 !important;
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  .doc-page {
+    max-width: none;
+  }
+
+  .doc {
+    border: 0;
+    padding: 0;
+  }
+
+  .doc-cover {
+    break-after: page;
+  }
+
+  .doc-section {
+    break-inside: avoid;
+  }
+
+  .doc-section--target {
+    outline: 0;
+  }
+
+  /* 주소 값 자체가 링크 글자인 경우(.doc-table__url)는 병기하지 않는다 */
+  .doc a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: var(--text-sm);
+    color: var(--color-ink-soft);
+  }
+
+  .doc-toc a[href]::after,
+  .doc a.doc-table__url::after {
+    content: none;
+  }
+}

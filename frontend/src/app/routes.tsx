@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { DocumentPage } from '../document/view/DocumentPage'
 import { AssigneePage } from '../assignee/AssigneePage'
 import { SpaceDeletionPage } from '../deletion/SpaceDeletionPage'
 import { FileBrowserPage } from '../files/FileBrowserPage'
@@ -85,6 +86,8 @@ export const routes: RouteObject[] = [
               { path: 'deletion', element: <SpaceDeletionPage /> },
             ],
           },
+          { path: '/spaces/:spaceId/handover-documents/:documentId', element: <DocumentPage /> },
+          { path: '/spaces/:spaceId/handover-document/view', element: <DocumentPage current /> },
           {
             path: '/spaces/:spaceId/document/edit',
             element: (
