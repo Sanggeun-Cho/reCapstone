@@ -1,4 +1,12 @@
 import type { RouteObject } from 'react-router'
+import { GroupDetailPage } from '../groups/GroupDetailPage'
+import { GroupLayout } from '../groups/GroupLayout'
+import { GroupListPage } from '../groups/GroupListPage'
+import { GroupSettingsPage } from '../groups/GroupSettingsPage'
+import { GroupInvitationsPage } from '../invitations/GroupInvitationsPage'
+import { ReceivedInvitationsPage } from '../invitations/ReceivedInvitationsPage'
+import { MemberHistoryPage } from '../members/MemberHistoryPage'
+import { MembersPage } from '../members/MembersPage'
 import { DashboardPage } from '../dashboard/DashboardPage'
 import { LoginPage } from '../login/LoginPage'
 import { ProfilePage } from '../me/ProfilePage'
@@ -38,10 +46,19 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
-          { path: '/groups', element: <Placeholder title="그룹" issue="FE-3 (#58)" /> },
-          // 알림·대시보드가 이동하는 화면. 각 FE 이슈가 자리를 채운다
-          { path: '/groups/:groupId', element: <Placeholder title="그룹 상세" issue="FE-3 (#58)" /> },
-          { path: '/invitations', element: <Placeholder title="받은 초대" issue="FE-3 (#58)" /> },
+          { path: '/groups', element: <GroupListPage /> },
+          {
+            path: '/groups/:groupId',
+            element: <GroupLayout />,
+            children: [
+              { index: true, element: <GroupDetailPage /> },
+              { path: 'members', element: <MembersPage /> },
+              { path: 'members/history', element: <MemberHistoryPage /> },
+              { path: 'invitations', element: <GroupInvitationsPage /> },
+              { path: 'settings', element: <GroupSettingsPage /> },
+            ],
+          },
+          { path: '/invitations', element: <ReceivedInvitationsPage /> },
           { path: '/handovers/:handoverId', element: <Placeholder title="인계 상세" issue="FE-7 (#62)" /> },
           { path: '/me', element: <ProfilePage /> },
           { path: '/me/security', element: <SecurityPage /> },

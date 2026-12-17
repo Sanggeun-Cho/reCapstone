@@ -1,0 +1,197 @@
+/* 그룹·초대·멤버 화면 (FE-3, 이슈 #58). 색·글꼴·간격은 styles/tokens.css 값만 쓴다 */
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+.group-head .page-title {
+  margin-bottom: var(--space-2);
+}
+.group-head__meta {
+  margin: 0;
+}
+.group-role {
+  margin-left: 0;
+  padding: var(--space-1) var(--space-2);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  background: var(--color-paper-deep);
+}
+.group-role--owner {
+  color: var(--color-walnut);
+  background: var(--color-apricot-soft);
+}
+
+.group-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-line);
+}
+.group-tabs a {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-ink-soft);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.group-tabs a[aria-current='page'] {
+  color: var(--color-walnut);
+  font-weight: 600;
+  border-bottom-color: var(--color-walnut);
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.list-head .page-title,
+.list-head .sheet__title {
+  margin: 0;
+}
+.list-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.group-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.group-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 100%;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.group-card:hover {
+  box-shadow: var(--shadow-sheet-raised);
+}
+.group-card:focus-visible {
+  outline: 2px solid var(--color-walnut);
+  outline-offset: 3px;
+}
+.group-card__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.group-empty {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--measure);
+}
+.group-empty p {
+  margin: 0;
+}
+.group-empty__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.group-body {
+  display: grid;
+  gap: var(--space-5);
+  max-width: var(--measure);
+}
+.group-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+.group-facts dt {
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+.group-facts dd {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.group-note {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+.group-noaccess {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  max-width: var(--measure);
+}
+.group-danger {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  border-left: 6px solid var(--color-danger);
+}
+
+.row-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.row-list__item:last-child {
+  border-bottom: 0;
+}
+.row-list__main {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.row-list__sub {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
+.row-list__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.table th,
+.table td {
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-line);
+}
+.table th {
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+.table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}

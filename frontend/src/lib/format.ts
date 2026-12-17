@@ -15,3 +15,9 @@ export function formatKst(iso: string): string {
   const parts = Object.fromEntries(KST_PARTS.formatToParts(date).map((part) => [part.type, part.value]))
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`
 }
+
+/** ISO 시각의 한국 날짜만 "2026-12-17" 꼴로. */
+export function formatKstDate(iso: string): string {
+  const text = formatKst(iso)
+  return text === iso ? iso : text.slice(0, 10)
+}
