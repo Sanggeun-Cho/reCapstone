@@ -47,6 +47,7 @@ export function SpaceLayout() {
           홈
         </NavLink>
         <NavLink to={`${base}/files`}>파일</NavLink>
+        <NavLink to={`${base}/handover-documents`}>문서</NavLink>
         {isAssignee && <NavLink to={`${base}/trash`}>휴지통</NavLink>}
         {(isOwner || isAssignee) && <NavLink to={`${base}/assignee`}>담당자</NavLink>}
         {(isOwner || isAssignee) && <NavLink to={`${base}/deletion`}>삭제</NavLink>}

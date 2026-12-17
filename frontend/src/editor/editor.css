@@ -1,0 +1,148 @@
+/* 인수인계서 편집기 (FE-5, 이슈 #60). 색·글꼴·간격은 styles/tokens.css 값만 쓴다. 기능 우선 단계라 배치만 잡는다 */
+.editor {
+  display: grid;
+  gap: var(--space-4);
+}
+.editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.editor-entry {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--measure);
+}
+.import-list,
+.module-add,
+.attachments__list,
+.attachments__browse,
+.readiness__list,
+.doc-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-list {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.module-list__items {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.module {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+.module__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+.module__toggle {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) 0;
+  font: inherit;
+  color: var(--color-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.module__label {
+  font-weight: 600;
+}
+.module__title {
+  color: var(--color-ink-soft);
+}
+.module__body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+.field--wide {
+  max-width: var(--measure);
+}
+.input--area {
+  resize: vertical;
+}
+.field-unit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.field-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.field-range__part {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tag {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-walnut);
+  background: var(--color-apricot-soft);
+  border-radius: var(--radius-control);
+}
+.tag--warn {
+  color: var(--color-ink);
+  background: var(--color-paper-deep);
+}
+.tag--danger {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.attachments {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.attachments__item,
+.attachments__browse li,
+.readiness__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.attachments__path {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+.readiness {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.editor-lock {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

@@ -1,5 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { DocumentPage } from '../document/view/DocumentPage'
+import { DocumentListPage } from '../editor/DocumentListPage'
+import { EditorPage } from '../editor/EditorPage'
 import { AssigneePage } from '../assignee/AssigneePage'
 import { SpaceDeletionPage } from '../deletion/SpaceDeletionPage'
 import { FileBrowserPage } from '../files/FileBrowserPage'
@@ -31,7 +33,6 @@ import { DesignShowcase } from '../pages/DesignShowcase'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { Placeholder } from '../pages/Placeholder'
 import { AppShell } from './AppShell'
-import { MobileEditGuard } from './MobileEditGuard'
 import { RequireAuth } from './RequireAuth'
 
 // 경로 틀. 각 화면은 이후 FE 이슈가 자리(Placeholder)를 바꿔 채운다.
@@ -84,18 +85,12 @@ export const routes: RouteObject[] = [
               { path: 'trash', element: <TrashPage /> },
               { path: 'assignee', element: <AssigneePage /> },
               { path: 'deletion', element: <SpaceDeletionPage /> },
+              { path: 'handover-document', element: <EditorPage /> },
+              { path: 'handover-documents', element: <DocumentListPage /> },
             ],
           },
           { path: '/spaces/:spaceId/handover-documents/:documentId', element: <DocumentPage /> },
           { path: '/spaces/:spaceId/handover-document/view', element: <DocumentPage current /> },
-          {
-            path: '/spaces/:spaceId/document/edit',
-            element: (
-              <MobileEditGuard>
-                <Placeholder title="인수인계서 편집" issue="FE-5 (#60)" />
-              </MobileEditGuard>
-            ),
-          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
