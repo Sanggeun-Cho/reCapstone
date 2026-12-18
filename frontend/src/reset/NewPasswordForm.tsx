@@ -16,10 +16,12 @@ interface Props {
   doneNotice: string
   /** token이 무효일 때 오류 옆에 둘 다음 행동(예: 메일 다시 받기 링크) */
   invalidTokenAction?: ReactNode
+  /** 성공한 뒤 이동할 로그인 화면 경로. 기본은 일반 로그인 */
+  loginPath?: string
 }
 
 /** 메일 링크(?token=)로 새 비밀번호를 정하는 공용 폼. 비밀번호 재설정과 운영자 최초 설정이 함께 쓴다. */
-export function NewPasswordForm({ title, endpoint, submitLabel, doneNotice, invalidTokenAction }: Props) {
+export function NewPasswordForm({ title, endpoint, submitLabel, doneNotice, invalidTokenAction, loginPath = '/login' }: Props) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -33,7 +35,7 @@ export function NewPasswordForm({ title, endpoint, submitLabel, doneNotice, inva
   const [mismatch, setMismatch] = useState(false)
   const submitNew = useMutation({
     mutationFn: (newPassword: string) => api.post(endpoint, { token, newPassword }),
-    onSuccess: () => void navigate('/login', { replace: true, state: { notice: doneNotice } }),
+    onSuccess: () => void navigate(loginPath, { replace: true, state: { notice: doneNotice } }),
     onError: () => {
       setPassword('')
       setConfirm('')

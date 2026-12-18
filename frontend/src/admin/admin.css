@@ -1,0 +1,135 @@
+/* 운영자 화면: 같은 색·글꼴을 쓰되 종이 질감과 그림자 없이 표·필터 중심이다. PC 전용. */
+.admin {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  min-height: 100vh;
+  background: var(--color-sheet);
+}
+.admin__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-paper-deep);
+  border-right: 1px solid var(--color-line);
+}
+.admin__side nav {
+  display: grid;
+  width: 100%;
+  gap: var(--space-1);
+}
+.admin__brand {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.admin__link {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+.admin__link:hover {
+  background: var(--color-apricot-soft);
+}
+.admin__link.active {
+  font-weight: 600;
+  background: var(--color-apricot-soft);
+}
+.admin__main {
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+}
+.admin-mobile,
+.admin-gate {
+  padding: var(--space-6) var(--space-4);
+}
+
+.admin-section {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: var(--text-xl);
+}
+.admin-empty {
+  padding: var(--space-5) 0;
+  color: var(--color-ink-soft);
+}
+
+.admin-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.admin-select {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.admin-table th,
+.admin-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-table th {
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+}
+
+.admin-pager {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.admin-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+.admin-info dt {
+  color: var(--color-ink-soft);
+}
+.admin-list {
+  padding-left: var(--space-5);
+}
+
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+.admin-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+.admin-card__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+.admin-card__main {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+.admin-card__sub {
+  display: grid;
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
