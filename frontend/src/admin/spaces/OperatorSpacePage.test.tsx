@@ -47,7 +47,7 @@ function openSpace(initial: SpaceDetail = spaceDetail()) {
   return state
 }
 
-const info = () => within(screen.getByLabelText('스페이스 정보'))
+const info = async () => within(await screen.findByLabelText('스페이스 정보'))
 
 describe('운영자 스페이스 상세', () => {
   it('FE9-17: 보관 중인 스페이스를 복구하면 상태가 사용 중으로 바뀐다', async () => {
@@ -91,7 +91,7 @@ describe('운영자 스페이스 상세', () => {
 
     // then
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('그룹을 먼저 복구해 주세요.')
-    expect(info().getByRole('link', { name: '재무팀' })).toHaveAttribute('href', '/admin/groups/3')
+    expect((await info()).getByRole('link', { name: '재무팀' })).toHaveAttribute('href', '/admin/groups/3')
   })
 
   it('FE9-17: 복구 기한이 지났으면(RESTORE_PERIOD_ENDED) 문구를 보인다', async () => {
@@ -117,7 +117,7 @@ describe('운영자 스페이스 상세', () => {
       state.detail = spaceDetail({ assignee: ref(8, '박인수') })
       return HttpResponse.json({ id: 5, name: '월말 정산', assignee: { id: 8, name: '박인수' } })
     })
-    expect(await info().findByText('김인계')).toBeInTheDocument()
+    expect(await (await info()).findByText('김인계')).toBeInTheDocument()
 
     // when
     await userEvent.selectOptions(await screen.findByLabelText('새 담당자'), '8')
@@ -125,7 +125,7 @@ describe('운영자 스페이스 상세', () => {
     await submitAction('담당자 지정', '지정')
 
     // then
-    expect(await info().findByText('박인수')).toBeInTheDocument()
+    expect(await (await info()).findByText('박인수')).toBeInTheDocument()
     expect(calls[0]?.params.spaceId).toBe('5')
     expect(calls[0]?.body).toEqual({ userId: 8, ...ACTION })
   })
@@ -138,14 +138,14 @@ describe('운영자 스페이스 상세', () => {
       state.detail = unassignedSpace()
       return HttpResponse.json({ id: 5, name: '월말 정산' })
     })
-    await info().findByText('김인계')
+    await (await info()).findByText('김인계')
 
     // when
     await userEvent.click(screen.getByRole('button', { name: '담당자 비우기' }))
     await submitAction('담당자 비우기', '비우기')
 
     // then
-    expect(await info().findByText('담당자 없음')).toBeInTheDocument()
+    expect(await (await info()).findByText('담당자 없음')).toBeInTheDocument()
     expect(calls[0]?.body).toEqual(ACTION)
     expect(calls[0]?.body).not.toHaveProperty('userId')
     expect(screen.queryByRole('button', { name: '담당자 비우기' })).not.toBeInTheDocument()

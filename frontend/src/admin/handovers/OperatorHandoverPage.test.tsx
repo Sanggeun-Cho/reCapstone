@@ -17,7 +17,7 @@ function openHandover(initial: HandoverDetail = handoverDetail()) {
   return state
 }
 
-const info = () => within(screen.getByLabelText('인계 정보'))
+const info = async () => within(await screen.findByLabelText('인계 정보'))
 
 describe('운영자 인계 상세', () => {
   it('FE9-19: 진행 중인 인계를 사유와 재확인으로 강제 취소하면 상태가 취소로 바뀌고 버튼이 사라진다', async () => {
@@ -28,14 +28,14 @@ describe('운영자 인계 상세', () => {
       state.detail = handoverDetail({ status: 'CANCELED', endedAt: '2026-12-18T00:00:00Z', cancellation: { reason: 'OPERATOR_CANCELLED' } })
       return NO_CONTENT()
     })
-    expect(await info().findByText('인수자 차례')).toBeInTheDocument()
+    expect(await (await info()).findByText('인수자 차례')).toBeInTheDocument()
 
     // when
     await userEvent.click(screen.getByRole('button', { name: '강제 취소' }))
     await submitAction('인계 강제 취소', '강제 취소')
 
     // then
-    expect(await info().findByText('취소 (운영자 취소)')).toBeInTheDocument()
+    expect(await (await info()).findByText('취소 (운영자 취소)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '강제 취소' })).not.toBeInTheDocument()
     expect(calls[0]?.params.handoverId).toBe('9')
     expect(calls[0]?.body).toEqual({ reason: '약관 위반 신고', reauth: { code: '123456' } })
@@ -49,7 +49,7 @@ describe('운영자 인계 상세', () => {
     // given
     openHandover()
     record('post', CANCELLATION_URL, () => problem(409, code, '이미 끝남'))
-    await info().findByText('인수자 차례')
+    await (await info()).findByText('인수자 차례')
 
     // when
     await userEvent.click(screen.getByRole('button', { name: '강제 취소' }))
@@ -67,7 +67,7 @@ describe('운영자 인계 상세', () => {
     openHandover(handoverDetail({ status: 'COMPLETED', endedAt: '2026-12-17T00:00:00Z' }))
 
     // then
-    expect(await info().findByText('완료')).toBeInTheDocument()
+    expect(await (await info()).findByText('완료')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '강제 취소' })).not.toBeInTheDocument()
   })
 
@@ -77,7 +77,7 @@ describe('운영자 인계 상세', () => {
     openHandover(handoverDetail({ expiresAt: '2020-01-01T00:00:00Z' }))
 
     // then
-    await info().findByText('인수자 차례')
+    await (await info()).findByText('인수자 차례')
     expect(screen.queryByRole('button', { name: '강제 취소' })).not.toBeInTheDocument()
   })
 
@@ -87,10 +87,10 @@ describe('운영자 인계 상세', () => {
     openHandover()
 
     // then
-    expect(await info().findByText('김인계')).toBeInTheDocument()
-    expect(info().getByText('박인수')).toBeInTheDocument()
-    expect(info().getByText('2026-12-15 09:00')).toBeInTheDocument()
-    expect(info().getByText('2026-12-29 09:00')).toBeInTheDocument()
+    expect(await (await info()).findByText('김인계')).toBeInTheDocument()
+    expect((await info()).getByText('박인수')).toBeInTheDocument()
+    expect((await info()).getByText('2026-12-15 09:00')).toBeInTheDocument()
+    expect((await info()).getByText('2026-12-29 09:00')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '스페이스 보기' })).toHaveAttribute('href', '/admin/spaces/5')
   })
 })
