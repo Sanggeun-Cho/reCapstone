@@ -1,4 +1,19 @@
 import type { RouteObject } from 'react-router'
+import { AdminLayout } from '../admin/AdminLayout'
+import { AdminLogin } from '../admin/AdminLogin'
+import { AdminGroupDetailPage } from '../admin/groups/GroupDetailPage'
+import { AdminGroupListPage } from '../admin/groups/GroupListPage'
+import { OperatorHandoverListPage } from '../admin/handovers/OperatorHandoverListPage'
+import { OperatorHandoverPage } from '../admin/handovers/OperatorHandoverPage'
+import { OperationLogPage } from '../admin/logs/OperationLogPage'
+import { AddOperatorPage } from '../admin/operators/AddOperatorPage'
+import { OperatorSetup } from '../admin/OperatorSetup'
+import { RequireOperator } from '../admin/RequireOperator'
+import { ChatArchivePage } from '../admin/spaces/ChatArchivePage'
+import { OperatorSpacePage } from '../admin/spaces/OperatorSpacePage'
+import { StatsPage } from '../admin/stats/StatsPage'
+import { UserDetailPage } from '../admin/users/UserDetailPage'
+import { UserListPage } from '../admin/users/UserListPage'
 import { HandoverDetailPage } from '../handover/detail/HandoverDetailPage'
 import { HandoverListPage } from '../handover/list/HandoverListPage'
 import { StartHandoverPage } from '../handover/start/StartHandoverPage'
@@ -36,7 +51,6 @@ import { SignupPage } from '../signup/SignupPage'
 import { VerifyEmailPage } from '../verify/VerifyEmailPage'
 import { DesignShowcase } from '../pages/DesignShowcase'
 import { NotFoundPage } from '../pages/NotFoundPage'
-import { Placeholder } from '../pages/Placeholder'
 import { AppShell } from './AppShell'
 import { RequireAuth } from './RequireAuth'
 
@@ -50,13 +64,37 @@ export const routes: RouteObject[] = [
   // 백엔드 재설정 메일은 /reset-password?token= 으로 링크한다. 같은 화면을 연다
   { path: '/reset-password', element: <PasswordResetConfirmPage /> },
   { path: '/operator-setup', element: <OperatorSetupPage /> },
+  // 운영자 화면(/admin). 로그인·최초 비밀번호 설정은 로그인 없이 연다
+  { path: '/admin/login', element: <AdminLogin /> },
+  { path: '/admin/operator-setup', element: <OperatorSetup /> },
+  {
+    path: '/admin',
+    element: <RequireOperator />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <StatsPage /> },
+          { path: 'users', element: <UserListPage /> },
+          { path: 'users/:userId', element: <UserDetailPage /> },
+          { path: 'groups', element: <AdminGroupListPage /> },
+          { path: 'groups/:groupId', element: <AdminGroupDetailPage /> },
+          { path: 'spaces/:spaceId', element: <OperatorSpacePage /> },
+          { path: 'spaces/:spaceId/chat-archives', element: <ChatArchivePage /> },
+          { path: 'handovers', element: <OperatorHandoverListPage /> },
+          { path: 'handovers/:handoverId', element: <OperatorHandoverPage /> },
+          { path: 'logs', element: <OperationLogPage /> },
+          { path: 'operators', element: <AddOperatorPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
   // 디자인 쇼케이스는 로그인 없이 연다(백엔드 없이 디자인 확인)
   { path: '/_design', element: <DesignShowcase /> },
   {
     element: <RequireAuth />,
     children: [
-      // 운영자 화면은 앱 틀을 쓰지 않는다. FE-9 (#64)가 채운다
-      { path: '/admin/*', element: <Placeholder title="운영자 화면" issue="FE-9 (#64)" /> },
       {
         element: <AppShell />,
         children: [
