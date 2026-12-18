@@ -30,7 +30,7 @@ function openGroup(initial: GroupDetail) {
       HttpResponse.json(
         pageOf([
           { type: 'JOINED', user: ref(8, '박인수'), actor: ref(7, '김인계'), occurredAt: '2026-11-02T00:00:00Z' },
-          { type: 'LEFT', user: ref(9, '최퇴사', true), actor: ref(9, '최퇴사', true), occurredAt: '2026-11-20T00:00:00Z' },
+          { type: 'LEFT', user: ref(9, '최퇴사', true), occurredAt: '2026-11-20T00:00:00Z' },
         ]),
       ),
     ),

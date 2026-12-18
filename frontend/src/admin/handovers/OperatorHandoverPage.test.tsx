@@ -32,7 +32,7 @@ describe('운영자 인계 상세', () => {
 
     // when
     await userEvent.click(screen.getByRole('button', { name: '강제 취소' }))
-    await submitAction('인계 강제 취소', '취소')
+    await submitAction('인계 강제 취소', '강제 취소')
 
     // then
     expect(await info().findByText('취소 (운영자 취소)')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('운영자 인계 상세', () => {
 
     // when
     await userEvent.click(screen.getByRole('button', { name: '강제 취소' }))
-    await submitAction('인계 강제 취소', '취소')
+    await submitAction('인계 강제 취소', '강제 취소')
 
     // then
     expect(await screen.findByRole('alert')).toHaveTextContent(message)

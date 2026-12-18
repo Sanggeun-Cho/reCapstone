@@ -35,7 +35,7 @@ function openSpace(initial: SpaceDetail = spaceDetail()) {
     http.get(SPACE_URL, () => HttpResponse.json(state.detail)),
     http.get(GROUP_URL, () => HttpResponse.json(groupDetail())),
     http.get(SPACE_CHANGES_URL, () =>
-      HttpResponse.json(pageOf([{ id: 1, type: 'INITIAL', to: ref(7, '김인계'), reason: '최초 지정', occurredAt: '2026-11-01T00:00:00Z' }])),
+      HttpResponse.json(pageOf([{ id: 1, type: 'INITIAL', to: ref(7, '김인계'), reason: '초기 설정', occurredAt: '2026-11-01T00:00:00Z' }])),
     ),
     http.get(SPACE_HANDOVERS_URL, () =>
       HttpResponse.json(
@@ -174,6 +174,7 @@ describe('운영자 스페이스 상세', () => {
     // then
     const changes = within(await screen.findByRole('table', { name: '담당자 변경 이력' }))
     expect(changes.getByText('최초 지정')).toBeInTheDocument()
+    expect(changes.getByText('초기 설정')).toBeInTheDocument()
     const handovers = within(await screen.findByRole('table', { name: '인계 기록' }))
     expect(handovers.getByRole('link', { name: '#9' })).toHaveAttribute('href', '/admin/handovers/9')
     expect(screen.getByRole('link', { name: '지워진 대화 기록' })).toHaveAttribute('href', '/admin/spaces/5/chat-archives')
